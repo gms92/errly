@@ -1,8 +1,6 @@
 package io.errortracker.backend.web;
 
-import io.errortracker.backend.domain.User;
 import io.errortracker.backend.service.AuthService;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +16,10 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public String loginPage() {
+    public String loginPage(@RequestParam(required = false) String error, Model model) {
+        if (error != null) {
+            model.addAttribute("error", "Invalid email or password");
+        }
         return "auth/login";
     }
 
@@ -28,34 +29,13 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public String register(@RequestParam String email, @RequestParam String password,
-                           HttpSession session, Model model) {
+    public String register(@RequestParam String email, @RequestParam String password, Model model) {
         try {
-            User user = authService.register(email, password);
-            session.setAttribute("userId", user.getId());
-            return "redirect:/dashboard";
+            authService.register(email, password);
+            return "redirect:/auth/login?registered=true";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             return "auth/register";
         }
-    }
-
-    @PostMapping("/login")
-    public String login(@RequestParam String email, @RequestParam String password,
-                        HttpSession session, Model model) {
-        try {
-            User user = authService.authenticate(email, password);
-            session.setAttribute("userId", user.getId());
-            return "redirect:/dashboard";
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("error", "Invalid credentials");
-            return "auth/login";
-        }
-    }
-
-    @GetMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/auth/login";
     }
 }

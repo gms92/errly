@@ -8,11 +8,13 @@
         input { display: block; width: 100%; padding: 8px; margin: 8px 0; box-sizing: border-box; }
         button { padding: 8px 16px; cursor: pointer; }
         .error { color: red; }
+        .success { color: green; }
     </style>
 </head>
 <body>
     <h1>Error Tracker</h1>
     <h2>Login</h2>
+    <p class="success" th:if="${param.registered}">Account created! Please login.</p>
     <p class="error" th:if="${error}" th:text="${error}"></p>
     <form th:action="@{/auth/login}" method="post">
         <input type="email" name="email" placeholder="Email" required />

@@ -31,9 +31,13 @@ public class ErrorIngestionController {
             @RequestHeader("X-API-Key") String apiKey,
             @RequestBody Map<String, Object> payload) {
 
-        Optional<ApiKey> matchedKey = apiKeyRepo.findAll().stream()
-            .filter(k -> encoder.matches(apiKey, k.getKeyHash()))
-            .findFirst();
+        if (apiKey == null || apiKey.length() < 8) {
+            return ResponseEntity.status(401).build();
+        }
+
+        String prefix = apiKey.substring(0, 8);
+        Optional<ApiKey> matchedKey = apiKeyRepo.findByKeyPrefix(prefix)
+            .filter(k -> encoder.matches(apiKey, k.getKeyHash()));
 
         if (matchedKey.isEmpty()) {
             return ResponseEntity.status(401).build();

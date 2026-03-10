@@ -31,8 +31,11 @@ public class ProjectService {
         projectRepo.save(project);
 
         String plainKey = UUID.randomUUID().toString();
+        String prefix = plainKey.substring(0, 8);
+
         ApiKey apiKey = new ApiKey();
         apiKey.setProject(project);
+        apiKey.setKeyPrefix(prefix);
         apiKey.setKeyHash(encoder.encode(plainKey));
         apiKeyRepo.save(apiKey);
 

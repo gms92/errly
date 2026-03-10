@@ -58,6 +58,7 @@ class ProjectServiceTest {
         org.mockito.ArgumentCaptor<ApiKey> captor = org.mockito.ArgumentCaptor.forClass(ApiKey.class);
         verify(apiKeyRepo).save(captor.capture());
         assertThat(encoder.matches(plainKey, captor.getValue().getKeyHash())).isTrue();
+        assertThat(captor.getValue().getKeyPrefix()).isEqualTo(plainKey.substring(0, 8));
     }
 
     @Test

@@ -6,4 +6,5 @@ import java.util.Optional;
 
 public interface ApiKeyRepository extends JpaRepository<ApiKey, String> {
     Optional<ApiKey> findByKeyHash(String keyHash);
+    Optional<ApiKey> findByKeyPrefix(String keyPrefix);
 }

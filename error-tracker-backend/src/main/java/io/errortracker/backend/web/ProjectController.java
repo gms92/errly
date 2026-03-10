@@ -1,9 +1,9 @@
 package io.errortracker.backend.web;
 
-import io.errortracker.backend.domain.User;
 import io.errortracker.backend.repository.UserRepository;
 import io.errortracker.backend.service.ProjectService;
-import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -21,16 +21,15 @@ public class ProjectController {
     }
 
     @GetMapping("/new")
-    public String newProjectPage(HttpSession session) {
-        if (session.getAttribute("userId") == null) return "redirect:/auth/login";
+    public String newProjectPage() {
         return "project/new";
     }
 
     @PostMapping
-    public String createProject(@RequestParam String name, HttpSession session, Model model) {
-        String userId = (String) session.getAttribute("userId");
-        if (userId == null) return "redirect:/auth/login";
-        User user = userRepo.findById(userId).orElseThrow();
+    public String createProject(@RequestParam String name,
+                                @AuthenticationPrincipal UserDetails userDetails,
+                                Model model) {
+        var user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
         String plainKey = projectService.createProject(user, name);
         model.addAttribute("apiKey", plainKey);
         model.addAttribute("projectName", name);
