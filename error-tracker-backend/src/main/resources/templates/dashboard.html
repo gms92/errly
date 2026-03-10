@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard — Error Tracker</title>
+    <style>
+        body { font-family: monospace; max-width: 900px; margin: 0 auto; padding: 20px; }
+        nav { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; margin-bottom: 20px; }
+        nav a { text-decoration: none; color: #0066cc; }
+        nav a.active { font-weight: bold; color: #000; }
+        .error-card { border: 1px solid #ddd; border-radius: 4px; padding: 16px; margin-bottom: 12px; }
+        .error-card h3 { margin: 0 0 8px 0; font-size: 14px; color: #cc0000; }
+        .error-card .meta { color: #666; font-size: 12px; margin-bottom: 8px; }
+        .analysis-box { background: #f8f8f8; border-left: 3px solid #0066cc; padding: 10px; margin-top: 10px; font-size: 13px; }
+        .badge { background: #333; color: #fff; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
+        .empty { color: #666; text-align: center; padding: 40px; }
+        a.detail-link { font-size: 12px; color: #0066cc; }
+        .logout { margin-left: auto; }
+    </style>
+</head>
+<body>
+    <nav>
+        <strong>Error Tracker</strong>
+        <span th:each="p : ${projects}">
+            <a th:href="@{/dashboard(projectId=${p.id})}"
+               th:text="${p.name}"
+               th:classappend="${p.id == selectedProjectId ? 'active' : ''}"></a>
+        </span>
+        <a href="/projects/new">+ New Project</a>
+        <a href="/auth/logout" class="logout">Logout</a>
+    </nav>
+
+    <div th:if="${errors != null and !#lists.isEmpty(errors)}">
+        <div th:each="error : ${errors}" class="error-card">
+            <h3 th:text="${error.exceptionClass}"></h3>
+            <div class="meta">
+                <span th:text="${error.topClass + '.' + error.topMethod + '():' + error.topLine}"></span>
+                &nbsp;|&nbsp;
+                <span class="badge" th:text="${error.count + ' occurrences'}"></span>
+                &nbsp;|&nbsp;
+                Last seen: <span th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+            </div>
+            <div th:if="${error.request != null}" class="meta">
+                <span th:text="${error.request.get('httpMethod') + ' ' + error.request.get('endpoint')}"></span>
+            </div>
+            <div th:if="${error.analysis != null}" class="analysis-box">
+                <strong>AI Analysis:</strong><br/>
+                <span th:text="${error.analysis}"></span>
+            </div>
+            <div th:if="${error.analysis == null}" class="analysis-box">
+                <span style="color:#999">Analysis pending...</span>
+            </div>
+            <br/>
+            <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View full stacktrace →</a>
+        </div>
+    </div>
+
+    <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
+        <p>No errors yet.</p>
+        <p>Install the library in your app and errors will appear here.</p>
+        <p th:if="${projects == null or #lists.isEmpty(projects)}">
+            <a href="/projects/new">Create your first project →</a>
+        </p>
+    </div>
+</body>
+</html>
