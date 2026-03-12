@@ -18,17 +18,35 @@ public class ErrorPayload {
 
     public static ErrorPayload from(Throwable ex) {
         ErrorPayload payload = new ErrorPayload();
-        payload.exceptionClass = ex.getClass().getName();
-        payload.message = ex.getMessage();
-        payload.stacktrace = toStacktraceString(ex);
         payload.timestamp = Instant.now();
         payload.jvm = JvmContext.capture();
+        payload.stacktrace = toStacktraceString(ex);
 
-        StackTraceElement[] elements = ex.getStackTrace();
-        if (elements.length > 0) {
-            payload.topClass = elements[0].getClassName();
-            payload.topMethod = elements[0].getMethodName();
-            payload.topLine = elements[0].getLineNumber();
+        if (ex instanceof OutboundHttpException outbound) {
+            Throwable cause = outbound.getCause();
+            payload.exceptionClass = (cause != null) ? cause.getClass().getName() : outbound.getClass().getName();
+            payload.message = outbound.getMessage(); // enriched message containing URL
+
+            StackTraceElement[] causeStack = (cause != null) ? cause.getStackTrace() : null;
+            StackTraceElement[] stackToUse = (causeStack != null && causeStack.length > 0)
+                ? causeStack
+                : outbound.getStackTrace();
+
+            if (stackToUse != null && stackToUse.length > 0) {
+                payload.topClass = stackToUse[0].getClassName();
+                payload.topMethod = stackToUse[0].getMethodName();
+                payload.topLine = stackToUse[0].getLineNumber();
+            }
+        } else {
+            payload.exceptionClass = ex.getClass().getName();
+            payload.message = ex.getMessage();
+
+            StackTraceElement[] elements = ex.getStackTrace();
+            if (elements.length > 0) {
+                payload.topClass = elements[0].getClassName();
+                payload.topMethod = elements[0].getMethodName();
+                payload.topLine = elements[0].getLineNumber();
+            }
         }
 
         return payload;
