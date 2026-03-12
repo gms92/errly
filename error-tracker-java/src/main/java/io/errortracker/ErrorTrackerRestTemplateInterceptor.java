@@ -16,12 +16,7 @@ public class ErrorTrackerRestTemplateInterceptor implements ClientHttpRequestInt
         String method = request.getMethod().name();
         String url = request.getURI().toString();
         try {
-            ClientHttpResponse response = execution.execute(request, body);
-            org.springframework.http.HttpStatusCode httpStatusCode = response.getStatusCode();
-            if (httpStatusCode != null && httpStatusCode.isError()) {
-                throw new OutboundHttpException(method, url, httpStatusCode.value(), null);
-            }
-            return response;
+            return execution.execute(request, body);
         } catch (OutboundHttpException ex) {
             throw ex;
         } catch (HttpStatusCodeException ex) {

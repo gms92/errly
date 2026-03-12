@@ -86,6 +86,7 @@ class ErrorTrackerRestTemplateInterceptorTest {
             RestTemplate restTemplate = new RestTemplateBuilder()
                 .additionalInterceptors(new ErrorTrackerRestTemplateInterceptor())
                 .build();
+            restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
 
             assertThatThrownBy(() -> restTemplate.getForObject(wm.baseUrl() + "/fail", String.class))
                 .isInstanceOf(OutboundHttpException.class)

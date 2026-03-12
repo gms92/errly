@@ -32,8 +32,10 @@ public class ErrorTrackerAutoConfiguration {
         static class RestTemplateConfig {
             @Bean
             public RestTemplateCustomizer errorTrackerRestTemplateCustomizer() {
-                return restTemplate -> restTemplate.getInterceptors()
-                    .add(new ErrorTrackerRestTemplateInterceptor());
+                return restTemplate -> {
+                    restTemplate.getInterceptors().add(new ErrorTrackerRestTemplateInterceptor());
+                    restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
+                };
             }
         }
 
