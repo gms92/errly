@@ -46,9 +46,10 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.client.RestTemplate")
         static class RestTemplateConfig {
             @Bean
-            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer() {
+            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
                 return restTemplate -> {
-                    restTemplate.getInterceptors().add(new ErrorTrackerRestTemplateInterceptor());
+                    restTemplate.getInterceptors().add(new ErrorTrackerRestTemplateInterceptor(props, bodyMasker));
                     restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
                 };
             }

@@ -26,7 +26,22 @@ import static org.mockito.Mockito.*;
 
 class ErrorTrackerRestTemplateInterceptorTest {
 
-    private final ErrorTrackerRestTemplateInterceptor interceptor = new ErrorTrackerRestTemplateInterceptor();
+    private ErrorTrackerProperties propsEnabled() {
+        ErrorTrackerProperties p = new ErrorTrackerProperties();
+        p.setCaptureOutboundHttpBody(true);
+        p.setMaskFields(java.util.List.of());
+        p.setBodyMaxChars(2048);
+        return p;
+    }
+    private ErrorTrackerProperties propsDisabled() {
+        return new ErrorTrackerProperties(); // captureOutboundHttpBody defaults to false
+    }
+    private BodyMasker masker(ErrorTrackerProperties props) {
+        return new BodyMasker(props);
+    }
+
+    private final ErrorTrackerRestTemplateInterceptor interceptor =
+        new ErrorTrackerRestTemplateInterceptor(propsDisabled(), masker(propsDisabled()));
 
     @Test
     void wrapsIOExceptionWithUrlAndMethod() throws Exception {
@@ -64,6 +79,56 @@ class ErrorTrackerRestTemplateInterceptorTest {
         assertThat(result).isSameAs(response);
     }
 
+    @Test
+    void capturesBodyWhenEnabled() throws Exception {
+        ErrorTrackerProperties props = propsEnabled();
+        ErrorTrackerRestTemplateInterceptor i = new ErrorTrackerRestTemplateInterceptor(props, masker(props));
+
+        HttpRequest request = mockRequest("POST", "https://api.example.com/pay");
+        when(request.getHeaders()).thenReturn(new org.springframework.http.HttpHeaders());
+        ClientHttpRequestExecution execution = mock(ClientHttpRequestExecution.class);
+        when(execution.execute(any(), any())).thenThrow(new IOException("fail"));
+
+        byte[] body = "{\"amount\":50}".getBytes();
+        assertThatThrownBy(() -> i.intercept(request, body, execution))
+            .isInstanceOf(OutboundHttpException.class)
+            .satisfies(ex -> assertThat(((OutboundHttpException) ex).getOutboundBody())
+                .isEqualTo("{\"amount\":50}"));
+    }
+
+    @Test
+    void bodyIsNullWhenDisabled() throws Exception {
+        ErrorTrackerRestTemplateInterceptor i =
+            new ErrorTrackerRestTemplateInterceptor(propsDisabled(), masker(propsDisabled()));
+
+        HttpRequest request = mockRequest("POST", "https://api.example.com/pay");
+        ClientHttpRequestExecution execution = mock(ClientHttpRequestExecution.class);
+        when(execution.execute(any(), any())).thenThrow(new IOException("fail"));
+
+        byte[] body = "{\"amount\":50}".getBytes();
+        assertThatThrownBy(() -> i.intercept(request, body, execution))
+            .isInstanceOf(OutboundHttpException.class)
+            .satisfies(ex -> assertThat(((OutboundHttpException) ex).getOutboundBody()).isNull());
+    }
+
+    @Test
+    void attachesBodyWhenOutboundHttpExceptionThrownByErrorHandler() throws Exception {
+        ErrorTrackerProperties props = propsEnabled();
+        props.setMaskFields(java.util.List.of());
+        ErrorTrackerRestTemplateInterceptor i = new ErrorTrackerRestTemplateInterceptor(props, masker(props));
+
+        HttpRequest request = mockRequest("POST", "https://api.example.com/pay");
+        when(request.getHeaders()).thenReturn(new org.springframework.http.HttpHeaders());
+        ClientHttpRequestExecution execution = mock(ClientHttpRequestExecution.class);
+        OutboundHttpException fromHandler = new OutboundHttpException("POST", "https://api.example.com/pay", 422, null);
+        when(execution.execute(any(), any())).thenThrow(fromHandler);
+
+        byte[] body = "{\"x\":1}".getBytes();
+        assertThatThrownBy(() -> i.intercept(request, body, execution))
+            .isInstanceOf(OutboundHttpException.class)
+            .satisfies(ex -> assertThat(((OutboundHttpException) ex).getOutboundBody()).isNotNull());
+    }
+
     private HttpRequest mockRequest(String method, String url) {
         HttpRequest request = mock(HttpRequest.class);
         when(request.getMethod()).thenReturn(HttpMethod.valueOf(method));
@@ -83,8 +148,9 @@ class ErrorTrackerRestTemplateInterceptorTest {
         void capturesRealHttpErrorFromWireMock() {
             wm.stubFor(get("/fail").willReturn(aResponse().withStatus(503)));
 
+            ErrorTrackerProperties props = propsDisabled();
             RestTemplate restTemplate = new RestTemplateBuilder()
-                .additionalInterceptors(new ErrorTrackerRestTemplateInterceptor())
+                .additionalInterceptors(new ErrorTrackerRestTemplateInterceptor(props, new BodyMasker(props)))
                 .build();
             restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
 
@@ -105,8 +171,9 @@ class ErrorTrackerRestTemplateInterceptorTest {
                 freePort = s.getLocalPort();
             }
 
+            ErrorTrackerProperties props = propsDisabled();
             RestTemplate restTemplate = new RestTemplateBuilder()
-                .additionalInterceptors(new ErrorTrackerRestTemplateInterceptor())
+                .additionalInterceptors(new ErrorTrackerRestTemplateInterceptor(props, new BodyMasker(props)))
                 .build();
 
             final int port = freePort;
