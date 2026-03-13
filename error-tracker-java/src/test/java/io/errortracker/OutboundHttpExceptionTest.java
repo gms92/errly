@@ -30,4 +30,16 @@ class OutboundHttpExceptionTest {
 
         assertThat(ex.getMessage()).contains("POST").contains("https://api.payment.io/v1/charges");
     }
+
+    @Test
+    void storesOutboundBodyWhenProvided() {
+        OutboundHttpException ex = new OutboundHttpException("POST", "https://api.x.com/pay", 422, null, "{\"amount\":100}");
+        assertThat(ex.getOutboundBody()).isEqualTo("{\"amount\":100}");
+    }
+
+    @Test
+    void outboundBodyIsNullWhenFourArgConstructorUsed() {
+        OutboundHttpException ex = new OutboundHttpException("GET", "https://api.x.com", 404, null);
+        assertThat(ex.getOutboundBody()).isNull();
+    }
 }
