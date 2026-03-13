@@ -3,7 +3,10 @@ package io.errortracker;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.web.reactive.function.client.ClientRequest;
+import org.springframework.web.reactive.function.client.ExchangeFunction;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.net.ServerSocket;
@@ -19,12 +22,23 @@ class ErrorTrackerWebClientFilterTest {
         .options(wireMockConfig().dynamicPort())
         .build();
 
+    private ErrorTrackerProperties propsEnabled() {
+        ErrorTrackerProperties p = new ErrorTrackerProperties();
+        p.setCaptureOutboundHttpBody(true);
+        p.setMaskFields(java.util.List.of());
+        p.setBodyMaxChars(2048);
+        return p;
+    }
+
+    private ErrorTrackerProperties propsDisabled() { return new ErrorTrackerProperties(); }
+
     @Test
     void wrapsHttpErrorWithUrlAndStatusCode() {
         wm.stubFor(get("/fail").willReturn(aResponse().withStatus(503)));
 
+        ErrorTrackerProperties props = propsDisabled();
         WebClient client = WebClient.builder()
-            .filter(new ErrorTrackerWebClientFilter())
+            .filter(new ErrorTrackerWebClientFilter(props, new BodyMasker(props)))
             .build();
 
         StepVerifier.create(
@@ -50,8 +64,9 @@ class ErrorTrackerWebClientFilterTest {
             freePort = s.getLocalPort();
         }
 
+        ErrorTrackerProperties props = propsDisabled();
         WebClient client = WebClient.builder()
-            .filter(new ErrorTrackerWebClientFilter())
+            .filter(new ErrorTrackerWebClientFilter(props, new BodyMasker(props)))
             .build();
 
         final int port = freePort;
@@ -66,5 +81,64 @@ class ErrorTrackerWebClientFilterTest {
             assertThat(((OutboundHttpException) ex).getStatusCode()).isNull();
         })
         .verify();
+    }
+
+    @Test
+    void capturesBodyFromRequestAttributeWhenEnabled() {
+        ErrorTrackerProperties props = propsEnabled();
+        ErrorTrackerWebClientFilter filter = new ErrorTrackerWebClientFilter(props, new BodyMasker(props));
+
+        ClientRequest request = ClientRequest.create(org.springframework.http.HttpMethod.POST,
+                java.net.URI.create("https://api.x.com/pay"))
+            .attribute("error-tracker.request-body", "{\"amount\":99}")
+            .header("Content-Type", "application/json")
+            .build();
+
+        ExchangeFunction exchange = r -> Mono.error(new java.io.IOException("network fail"));
+
+        reactor.test.StepVerifier.create(filter.filter(request, exchange))
+            .expectErrorSatisfies(ex -> {
+                assertThat(ex).isInstanceOf(OutboundHttpException.class);
+                assertThat(((OutboundHttpException) ex).getOutboundBody()).isEqualTo("{\"amount\":99}");
+            })
+            .verify();
+    }
+
+    @Test
+    void bodyIsNullWhenAttributeAbsent() {
+        ErrorTrackerProperties props = propsEnabled();
+        ErrorTrackerWebClientFilter filter = new ErrorTrackerWebClientFilter(props, new BodyMasker(props));
+
+        ClientRequest request = ClientRequest.create(org.springframework.http.HttpMethod.POST,
+                java.net.URI.create("https://api.x.com/pay"))
+            .build();
+
+        ExchangeFunction exchange = r -> Mono.error(new java.io.IOException("fail"));
+
+        reactor.test.StepVerifier.create(filter.filter(request, exchange))
+            .expectErrorSatisfies(ex -> {
+                assertThat(ex).isInstanceOf(OutboundHttpException.class);
+                assertThat(((OutboundHttpException) ex).getOutboundBody()).isNull();
+            })
+            .verify();
+    }
+
+    @Test
+    void bodyIsNullWhenDisabled() {
+        ErrorTrackerWebClientFilter filter =
+            new ErrorTrackerWebClientFilter(propsDisabled(), new BodyMasker(propsDisabled()));
+
+        ClientRequest request = ClientRequest.create(org.springframework.http.HttpMethod.POST,
+                java.net.URI.create("https://api.x.com/pay"))
+            .attribute("error-tracker.request-body", "{\"amount\":99}")
+            .build();
+
+        ExchangeFunction exchange = r -> Mono.error(new java.io.IOException("fail"));
+
+        reactor.test.StepVerifier.create(filter.filter(request, exchange))
+            .expectErrorSatisfies(ex ->
+                assertThat(((OutboundHttpException) ex).getOutboundBody()).isNull()
+            )
+            .verify();
     }
 }

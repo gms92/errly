@@ -59,8 +59,9 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.reactive.function.client.WebClient")
         static class WebClientConfig {
             @Bean
-            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter() {
-                return new ErrorTrackerWebClientFilter();
+            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
+                return new ErrorTrackerWebClientFilter(props, bodyMasker);
             }
 
             @Bean
