@@ -86,6 +86,16 @@
                     <div class="value" style="font-family:monospace;font-size:13px;" th:text="${error.request.get('endpoint')}"></div>
                 </div>
             </div>
+            <!-- Inbound Request Bodies -->
+            <div th:if="${not #lists.isEmpty(error.inboundRequestBodies)}" style="margin-top:12px;">
+                <p class="section-title">Inbound Request Bodies</p>
+                <div th:each="body, stat : ${error.inboundRequestBodies}" style="margin-bottom:8px;">
+                    <div style="font-size:11px;color:#999;margin-bottom:2px;"
+                         th:text="'Body ' + ${stat.index + 1} + ' of ' + ${stat.size}"></div>
+                    <pre style="background:#fafafa;border-left:3px solid #2a7a1a;padding:8px 12px;border-radius:0 4px 4px 0;font-size:12px;margin:0;"
+                         th:text="${body}"></pre>
+                </div>
+            </div>
             <div th:if="${error.request.get('outboundUrl') != null}" style="margin-top:12px;">
                 <p class="section-title">Outbound HTTP Call</p>
                 <div class="meta-grid">
@@ -101,6 +111,23 @@
                         <div class="label">Status</div>
                         <div class="value" th:text="${error.request.get('outboundStatusCode')}"></div>
                     </div>
+                </div>
+                <!-- Outbound Request Bodies -->
+                <div th:if="${not #lists.isEmpty(error.outboundRequestBodies)}" style="margin-top:12px;">
+                    <p class="section-title">Outbound Request Bodies</p>
+                    <div th:each="body, stat : ${error.outboundRequestBodies}" style="margin-bottom:8px;">
+                        <div style="font-size:11px;color:#999;margin-bottom:2px;"
+                             th:text="'Body ' + ${stat.index + 1} + ' of ' + ${stat.size}"></div>
+                        <pre style="background:#fafafa;border-left:3px solid #1a56db;padding:8px 12px;border-radius:0 4px 4px 0;font-size:12px;margin:0;"
+                             th:text="${body}"></pre>
+                    </div>
+                </div>
+
+                <!-- Body Pattern Analysis -->
+                <div th:if="${error.bodyPatternAnalysis != null}" style="margin-top:12px;">
+                    <p class="section-title">Body Pattern Analysis</p>
+                    <div class="analysis-box" style="border-left-color:#1a7f3c;"
+                         th:text="${error.bodyPatternAnalysis}"></div>
                 </div>
             </div>
         </div>
