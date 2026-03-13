@@ -6,8 +6,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.client.RestTemplateCustomizer;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 
 @AutoConfiguration
 @EnableConfigurationProperties(ErrorTrackerProperties.class)
@@ -28,6 +30,14 @@ public class ErrorTrackerAutoConfiguration {
         return new ErrorTrackerExceptionHandler(sender, bodyMasker, props);
     }
 
+    @Bean
+    @ConditionalOnProperty(name = "error-tracker.capture-inbound-http-body", havingValue = "true")
+    public FilterRegistrationBean<ErrorTrackerContentCachingFilter> errorTrackerContentCachingFilter() {
+        var bean = new FilterRegistrationBean<>(new ErrorTrackerContentCachingFilter());
+        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return bean;
+    }
+
     @Configuration
     @ConditionalOnProperty(name = "error-tracker.http-interception-enabled", matchIfMissing = true)
     static class HttpInterceptionConfiguration {
@@ -36,7 +46,8 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.client.RestTemplate")
         static class RestTemplateConfig {
             @Bean
-            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer() {
+            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
                 return restTemplate -> {
                     restTemplate.getInterceptors().add(new ErrorTrackerRestTemplateInterceptor());
                     restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
@@ -48,7 +59,8 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.reactive.function.client.WebClient")
         static class WebClientConfig {
             @Bean
-            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter() {
+            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
                 return new ErrorTrackerWebClientFilter();
             }
 
@@ -64,7 +76,8 @@ public class ErrorTrackerAutoConfiguration {
         static class FeignConfig {
             @Bean
             @ConditionalOnMissingBean(feign.codec.ErrorDecoder.class)
-            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder() {
+            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
                 return new ErrorTrackerFeignErrorDecoder();
             }
         }
