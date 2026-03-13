@@ -1,5 +1,6 @@
 package io.errortracker;
 
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "error-tracker")
@@ -19,4 +20,18 @@ public class ErrorTrackerProperties {
     public void setHttpInterceptionEnabled(boolean httpInterceptionEnabled) {
         this.httpInterceptionEnabled = httpInterceptionEnabled;
     }
+
+    private boolean captureOutboundHttpBody = false;
+    private boolean captureInboundHttpBody  = false;
+    private List<String> maskFields         = java.util.Collections.emptyList();
+    private int bodyMaxChars                = 2048;
+
+    public boolean isCaptureOutboundHttpBody() { return captureOutboundHttpBody; }
+    public void setCaptureOutboundHttpBody(boolean v) { this.captureOutboundHttpBody = v; }
+    public boolean isCaptureInboundHttpBody() { return captureInboundHttpBody; }
+    public void setCaptureInboundHttpBody(boolean v) { this.captureInboundHttpBody = v; }
+    public List<String> getMaskFields() { return maskFields; }
+    public void setMaskFields(List<String> v) { this.maskFields = v; }
+    public int getBodyMaxChars() { return bodyMaxChars; }
+    public void setBodyMaxChars(int v) { this.bodyMaxChars = v; }
 }
