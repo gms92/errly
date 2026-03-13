@@ -19,8 +19,13 @@ public class ErrorTrackerAutoConfiguration {
     }
 
     @Bean
-    public ErrorTrackerExceptionHandler errorTrackerExceptionHandler(ErrorSender sender) {
-        return new ErrorTrackerExceptionHandler(sender);
+    public BodyMasker bodyMasker(ErrorTrackerProperties props) {
+        return new BodyMasker(props);
+    }
+
+    @Bean
+    public ErrorTrackerExceptionHandler errorTrackerExceptionHandler(ErrorSender sender, BodyMasker bodyMasker, ErrorTrackerProperties props) {
+        return new ErrorTrackerExceptionHandler(sender, bodyMasker, props);
     }
 
     @Configuration
