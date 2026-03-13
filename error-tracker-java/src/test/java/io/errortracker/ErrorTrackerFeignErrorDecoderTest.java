@@ -17,9 +17,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ErrorTrackerFeignErrorDecoderTest {
 
+    private ErrorTrackerProperties propsEnabled() {
+        ErrorTrackerProperties p = new ErrorTrackerProperties();
+        p.setCaptureOutboundHttpBody(true);
+        p.setMaskFields(java.util.List.of());
+        p.setBodyMaxChars(2048);
+        return p;
+    }
+
     @Test
     void decodeWrapsResponseInOutboundHttpException() {
-        ErrorTrackerFeignErrorDecoder decoder = new ErrorTrackerFeignErrorDecoder();
+        ErrorTrackerFeignErrorDecoder decoder = new ErrorTrackerFeignErrorDecoder(
+            new ErrorTrackerProperties(), new BodyMasker(new ErrorTrackerProperties()));
 
         feign.Response response = feign.Response.builder()
             .status(503)
@@ -44,6 +53,79 @@ class ErrorTrackerFeignErrorDecoderTest {
         assertThat(ohe.getUrl()).isEqualTo("https://api.payment.io/v1/charges");
     }
 
+    @Test
+    void capturesBodyFromFeignRequestWhenEnabled() {
+        ErrorTrackerProperties props = propsEnabled();
+        ErrorTrackerFeignErrorDecoder decoder = new ErrorTrackerFeignErrorDecoder(props, new BodyMasker(props));
+
+        feign.Request feignRequest = feign.Request.create(
+            feign.Request.HttpMethod.POST,
+            "https://api.x.com/pay",
+            java.util.Map.of("Content-Type", java.util.List.of("application/json")),
+            "{\"amount\":10}".getBytes(),
+            java.nio.charset.StandardCharsets.UTF_8,
+            null
+        );
+        feign.Response response = feign.Response.builder()
+            .status(422)
+            .request(feignRequest)
+            .headers(java.util.Map.of())
+            .build();
+
+        Exception result = decoder.decode("SomeClient#pay()", response);
+
+        assertThat(result).isInstanceOf(OutboundHttpException.class);
+        assertThat(((OutboundHttpException) result).getOutboundBody()).isEqualTo("{\"amount\":10}");
+    }
+
+    @Test
+    void bodyIsNullWhenRequestHasNoBody() {
+        ErrorTrackerProperties props = propsEnabled();
+        ErrorTrackerFeignErrorDecoder decoder = new ErrorTrackerFeignErrorDecoder(props, new BodyMasker(props));
+
+        feign.Request feignRequest = feign.Request.create(
+            feign.Request.HttpMethod.GET,
+            "https://api.x.com/items",
+            java.util.Map.of(),
+            null, // no body
+            null,
+            null
+        );
+        feign.Response response = feign.Response.builder()
+            .status(404)
+            .request(feignRequest)
+            .headers(java.util.Map.of())
+            .build();
+
+        Exception result = decoder.decode("SomeClient#get()", response);
+
+        assertThat(result).isInstanceOf(OutboundHttpException.class);
+        assertThat(((OutboundHttpException) result).getOutboundBody()).isNull();
+    }
+
+    @Test
+    void bodyIsNullWhenDisabled() {
+        ErrorTrackerFeignErrorDecoder decoder =
+            new ErrorTrackerFeignErrorDecoder(new ErrorTrackerProperties(), new BodyMasker(new ErrorTrackerProperties()));
+
+        feign.Request feignRequest = feign.Request.create(
+            feign.Request.HttpMethod.POST,
+            "https://api.x.com/pay",
+            java.util.Map.of("Content-Type", java.util.List.of("application/json")),
+            "{\"amount\":10}".getBytes(),
+            java.nio.charset.StandardCharsets.UTF_8,
+            null
+        );
+        feign.Response response = feign.Response.builder()
+            .status(500)
+            .request(feignRequest)
+            .headers(java.util.Map.of())
+            .build();
+
+        Exception result = decoder.decode("SomeClient#pay()", response);
+        assertThat(((OutboundHttpException) result).getOutboundBody()).isNull();
+    }
+
     @Nested
     class IntegrationTest {
 
@@ -62,7 +144,8 @@ class ErrorTrackerFeignErrorDecoderTest {
             wm.stubFor(get("/resource").willReturn(aResponse().withStatus(404)));
 
             TestClient client = Feign.builder()
-                .errorDecoder(new ErrorTrackerFeignErrorDecoder())
+                .errorDecoder(new ErrorTrackerFeignErrorDecoder(
+                    new ErrorTrackerProperties(), new BodyMasker(new ErrorTrackerProperties())))
                 .target(TestClient.class, wm.baseUrl());
 
             assertThatThrownBy(client::getResource)

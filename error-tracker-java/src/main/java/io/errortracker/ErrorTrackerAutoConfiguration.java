@@ -76,8 +76,9 @@ public class ErrorTrackerAutoConfiguration {
         static class FeignConfig {
             @Bean
             @ConditionalOnMissingBean(feign.codec.ErrorDecoder.class)
-            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder() {
-                return new ErrorTrackerFeignErrorDecoder();
+            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder(
+                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
+                return new ErrorTrackerFeignErrorDecoder(props, bodyMasker);
             }
         }
     }
