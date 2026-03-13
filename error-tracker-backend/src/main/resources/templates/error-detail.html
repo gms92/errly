@@ -4,82 +4,186 @@
     <meta charset="UTF-8">
     <title>Error Detail — Error Tracker</title>
     <style>
-        body { font-family: monospace; max-width: 900px; margin: 0 auto; padding: 20px; }
-        pre { background: #f5f5f5; padding: 12px; overflow-x: auto; font-size: 12px; border: 1px solid #ddd; }
-        .analysis-box { background: #f0f8ff; border-left: 3px solid #0066cc; padding: 14px; margin: 16px 0; }
-        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
-        .meta-item { background: #f8f8f8; padding: 8px; font-size: 13px; }
-        .meta-item strong { display: block; color: #666; font-size: 11px; }
-        h2 { border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 960px; margin: 0 auto; padding: 20px; background: #f5f5f5; color: #1a1a1a; }
+        nav { display: flex; gap: 12px; align-items: center; background: #fff; padding: 12px 16px; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 24px; }
+        nav a { text-decoration: none; color: #0066cc; font-size: 14px; }
+
+        .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+
+        .error-header { border-left: 4px solid #cc0000; padding-left: 14px; margin-bottom: 16px; }
+        .error-type { font-size: 22px; font-weight: 700; color: #cc0000; margin: 0 0 6px 0; }
+        .error-message { font-family: monospace; font-size: 13px; color: #444; margin: 0; line-height: 1.5; }
+
+        .section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #999; margin: 0 0 12px 0; }
+
+        .meta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+        .meta-item { background: #f8f8f8; border: 1px solid #ebebeb; border-radius: 4px; padding: 10px 12px; }
+        .meta-item .label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+        .meta-item .value { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+        .meta-item.url-field .value { max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+        .meta-item .value.big { font-size: 22px; font-weight: 700; color: #cc0000; }
+        .http-badge { display: inline-block; background: #e8f0fe; color: #1a56db; font-family: monospace; font-size: 11px; padding: 1px 6px; border-radius: 3px; font-weight: 600; }
+
+        .location-box { font-family: monospace; font-size: 13px; background: #f8f8f8; border: 1px solid #ebebeb; border-radius: 4px; padding: 10px 14px; }
+        .location-package { color: #999; }
+        .location-method { color: #1a1a1a; font-weight: 600; }
+
+        .analysis-box { background: #f0f8ff; border-left: 3px solid #0066cc; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+
+        pre { margin: 0; font-family: monospace; font-size: 12px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+        .stack-line { display: block; }
+        .stack-line.app { color: #1a1a1a; font-weight: 500; }
+        .stack-line.framework { color: #aaa; }
+        .stack-line.cause { color: #cc0000; font-weight: 600; }
     </style>
 </head>
 <body>
-    <p><a href="/dashboard">← Back to Dashboard</a></p>
+    <nav>
+        <a href="/dashboard">← Back to Dashboard</a>
+    </nav>
 
     <div th:if="${error != null}">
-        <h1 th:text="${error.exceptionClass}"></h1>
-        <p th:text="${error.message}"></p>
 
-        <div class="analysis-box" th:if="${error.analysis != null}">
-            <strong>AI Analysis</strong><br/>
-            <span th:text="${error.analysis}"></span>
-        </div>
-        <div class="analysis-box" th:if="${error.analysis == null}">
-            <span style="color:#999">Analysis pending...</span>
-        </div>
-
-        <h2>Location</h2>
-        <p th:text="${error.topClass + '.' + error.topMethod + '() line ' + error.topLine}"></p>
-
-        <div class="meta-grid">
-            <div class="meta-item">
-                <strong>First seen</strong>
-                <span th:text="${error.firstSeenAt}"></span>
+        <div class="card">
+            <div class="error-header">
+                <p class="error-type" th:text="${error.exceptionClass}"></p>
+                <p class="error-message" th:text="${error.message}"></p>
             </div>
-            <div class="meta-item">
-                <strong>Last seen</strong>
-                <span th:text="${error.lastSeenAt}"></span>
-            </div>
-            <div class="meta-item">
-                <strong>Occurrences</strong>
-                <span th:text="${error.count}"></span>
+
+            <p class="section-title">Location</p>
+            <div class="location-box">
+                <span class="location-package" th:text="${error.topClass}"></span>.<span class="location-method" th:text="${error.topMethod + '()'}"></span> <span style="color:#999">line <span th:text="${error.topLine}"></span></span>
             </div>
         </div>
 
-        <h2>Full Stacktrace</h2>
-        <pre th:text="${error.stacktrace}"></pre>
-
-        <div th:if="${error.request != null}">
-            <h2>Request Context</h2>
+        <div class="card">
+            <p class="section-title">Stats</p>
             <div class="meta-grid">
                 <div class="meta-item">
-                    <strong>Endpoint</strong>
-                    <span th:text="${error.request.get('endpoint')}"></span>
+                    <div class="label">Occurrences</div>
+                    <div class="value big" th:text="${error.count}"></div>
                 </div>
                 <div class="meta-item">
-                    <strong>Method</strong>
-                    <span th:text="${error.request.get('httpMethod')}"></span>
+                    <div class="label">First seen</div>
+                    <div class="value rel-time" th:attr="data-ts=${#temporals.format(error.firstSeenAt, 'yyyy-MM-dd''T''HH:mm:ss')}" th:text="${#temporals.format(error.firstSeenAt, 'yyyy-MM-dd HH:mm')}"></div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">Last seen</div>
+                    <div class="value rel-time" th:attr="data-ts=${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd''T''HH:mm:ss')}" th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></div>
                 </div>
             </div>
         </div>
 
-        <div th:if="${error.jvm != null}">
-            <h2>JVM Context</h2>
+        <div class="card" th:if="${error.request != null}">
+            <p class="section-title">Inbound Request</p>
             <div class="meta-grid">
                 <div class="meta-item">
-                    <strong>Memory Used</strong>
-                    <span th:text="${error.jvm.get('memoryUsedBytes')} + ' bytes'"></span>
+                    <div class="label">Method</div>
+                    <div class="value"><span class="http-badge" th:text="${error.request.get('httpMethod')}"></span></div>
                 </div>
-                <div class="meta-item">
-                    <strong>Active Threads</strong>
-                    <span th:text="${error.jvm.get('activeThreads')}"></span>
+                <div class="meta-item url-field">
+                    <div class="label">Endpoint</div>
+                    <div class="value" style="font-family:monospace;font-size:13px;" th:text="${error.request.get('endpoint')}"></div>
+                </div>
+            </div>
+            <div th:if="${error.request.get('outboundUrl') != null}" style="margin-top:12px;">
+                <p class="section-title">Outbound HTTP Call</p>
+                <div class="meta-grid">
+                    <div class="meta-item">
+                        <div class="label">Method</div>
+                        <div class="value"><span class="http-badge" th:text="${error.request.get('outboundMethod')}"></span></div>
+                    </div>
+                    <div class="meta-item url-field">
+                        <div class="label">URL</div>
+                        <div class="value" style="font-family:monospace;font-size:13px;" th:text="${error.request.get('outboundUrl')}"></div>
+                    </div>
+                    <div class="meta-item" th:if="${error.request.get('outboundStatusCode') != null}">
+                        <div class="label">Status</div>
+                        <div class="value" th:text="${error.request.get('outboundStatusCode')}"></div>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <div class="card" th:if="${error.jvm != null}">
+            <p class="section-title">JVM</p>
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="label">Memory Used</div>
+                    <div class="value" th:text="${#numbers.formatDecimal(error.jvm.get('memoryUsedBytes') / 1048576.0, 1, 1) + ' MB'}"></div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">Active Threads</div>
+                    <div class="value" th:text="${error.jvm.get('activeThreads')}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" th:if="${error.analysis != null}">
+            <p class="section-title">AI Analysis</p>
+            <div class="analysis-box" th:text="${error.analysis}"></div>
+        </div>
+
+        <div class="card">
+            <p class="section-title">Stacktrace</p>
+            <pre id="stacktrace" th:attr="data-raw=${error.stacktrace}"></pre>
+        </div>
+
     </div>
 
-    <div th:if="${error == null}">
+    <div th:if="${error == null}" class="card" style="text-align:center;padding:40px;color:#666;">
         <p>Error not found.</p>
+        <a href="/dashboard">← Back to Dashboard</a>
     </div>
+
+    <script>
+        function relativeTime(isoStr) {
+            const date = new Date(isoStr);
+            const diffMs = Date.now() - date.getTime();
+            const diffMin = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            if (diffMin < 1) return 'agora';
+            if (diffMin < 60) return diffMin + ' min atrás';
+            if (diffHours < 24) return diffHours + 'h atrás';
+            if (diffDays < 7) return diffDays + ' dias atrás';
+            return date.toISOString().slice(0, 16).replace('T', ' ');
+        }
+        document.querySelectorAll('.rel-time').forEach(el => {
+            const ts = el.getAttribute('data-ts');
+            if (ts) el.textContent = relativeTime(ts);
+        });
+    </script>
+
+    <script>
+        const pre = document.getElementById('stacktrace');
+        if (pre) {
+            const raw = pre.getAttribute('data-raw') || '';
+            pre.removeAttribute('data-raw');
+            pre.innerHTML = raw.split('\n').map(line => {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('at ')) {
+                    return `<span class="stack-line cause">${escHtml(line)}</span>`;
+                }
+                const isApp = !trimmed.startsWith('at java.')
+                    && !trimmed.startsWith('at javax.')
+                    && !trimmed.startsWith('at jakarta.')
+                    && !trimmed.startsWith('at sun.')
+                    && !trimmed.startsWith('at com.sun.')
+                    && !trimmed.startsWith('at org.springframework.')
+                    && !trimmed.startsWith('at org.apache.')
+                    && !trimmed.startsWith('at org.tomcat.')
+                    && !trimmed.startsWith('at org.hibernate.')
+                    && !trimmed.startsWith('at net.sf.')
+                    && !trimmed.startsWith('at jdk.');
+                const cls = isApp ? 'app' : 'framework';
+                return `<span class="stack-line ${cls}">${escHtml(line)}</span>`;
+            }).join('\n');
+        }
+
+        function escHtml(str) {
+            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+    </script>
 </body>
 </html>
