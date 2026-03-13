@@ -46,8 +46,7 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.client.RestTemplate")
         static class RestTemplateConfig {
             @Bean
-            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer(
-                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
+            public RestTemplateCustomizer errorTrackerRestTemplateCustomizer() {
                 return restTemplate -> {
                     restTemplate.getInterceptors().add(new ErrorTrackerRestTemplateInterceptor());
                     restTemplate.setErrorHandler(new ErrorTrackerResponseErrorHandler());
@@ -59,8 +58,7 @@ public class ErrorTrackerAutoConfiguration {
         @ConditionalOnClass(name = "org.springframework.web.reactive.function.client.WebClient")
         static class WebClientConfig {
             @Bean
-            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter(
-                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
+            public ErrorTrackerWebClientFilter errorTrackerWebClientFilter() {
                 return new ErrorTrackerWebClientFilter();
             }
 
@@ -76,8 +74,7 @@ public class ErrorTrackerAutoConfiguration {
         static class FeignConfig {
             @Bean
             @ConditionalOnMissingBean(feign.codec.ErrorDecoder.class)
-            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder(
-                    ErrorTrackerProperties props, BodyMasker bodyMasker) {
+            public ErrorTrackerFeignErrorDecoder errorTrackerFeignErrorDecoder() {
                 return new ErrorTrackerFeignErrorDecoder();
             }
         }
