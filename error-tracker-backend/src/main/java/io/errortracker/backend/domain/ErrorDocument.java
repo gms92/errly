@@ -34,6 +34,7 @@ public class ErrorDocument {
     private String bodyPatternAnalysis;
 
     public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
     public String getProjectId() { return projectId; }
     public void setProjectId(String projectId) { this.projectId = projectId; }
     public String getExceptionClass() { return exceptionClass; }

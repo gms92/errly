@@ -3,20 +3,29 @@ package io.errortracker.backend.service;
 import io.errortracker.backend.domain.ErrorDocument;
 import io.errortracker.backend.repository.ErrorDocumentRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class ErrorIngestionServiceTest {
 
     ErrorDocumentRepository repo = mock(ErrorDocumentRepository.class);
     LlmService llm = mock(LlmService.class);
-    ErrorIngestionService service = new ErrorIngestionService(repo, llm);
+    MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+    SyncTaskExecutor taskExecutor = new SyncTaskExecutor();
+    ErrorIngestionService service = new ErrorIngestionService(repo, llm, mongoTemplate, taskExecutor);
 
     @Test
     void createsNewErrorOnFirstOccurrence() {
@@ -63,6 +72,107 @@ class ErrorIngestionServiceTest {
 
         assertThat(result.getFirstSeenAt()).isNotNull();
         assertThat(result.getLastSeenAt()).isNotNull();
+    }
+
+    @Test
+    void appendsOutboundBodyToNewDocument() {
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.empty());
+        when(repo.save(any())).thenAnswer(i -> {
+            ErrorDocument d = i.getArgument(0);
+            d.setId("doc-1");
+            return d;
+        });
+        when(llm.analyze(any())).thenReturn("analysis");
+
+        ErrorDocument result = service.ingest("p1", buildPayloadWithBody("{\"amount\":50}", null));
+
+        assertThat(result.getOutboundRequestBodies()).containsExactly("{\"amount\":50}");
+    }
+
+    @Test
+    void appendsInboundBodyToNewDocument() {
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.empty());
+        when(repo.save(any())).thenAnswer(i -> {
+            ErrorDocument d = i.getArgument(0);
+            d.setId("doc-1");
+            return d;
+        });
+        when(llm.analyze(any())).thenReturn("analysis");
+
+        ErrorDocument result = service.ingest("p1", buildPayloadWithBody(null, "{\"user\":\"alice\"}"));
+
+        assertThat(result.getInboundRequestBodies()).containsExactly("{\"user\":\"alice\"}");
+    }
+
+    @Test
+    void callsAtomicPushOnUpdateWhenOutboundBodyPresent() {
+        ErrorDocument existing = existingDoc("doc-1");
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.of(existing));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(repo.findById("doc-1")).thenReturn(Optional.of(existing));
+
+        service.ingest("p1", buildPayloadWithBody("{\"x\":1}", null));
+
+        verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq(ErrorDocument.class));
+    }
+
+    @Test
+    void doesNotCallAtomicPushWhenNoBody() {
+        ErrorDocument existing = existingDoc("doc-1");
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.of(existing));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.ingest("p1", buildPayload()); // no body in payload
+
+        verify(mongoTemplate, never()).updateFirst(any(), any(), eq(ErrorDocument.class));
+    }
+
+    @Test
+    void triggersBodyPatternAnalysisWhenListReachesTwoEntries() {
+        ErrorDocument existing = existingDoc("doc-1");
+        existing.getOutboundRequestBodies().add("{\"first\":1}"); // already has 1
+        ErrorDocument refreshed = existingDoc("doc-1");
+        refreshed.getOutboundRequestBodies().add("{\"first\":1}");
+        refreshed.getOutboundRequestBodies().add("{\"second\":2}"); // 2 after push
+
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.of(existing));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(repo.findById("doc-1")).thenReturn(Optional.of(refreshed));
+
+        service.ingest("p1", buildPayloadWithBody("{\"second\":2}", null));
+
+        verify(mongoTemplate, atLeastOnce()).updateFirst(
+            any(Query.class),
+            argThat(u -> u.toString().contains("bodyPatternAnalysis")),
+            eq(ErrorDocument.class)
+        );
+    }
+
+    private ErrorDocument existingDoc(String id) {
+        ErrorDocument d = new ErrorDocument();
+        d.setId(id);
+        d.setCount(1);
+        d.setProjectId("p1");
+        d.setTopClass("com.Foo");
+        d.setTopMethod("bar");
+        d.setTopLine(42);
+        d.setFirstSeenAt(java.time.Instant.now());
+        d.setLastSeenAt(java.time.Instant.now());
+        return d;
+    }
+
+    private Map<String, Object> buildPayloadWithBody(String outboundBody, String inboundBody) {
+        java.util.HashMap<String, Object> map = new java.util.HashMap<>(buildPayload());
+        java.util.HashMap<String, Object> request = new java.util.HashMap<>();
+        if (outboundBody != null) request.put("outboundBody", outboundBody);
+        if (inboundBody  != null) request.put("inboundBody",  inboundBody);
+        map.put("request", request);
+        return map;
     }
 
     private Map<String, Object> buildPayload() {
