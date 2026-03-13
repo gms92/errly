@@ -1,6 +1,7 @@
 package io.errortracker.backend.service;
 
 import io.errortracker.backend.domain.ErrorDocument;
+import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Service;
 
@@ -19,5 +20,10 @@ public class StubLlmService implements LlmService {
             error.getTopLine(),
             error.getMessage()
         );
+    }
+
+    @Override
+    public String analyzeBodyPattern(List<String> bodies) {
+        return "Body pattern analysis unavailable — stub LLM active.";
     }
 }

@@ -4,6 +4,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 @Document(collection = "errors")
@@ -22,8 +25,13 @@ public class ErrorDocument {
     private long count = 1;
     private Instant firstSeenAt;
     private Instant lastSeenAt;
+    private long recentHits = 0;
+    private Instant recentWindowStart;
     private Map<String, Object> request;
     private Map<String, Object> jvm;
+    private List<String> outboundRequestBodies = new ArrayList<>();
+    private List<String> inboundRequestBodies  = new ArrayList<>();
+    private String bodyPatternAnalysis;
 
     public String getId() { return id; }
     public String getProjectId() { return projectId; }
@@ -48,8 +56,22 @@ public class ErrorDocument {
     public void setFirstSeenAt(Instant firstSeenAt) { this.firstSeenAt = firstSeenAt; }
     public Instant getLastSeenAt() { return lastSeenAt; }
     public void setLastSeenAt(Instant lastSeenAt) { this.lastSeenAt = lastSeenAt; }
+    public long getRecentHits() { return recentHits; }
+    public void setRecentHits(long recentHits) { this.recentHits = recentHits; }
+    public Instant getRecentWindowStart() { return recentWindowStart; }
+    public void setRecentWindowStart(Instant recentWindowStart) { this.recentWindowStart = recentWindowStart; }
     public Map<String, Object> getRequest() { return request; }
     public void setRequest(Map<String, Object> request) { this.request = request; }
     public Map<String, Object> getJvm() { return jvm; }
     public void setJvm(Map<String, Object> jvm) { this.jvm = jvm; }
+    public List<String> getOutboundRequestBodies() {
+        return outboundRequestBodies != null ? outboundRequestBodies : Collections.emptyList();
+    }
+    public void setOutboundRequestBodies(List<String> v) { this.outboundRequestBodies = v; }
+    public List<String> getInboundRequestBodies() {
+        return inboundRequestBodies != null ? inboundRequestBodies : Collections.emptyList();
+    }
+    public void setInboundRequestBodies(List<String> v) { this.inboundRequestBodies = v; }
+    public String getBodyPatternAnalysis() { return bodyPatternAnalysis; }
+    public void setBodyPatternAnalysis(String v) { this.bodyPatternAnalysis = v; }
 }
