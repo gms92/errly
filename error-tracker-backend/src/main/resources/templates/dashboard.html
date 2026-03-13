@@ -4,18 +4,60 @@
     <meta charset="UTF-8">
     <title>Dashboard — Error Tracker</title>
     <style>
-        body { font-family: monospace; max-width: 900px; margin: 0 auto; padding: 20px; }
-        nav { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; margin-bottom: 20px; }
-        nav a { text-decoration: none; color: #0066cc; }
-        nav a.active { font-weight: bold; color: #000; }
-        .error-card { border: 1px solid #ddd; border-radius: 4px; padding: 16px; margin-bottom: 12px; }
-        .error-card h3 { margin: 0 0 8px 0; font-size: 14px; color: #cc0000; }
-        .error-card .meta { color: #666; font-size: 12px; margin-bottom: 8px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 960px; margin: 0 auto; padding: 20px; background: #f5f5f5; color: #1a1a1a; }
+        nav { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 24px; background: #fff; padding: 12px 16px; border-radius: 6px; border: 1px solid #ddd; }
+        nav a { text-decoration: none; color: #0066cc; font-size: 14px; }
+        nav a.active { font-weight: 600; color: #000; }
+        nav strong { font-size: 15px; }
+        .logout { margin-left: auto; color: #666 !important; font-size: 13px !important; }
+
+        .error-card { background: #fff; border: 1px solid #e0e0e0; border-left: 4px solid #cc0000; border-radius: 6px; padding: 16px; margin-bottom: 10px; display: flex; gap: 16px; align-items: flex-start; }
+        .error-card:hover { border-left-color: #990000; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .error-card.spike { background: #fff5f5; border-color: #cc0000; border-left-width: 4px; animation: pulse-border 1.2s ease-in-out infinite; }
+        @keyframes pulse-border { 0%, 100% { border-left-width: 4px; box-shadow: 0 0 0 0 rgba(204,0,0,0.3); } 50% { border-left-width: 6px; box-shadow: 0 0 0 4px rgba(204,0,0,0.08); } }
+        .spike-badge { display: inline-flex; align-items: center; gap: 4px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+
+        .error-count { min-width: 56px; text-align: center; padding-top: 2px; }
+        .error-count .count-num { font-size: 26px; font-weight: 700; color: #cc0000; line-height: 1; }
+        .error-count .count-label { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .error-body { flex: 1; min-width: 0; }
+
+        /* linha 1: tipo + last seen + link */
+        .error-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+        .error-type { font-size: 15px; font-weight: 600; color: #cc0000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .error-header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+        .last-seen { color: #888; font-size: 12px; white-space: nowrap; }
+        .detail-link { font-size: 12px; color: #0066cc; text-decoration: none; white-space: nowrap; }
+        .detail-link:hover { text-decoration: underline; }
+
+        /* linha 2: localização + request + last seen — tudo inline */
+        .error-row2 { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 5px; flex-wrap: wrap; }
+        .error-location { font-family: monospace; color: #555; white-space: nowrap; }
+        .location-package { color: #bbb; }
+        .location-method { color: #333; font-weight: 500; }
+        .row2-sep { color: #ddd; align-self: flex-end; padding-bottom: 2px; }
+        .request-pill { display: inline-flex; align-items: center; gap: 0; font-family: monospace; font-size: 11px; border-radius: 4px; overflow: hidden; border: 1px solid transparent; }
+        .direction-pill { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+        .direction-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1; }
+        .direction-label.inbound { color: #2a7a1a; }
+        .direction-label.outbound { color: #1a56db; }
+        .request-pill .method { padding: 2px 7px; font-weight: 700; color: #fff; }
+        .request-pill .path { padding: 2px 7px; background: #f0f0f0; color: #333; }
+        .method-get { background: #1a7f3c; }
+        .method-post { background: #1a56db; }
+        .method-put { background: #c2620a; }
+        .method-delete { background: #c01c28; }
+        .method-patch { background: #6e3ab0; }
+        .method-other { background: #555; }
+
+        /* linha 3: mensagem */
+        .error-message { font-family: monospace; font-size: 12px; font-weight: 600; color: #444; background: #fafafa; border-left: 2px solid #e0e0e0; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0 3px 3px 0; }
+
         .analysis-box { background: #f8f8f8; border-left: 3px solid #0066cc; padding: 10px; margin-top: 10px; font-size: 13px; }
-        .badge { background: #333; color: #fff; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
-        .empty { color: #666; text-align: center; padding: 40px; }
-        a.detail-link { font-size: 12px; color: #0066cc; }
-        .logout { margin-left: auto; }
+
+        .empty { color: #666; text-align: center; padding: 60px 40px; background: #fff; border-radius: 6px; border: 1px solid #e0e0e0; }
+        .empty p { margin: 6px 0; }
     </style>
 </head>
 <body>
@@ -31,29 +73,105 @@
     </nav>
 
     <div th:if="${errors != null and !#lists.isEmpty(errors)}">
-        <div th:each="error : ${errors}" class="error-card">
-            <h3 th:text="${error.exceptionClass}"></h3>
-            <div class="meta">
-                <span th:text="${error.topClass + '.' + error.topMethod + '():' + error.topLine}"></span>
-                &nbsp;|&nbsp;
-                <span class="badge" th:text="${error.count + ' occurrences'}"></span>
-                &nbsp;|&nbsp;
-                Last seen: <span th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+        <div th:each="error : ${errors}" class="error-card"
+             th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
+
+            <div class="error-count">
+                <div class="count-num" th:text="${error.count}"></div>
+                <div class="count-label">hits</div>
             </div>
-            <div th:if="${error.request != null}" class="meta">
-                <span th:text="${error.request.get('httpMethod') + ' ' + error.request.get('endpoint')}"></span>
+
+            <div class="error-body">
+                <!-- linha 1: tipo + last seen + link -->
+                <div class="error-header">
+                    <span class="error-type" th:text="${error.exceptionClass}"></span>
+                    <div class="error-header-right">
+                        <span class="spike-badge spike-badge-el" style="display:none"></span>
+                        <span class="last-seen rel-time" th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}" th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+                        <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">Ver detalhes →</a>
+                    </div>
+                </div>
+
+                <!-- linha 2: localização · request · last seen -->
+                <div class="error-row2">
+                    <span class="error-location" th:attr="title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
+                        <span class="location-package loc-package" th:text="${error.topClass}"></span>.<span class="location-method" th:text="${error.topMethod + '():' + error.topLine}"></span>
+                    </span>
+                    <span th:if="${error.request != null}" class="row2-sep">·</span>
+                    <span th:if="${error.request != null}" class="direction-pill">
+                        <span class="direction-label inbound">inbound</span>
+                        <span class="request-pill">
+                            <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
+                            <span class="path" th:text="${error.request.get('endpoint')}"></span>
+                        </span>
+                    </span>
+                    <span th:if="${error.request != null and error.request.get('outboundUrl') != null}" class="row2-sep">→</span>
+                    <span th:if="${error.request != null and error.request.get('outboundUrl') != null}" class="direction-pill">
+                        <span class="direction-label outbound">outbound</span>
+                        <span class="request-pill">
+                            <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
+                            <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
+                        </span>
+                    </span>
+                </div>
+
+                <!-- linha 3: mensagem -->
+                <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
             </div>
-            <div th:if="${error.analysis != null}" class="analysis-box">
-                <strong>AI Analysis:</strong><br/>
-                <span th:text="${error.analysis}"></span>
-            </div>
-            <div th:if="${error.analysis == null}" class="analysis-box">
-                <span style="color:#999">Analysis pending...</span>
-            </div>
-            <br/>
-            <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View full stacktrace →</a>
+
         </div>
     </div>
+
+    <script>
+        function relativeTime(ts) {
+            const date = new Date(parseInt(ts));
+            const diffMs = Date.now() - date.getTime();
+            const diffMin = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            if (diffMin < 1) return 'agora';
+            if (diffMin < 60) return diffMin + ' min atrás';
+            if (diffHours < 24) return diffHours + 'h atrás';
+            if (diffDays < 7) return diffDays + ' dias atrás';
+            return date.toISOString().slice(0, 16).replace('T', ' ');
+        }
+        document.querySelectorAll('.rel-time').forEach(el => {
+            const ts = el.getAttribute('data-ts');
+            if (ts) el.textContent = relativeTime(ts);
+        });
+
+        document.querySelectorAll('.loc-package').forEach(el => {
+            const full = el.textContent;
+            const parts = full.split('.');
+            if (parts.length > 2) {
+                el.textContent = '…' + parts.slice(-2).join('.');
+            }
+        });
+
+        const methodColors = { GET: 'get', POST: 'post', PUT: 'put', DELETE: 'delete', PATCH: 'patch' };
+        document.querySelectorAll('.req-method').forEach(el => {
+            const m = el.textContent.trim().toUpperCase();
+            el.classList.add('method-' + (methodColors[m] || 'other'));
+        });
+
+        document.querySelectorAll('.error-card').forEach(card => {
+            const recentHits  = parseInt(card.getAttribute('data-recent') || '0');
+            const windowStart = new Date(parseInt(card.getAttribute('data-window-start')));
+            const last        = new Date(parseInt(card.getAttribute('data-last')));
+            const minutesSinceLast = (Date.now() - last) / 60000;
+            if (recentHits >= 5 && minutesSinceLast <= 5) {
+                card.classList.add('spike');
+                const badge = card.querySelector('.spike-badge-el');
+                if (badge) {
+                    const spanMs  = last - windowStart;
+                    const spanMin = spanMs / 60000;
+                    const spanLabel = spanMin >= 1 ? `${Math.round(spanMin)}min` : `${Math.round(spanMs / 1000)}s`;
+                    badge.textContent = `⚡ ${recentHits} hits em ${spanLabel}`;
+                    badge.style.display = 'inline-flex';
+                }
+            }
+        });
+    </script>
 
     <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
         <p>No errors yet.</p>
