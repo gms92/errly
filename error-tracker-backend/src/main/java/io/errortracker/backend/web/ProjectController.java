@@ -35,4 +35,16 @@ public class ProjectController {
         model.addAttribute("projectName", name);
         return "project/created";
     }
+
+    @GetMapping("/{id}/settings")
+    public String settingsPage(@PathVariable String id,
+                               @AuthenticationPrincipal UserDetails userDetails,
+                               Model model) {
+        var user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
+        var project = projectService.getProjectsForUser(user.getId())
+            .stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
+        if (project == null) return "redirect:/dashboard";
+        model.addAttribute("project", project);
+        return "project/settings";
+    }
 }

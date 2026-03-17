@@ -38,6 +38,7 @@
         .location-method { color: #333; font-weight: 500; }
         .row2-sep { color: #ddd; align-self: flex-end; padding-bottom: 2px; }
         .request-pill { display: inline-flex; align-items: center; gap: 0; font-family: monospace; font-size: 11px; border-radius: 4px; overflow: hidden; border: 1px solid transparent; }
+        .request-stack { display: inline-flex; flex-direction: column; gap: 4px; }
         .direction-pill { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
         .direction-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1; }
         .direction-label.inbound { color: #2a7a1a; }
@@ -67,6 +68,10 @@
             <a th:href="@{/dashboard(projectId=${p.id})}"
                th:text="${p.name}"
                th:classappend="${p.id == selectedProjectId ? 'active' : ''}"></a>
+            <a th:if="${p.id == selectedProjectId}"
+               th:href="@{/projects/{id}/settings(id=${p.id})}"
+               style="font-size:12px;color:#999;text-decoration:none;"
+               title="Configurações">&#9881;</a>
         </span>
         <a href="/projects/new">+ New Project</a>
         <a href="/auth/logout" class="logout">Logout</a>
@@ -92,31 +97,33 @@
                     </div>
                 </div>
 
-                <!-- linha 2: localização · request · last seen -->
+                <!-- linha 2: localização -->
                 <div class="error-row2">
-                    <span class="error-location" th:attr="title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
-                        <span class="location-package loc-package" th:text="${error.topClass}"></span>.<span class="location-method" th:text="${error.topMethod + '():' + error.topLine}"></span>
+                    <span class="error-location loc-entry"
+                          th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
                     </span>
-                    <span th:if="${error.request != null}" class="row2-sep">·</span>
-                    <span th:if="${error.request != null}" class="direction-pill">
-                        <span class="direction-label inbound">inbound</span>
+                </div>
+
+                <!-- linha 3: mensagem -->
+                <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
+
+                <!-- linha 4: inbound / outbound -->
+                <div th:if="${error.request != null}" class="request-stack" style="margin-top:6px;">
+                    <span class="direction-pill">
+                        <span class="direction-label inbound"><span style="font-size:13px;">↓</span> received</span>
                         <span class="request-pill">
                             <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
                             <span class="path" th:text="${error.request.get('endpoint')}"></span>
                         </span>
                     </span>
-                    <span th:if="${error.request != null and error.request.get('outboundUrl') != null}" class="row2-sep">→</span>
-                    <span th:if="${error.request != null and error.request.get('outboundUrl') != null}" class="direction-pill">
-                        <span class="direction-label outbound">outbound</span>
+                    <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
+                        <span class="direction-label outbound"><span style="font-size:13px;">↑</span> called</span>
                         <span class="request-pill">
                             <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
                             <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
                         </span>
                     </span>
                 </div>
-
-                <!-- linha 3: mensagem -->
-                <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
             </div>
 
         </div>
@@ -140,12 +147,20 @@
             if (ts) el.textContent = relativeTime(ts);
         });
 
-        document.querySelectorAll('.loc-package').forEach(el => {
-            const full = el.textContent;
-            const parts = full.split('.');
-            if (parts.length > 2) {
-                el.textContent = '…' + parts.slice(-2).join('.');
-            }
+        document.querySelectorAll('.loc-entry').forEach(el => {
+            const fqClass = el.getAttribute('data-fqclass') || '';
+            const method  = el.getAttribute('data-method') || '';
+            const line    = el.getAttribute('data-line') || '';
+            const lastDot = fqClass.lastIndexOf('.');
+            const cls     = lastDot >= 0 ? fqClass.substring(lastDot + 1) : fqClass;
+            const file    = cls + '.java';
+            el.innerHTML =
+                `<span style="color:#555;">${file}</span>` +
+                `<span style="color:#1a1a1a;font-size:15px;padding:0 5px;">→</span>` +
+                `<span style="color:#333;font-weight:500;">${cls}</span>` +
+                `<span style="color:#1a1a1a;font-size:15px;padding:0 5px;">→</span>` +
+                `<span style="color:#333;font-weight:600;">${method}()</span>` +
+                `<span style="color:#1a1a1a;"> — linha ${line}</span>`;
         });
 
         const methodColors = { GET: 'get', POST: 'post', PUT: 'put', DELETE: 'delete', PATCH: 'patch' };
