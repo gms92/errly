@@ -32,6 +32,7 @@ public class ErrorDocument {
     private List<String> outboundRequestBodies = new ArrayList<>();
     private List<String> inboundRequestBodies  = new ArrayList<>();
     private String bodyPatternAnalysis;
+    private Instant lastSpikeAlertAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -75,4 +76,6 @@ public class ErrorDocument {
     public void setInboundRequestBodies(List<String> v) { this.inboundRequestBodies = v; }
     public String getBodyPatternAnalysis() { return bodyPatternAnalysis; }
     public void setBodyPatternAnalysis(String v) { this.bodyPatternAnalysis = v; }
+    public Instant getLastSpikeAlertAt() { return lastSpikeAlertAt; }
+    public void setLastSpikeAlertAt(Instant lastSpikeAlertAt) { this.lastSpikeAlertAt = lastSpikeAlertAt; }
 }
