@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 6px; border: 1px solid #e0e0e0; overflow: hidden; }
+        .header { background: #cc0000; padding: 20px 24px; }
+        .header h1 { color: #fff; margin: 0; font-size: 18px; }
+        .badge { display: inline-block; background: rgba(255,255,255,0.2); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .body { padding: 24px; }
+        .label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+        .value { font-size: 14px; color: #1a1a1a; margin-bottom: 16px; }
+        .location { font-family: monospace; font-size: 13px; background: #f8f8f8; border: 1px solid #ebebeb; border-radius: 4px; padding: 10px 14px; margin-bottom: 16px; }
+        .message { font-family: monospace; font-size: 12px; color: #444; background: #fafafa; border-left: 2px solid #e0e0e0; padding: 8px 12px; margin-bottom: 20px; }
+        .btn { display: inline-block; background: #cc0000; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 4px; font-size: 14px; font-weight: 600; }
+        .footer { padding: 16px 24px; background: #f8f8f8; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 th:text="${project.name}">Project Name</h1>
+        <span class="badge" th:text="${alertType == 'spike'} ? 'Spike detectado' : 'Novo erro'">Novo erro</span>
+    </div>
+    <div class="body">
+        <div class="label">Exceção</div>
+        <div class="value" th:text="${error.exceptionClass}">com.example.MyException</div>
+
+        <div class="label">Localização</div>
+        <div class="location" th:with="
+            fqClass=${error.topClass},
+            cls=${fqClass != null ? #strings.substringAfterLast(fqClass, '.') : ''}">
+            <span th:text="${cls + '.java'}">MyService.java</span>
+            <span style="color:#ccc;padding:0 6px;">→</span>
+            <span style="font-weight:600;" th:text="${cls}">MyService</span>
+            <span style="color:#ccc;padding:0 6px;">→</span>
+            <span style="font-weight:700;" th:text="${error.topMethod + '()'}">myMethod()</span>
+            <span style="color:#999;"> — linha </span>
+            <span th:text="${error.topLine}">42</span>
+        </div>
+
+        <div class="label">Mensagem</div>
+        <div class="message" th:text="${error.message}">Error message here</div>
+
+        <a th:href="${errorUrl}" class="btn">Ver detalhes →</a>
+    </div>
+    <div class="footer">
+        Error Tracker · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span>
+    </div>
+</div>
+</body>
+</html>
