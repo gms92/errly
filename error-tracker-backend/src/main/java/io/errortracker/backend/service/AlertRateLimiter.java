@@ -16,19 +16,19 @@ public class AlertRateLimiter {
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
     public boolean tryAcquire(String projectId) {
-        Instant now = Instant.now();
-        Bucket bucket = buckets.get(projectId);
-
-        if (bucket == null || now.isAfter(bucket.windowStart().plusSeconds(3600))) {
-            buckets.put(projectId, new Bucket(1, now));
-            return true;
-        }
-
-        if (bucket.count() >= MAX_PER_HOUR) {
-            return false;
-        }
-
-        buckets.put(projectId, new Bucket(bucket.count() + 1, bucket.windowStart()));
-        return true;
+        boolean[] acquired = {false};
+        buckets.compute(projectId, (key, bucket) -> {
+            Instant now = Instant.now();
+            if (bucket == null || now.isAfter(bucket.windowStart().plusSeconds(3600))) {
+                acquired[0] = true;
+                return new Bucket(1, now);
+            }
+            if (bucket.count() >= MAX_PER_HOUR) {
+                return bucket;
+            }
+            acquired[0] = true;
+            return new Bucket(bucket.count() + 1, bucket.windowStart());
+        });
+        return acquired[0];
     }
 }

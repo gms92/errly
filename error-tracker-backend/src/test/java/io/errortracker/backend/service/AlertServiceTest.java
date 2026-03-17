@@ -42,6 +42,7 @@ class AlertServiceTest {
         alertService.onNewError("proj-1", new ErrorDocument());
 
         verifyNoInteractions(emailService);
+        verifyNoInteractions(rateLimiter);
     }
 
     @Test
@@ -79,6 +80,7 @@ class AlertServiceTest {
         alertService.onSpike("proj-1", error);
 
         verifyNoInteractions(emailService);
+        verifyNoInteractions(rateLimiter);
     }
 
     @Test
