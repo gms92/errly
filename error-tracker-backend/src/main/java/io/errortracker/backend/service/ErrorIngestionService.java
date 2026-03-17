@@ -26,16 +26,19 @@ public class ErrorIngestionService {
     private final LlmService llmService;
     private final MongoTemplate mongoTemplate;
     private final TaskExecutor taskExecutor;
+    private final AlertService alertService;
 
     public ErrorIngestionService(
             ErrorDocumentRepository repo,
             LlmService llmService,
             MongoTemplate mongoTemplate,
-            @Qualifier("errorTrackerTaskExecutor") TaskExecutor taskExecutor) {
+            @Qualifier("errorTrackerTaskExecutor") TaskExecutor taskExecutor,
+            AlertService alertService) {
         this.repo = repo;
         this.llmService = llmService;
         this.mongoTemplate = mongoTemplate;
         this.taskExecutor = taskExecutor;
+        this.alertService = alertService;
     }
 
     private void updateRecentHits(ErrorDocument doc) {
@@ -71,6 +74,9 @@ public class ErrorIngestionService {
                 doc.setRequest((Map<String, Object>) payload.get("request"));
             }
             repo.save(doc);
+            if (doc.getRecentHits() >= 5) {
+                alertService.onSpike(projectId, doc);
+            }
 
             // atomic push to maintain sliding window
             if (outboundBody != null) {
@@ -122,7 +128,9 @@ public class ErrorIngestionService {
         ErrorDocument saved = repo.save(doc);
         String analysis = llmService.analyze(saved);
         saved.setAnalysis(analysis);
-        return repo.save(saved);
+        ErrorDocument finalSaved = repo.save(saved);
+        alertService.onNewError(projectId, finalSaved);
+        return finalSaved;
     }
 
     private void triggerBodyPatternAnalysisIfNeeded(String docId, ErrorDocument fallback) {

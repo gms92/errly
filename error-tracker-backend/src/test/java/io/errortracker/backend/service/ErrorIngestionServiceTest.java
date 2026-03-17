@@ -25,7 +25,8 @@ class ErrorIngestionServiceTest {
     LlmService llm = mock(LlmService.class);
     MongoTemplate mongoTemplate = mock(MongoTemplate.class);
     SyncTaskExecutor taskExecutor = new SyncTaskExecutor();
-    ErrorIngestionService service = new ErrorIngestionService(repo, llm, mongoTemplate, taskExecutor);
+    AlertService alertService = mock(AlertService.class);
+    ErrorIngestionService service = new ErrorIngestionService(repo, llm, mongoTemplate, taskExecutor, alertService);
 
     @Test
     void createsNewErrorOnFirstOccurrence() {
