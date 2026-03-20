@@ -73,10 +73,12 @@ class ErrorTrackerRestTemplateInterceptorTest {
         HttpRequest request = mockRequest("GET", "https://api.example.com/ok");
         ClientHttpRequestExecution execution = mock(ClientHttpRequestExecution.class);
         ClientHttpResponse response = mock(ClientHttpResponse.class);
+        when(response.getStatusCode()).thenReturn(org.springframework.http.HttpStatus.OK);
         when(execution.execute(any(), any())).thenReturn(response);
 
         ClientHttpResponse result = interceptor.intercept(request, new byte[0], execution);
-        assertThat(result).isSameAs(response);
+        assertThat(result).isNotNull();
+        assertThat(result.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.OK);
     }
 
     @Test

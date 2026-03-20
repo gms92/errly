@@ -1,0 +1,88 @@
+<h2>Como destacar Inbound vs Outbound?</h2>
+<p class="subtitle">Hoje as duas request pills ficam lado a lado com só um <code>→</code> entre elas. Qual abordagem você prefere?</p>
+
+<div class="cards">
+
+  <!-- Opção A: Label badge -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:20px;background:#f9f9f9;border-radius:6px;">
+      <div style="font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Linha de request</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <!-- Inbound pill -->
+        <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #cce0b0;">
+          <span style="padding:2px 6px;background:#2a7a1a;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;">↓ IN</span>
+          <span style="padding:2px 6px;background:#1a7f3c;color:#fff;font-weight:700;">POST</span>
+          <span style="padding:2px 7px;background:#f0f0f0;color:#333;">/api/orders</span>
+        </span>
+        <span style="color:#bbb;font-size:14px;">→</span>
+        <!-- Outbound pill -->
+        <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #b0c8e0;">
+          <span style="padding:2px 6px;background:#0d4a8a;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;">↑ OUT</span>
+          <span style="padding:2px 6px;background:#1a56db;color:#fff;font-weight:700;">GET</span>
+          <span style="padding:2px 7px;background:#f0f0f0;color:#333;">payment-svc/validate</span>
+        </span>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Badge direcional na pill</h3>
+      <p>Adiciona um prefixo colorido <strong>↓ IN</strong> / <strong>↑ OUT</strong> dentro da própria pill. Verde para inbound, azul escuro para outbound. Compacto, não quebra o layout atual.</p>
+    </div>
+  </div>
+
+  <!-- Opção B: Fluxo com seta rotulada -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:20px;background:#f9f9f9;border-radius:6px;">
+      <div style="font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Linha de request</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <!-- Inbound com label acima -->
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+          <span style="font-size:9px;font-weight:700;color:#2a7a1a;text-transform:uppercase;letter-spacing:0.6px;">inbound</span>
+          <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #e0e0e0;">
+            <span style="padding:2px 6px;background:#1a7f3c;color:#fff;font-weight:700;">POST</span>
+            <span style="padding:2px 7px;background:#f0f0f0;color:#333;">/api/orders</span>
+          </span>
+        </div>
+        <span style="color:#bbb;font-size:16px;margin-top:8px;">→</span>
+        <!-- Outbound com label acima -->
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+          <span style="font-size:9px;font-weight:700;color:#1a56db;text-transform:uppercase;letter-spacing:0.6px;">outbound</span>
+          <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #e0e0e0;">
+            <span style="padding:2px 6px;background:#1a56db;color:#fff;font-weight:700;">GET</span>
+            <span style="padding:2px 7px;background:#f0f0f0;color:#333;">payment-svc/validate</span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Micro-label acima de cada pill</h3>
+      <p>Uma label minúscula em verde (<strong>inbound</strong>) e azul (<strong>outbound</strong>) flutua acima de cada pill. Deixa a distinção explícita sem alterar a pill em si.</p>
+    </div>
+  </div>
+
+  <!-- Opção C: Ícone de direção + cor de borda -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:20px;background:#f9f9f9;border-radius:6px;">
+      <div style="font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Linha de request</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <!-- Inbound pill com ícone -->
+        <span style="display:inline-flex;align-items:center;gap:4px;font-family:monospace;font-size:11px;border-radius:4px;border:1.5px solid #2a7a1a;overflow:hidden;padding:0;">
+          <span style="padding:2px 5px;background:#2a7a1a;color:#fff;font-size:13px;line-height:1;">⬇</span>
+          <span style="padding:2px 6px;background:#1a7f3c;color:#fff;font-weight:700;">POST</span>
+          <span style="padding:2px 7px;background:#f0f0f0;color:#333;">/api/orders</span>
+        </span>
+        <span style="color:#bbb;font-size:14px;">→</span>
+        <!-- Outbound pill com ícone -->
+        <span style="display:inline-flex;align-items:center;gap:4px;font-family:monospace;font-size:11px;border-radius:4px;border:1.5px solid #c2620a;overflow:hidden;padding:0;">
+          <span style="padding:2px 5px;background:#c2620a;color:#fff;font-size:13px;line-height:1;">⬆</span>
+          <span style="padding:2px 6px;background:#c2620a;color:#fff;font-weight:700;">GET</span>
+          <span style="padding:2px 7px;background:#f0f0f0;color:#333;">payment-svc/validate</span>
+        </span>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Ícone de seta + cor distinta para outbound</h3>
+      <p>⬇ verde para inbound, ⬆ laranja para outbound. Cor diferente na pill outbound reforça a distinção mesmo sem ler o texto. Mais visual, mais impactante.</p>
+    </div>
+  </div>
+
+</div>

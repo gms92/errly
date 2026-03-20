@@ -13,8 +13,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: alerts@example.com
-    password: secret
+    username: errly.alerts@gmail.com
+    password: "rgpi pktx mcls rvik"
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true

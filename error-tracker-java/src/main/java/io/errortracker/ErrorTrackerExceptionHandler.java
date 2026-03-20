@@ -1,11 +1,15 @@
 package io.errortracker;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class ErrorTrackerExceptionHandler {
 
     private final ErrorSender sender;
@@ -33,14 +37,31 @@ public class ErrorTrackerExceptionHandler {
                 ctx.setOutboundStatusCode(outbound.getStatusCode());
                 ctx.setOutboundBody(outbound.getOutboundBody());
             }
-            if (properties.isCaptureInboundHttpBody()
-                    && request instanceof ContentCachingRequestWrapper wrapper) {
-                ctx.setInboundBody(bodyMasker.mask(wrapper.getContentAsByteArray(), request.getContentType()));
+            if (properties.isCaptureInboundHttpBody()) {
+                ContentCachingRequestWrapper wrapper = unwrapCachingWrapper(request);
+                if (wrapper != null) {
+                    ctx.setInboundBody(bodyMasker.mask(wrapper.getContentAsByteArray(), request.getContentType()));
+                }
             }
             payload.setRequest(ctx);
         }
         sender.sendAsync(payload);
         if (ex instanceof RuntimeException re) throw re;
         throw new RuntimeException(ex);
+    }
+
+    private static ContentCachingRequestWrapper unwrapCachingWrapper(HttpServletRequest request) {
+        HttpServletRequest current = request;
+        while (current != null) {
+            if (current instanceof ContentCachingRequestWrapper wrapper) {
+                return wrapper;
+            }
+            if (current instanceof HttpServletRequestWrapper w) {
+                current = (HttpServletRequest) w.getRequest();
+            } else {
+                break;
+            }
+        }
+        return null;
     }
 }

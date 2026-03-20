@@ -25,31 +25,67 @@ public class ErrorPayload {
         if (ex instanceof OutboundHttpException outbound) {
             Throwable cause = outbound.getCause();
             payload.exceptionClass = (cause != null) ? cause.getClass().getName() : outbound.getClass().getName();
-            payload.message = outbound.getMessage(); // enriched message containing URL
+            payload.message = outbound.getMessage();
 
-            StackTraceElement[] causeStack = (cause != null) ? cause.getStackTrace() : null;
-            StackTraceElement[] stackToUse = (causeStack != null && causeStack.length > 0)
-                ? causeStack
-                : outbound.getStackTrace();
-
-            if (stackToUse != null && stackToUse.length > 0) {
-                payload.topClass = stackToUse[0].getClassName();
-                payload.topMethod = stackToUse[0].getMethodName();
-                payload.topLine = stackToUse[0].getLineNumber();
+            StackTraceElement top = firstAppFrame(outbound.getStackTrace());
+            if (top != null) {
+                payload.topClass = top.getClassName();
+                payload.topMethod = top.getMethodName();
+                payload.topLine = top.getLineNumber();
             }
         } else {
             payload.exceptionClass = ex.getClass().getName();
             payload.message = ex.getMessage();
 
-            StackTraceElement[] elements = ex.getStackTrace();
-            if (elements.length > 0) {
-                payload.topClass = elements[0].getClassName();
-                payload.topMethod = elements[0].getMethodName();
-                payload.topLine = elements[0].getLineNumber();
+            StackTraceElement top = firstAppFrame(ex.getStackTrace());
+            if (top != null) {
+                payload.topClass = top.getClassName();
+                payload.topMethod = top.getMethodName();
+                payload.topLine = top.getLineNumber();
             }
         }
 
         return payload;
+    }
+
+    private static final java.util.Set<String> LIB_CLASSES = java.util.Set.of(
+        "io.errortracker.ErrorPayload",
+        "io.errortracker.ErrorTrackerExceptionHandler",
+        "io.errortracker.ErrorTrackerResponseErrorHandler",
+        "io.errortracker.ErrorTrackerRestTemplateInterceptor",
+        "io.errortracker.OutboundHttpException",
+        "io.errortracker.OutboundBodyHolder",
+        "io.errortracker.ErrorSender",
+        "io.errortracker.BodyMasker",
+        "io.errortracker.JvmContext",
+        "io.errortracker.RequestContext",
+        "io.errortracker.ErrorTrackerAutoConfiguration",
+        "io.errortracker.ErrorTrackerProperties",
+        "io.errortracker.ErrorTrackerContentCachingFilter",
+        "io.errortracker.ErrorTrackerFeignErrorDecoder",
+        "io.errortracker.ErrorTrackerWebClientFilter",
+        "io.errortracker.EnableErrorTracker"
+    );
+
+    private static final String[] SKIP_PREFIXES = {
+        "java.", "javax.", "jakarta.", "sun.", "com.sun.",
+        "org.springframework.", "org.apache.", "org.tomcat.",
+        "org.hibernate.", "net.sf.", "jdk.",
+        "com.netflix.", "feign."
+    };
+
+    private static StackTraceElement firstAppFrame(StackTraceElement[] elements) {
+        if (elements == null) return null;
+        for (StackTraceElement e : elements) {
+            String cls = e.getClassName();
+            if (LIB_CLASSES.contains(cls)) continue;
+            boolean skip = false;
+            for (String prefix : SKIP_PREFIXES) {
+                if (cls.startsWith(prefix)) { skip = true; break; }
+            }
+            if (!skip) return e;
+        }
+        return elements.length > 0 ? elements[0] : null;
     }
 
     private static String toStacktraceString(Throwable ex) {

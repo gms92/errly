@@ -12,7 +12,10 @@
         .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
         .toggle-label { font-size: 15px; font-weight: 500; }
         .toggle-desc { font-size: 13px; color: #666; margin-top: 2px; }
-        .email-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .email-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .email-chip { display: flex; align-items: center; gap: 6px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 20px; padding: 5px 12px; font-size: 13px; color: #333; }
+        .email-chip button { background: none; border: none; cursor: pointer; color: #999; font-size: 15px; line-height: 1; padding: 0; }
+        .email-chip button:hover { color: #c00; }
         .email-input { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; box-sizing: border-box; }
         .add-btn { background: none; border: 1px dashed #ccc; color: #666; padding: 8px; border-radius: 4px; cursor: pointer; font-size: 13px; width: 100%; }
         .add-btn:hover { border-color: #999; color: #333; }
@@ -20,6 +23,7 @@
         .save-btn:hover { background: #333; }
         #email-fields { display: none; }
         #email-fields.visible { display: block; }
+        .success-msg { background: #e6f4ea; border: 1px solid #b7dfbf; color: #2d6a3f; padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 16px; }
     </style>
 </head>
 <body>
@@ -27,6 +31,8 @@
         <a href="/dashboard">← Dashboard</a>
         <span style="color:#999;font-size:14px;" th:text="${project.name}"></span>
     </nav>
+
+    <div th:if="${param.saved != null}" class="success-msg">Configurações salvas com sucesso.</div>
 
     <div class="card">
         <p class="section-title">Alertas por Email</p>
@@ -43,14 +49,13 @@
             </div>
 
             <div id="email-fields" th:classappend="${project.alertEmailsEnabled} ? 'visible' : ''">
-                <div class="email-list" id="email-list">
-                    <div th:each="email, stat : ${project.alertEmails}">
-                        <input class="email-input" type="email" th:value="${email}" placeholder="email@exemplo.com">
-                    </div>
-                    <div th:if="${#lists.isEmpty(project.alertEmails)}">
-                        <input class="email-input" type="email" placeholder="email@exemplo.com">
-                    </div>
+                <div class="email-chips" id="email-chips">
+                    <span class="email-chip" th:each="email : ${project.alertEmails}">
+                        <span th:text="${email}"></span>
+                        <button type="button" onclick="removeChip(this)" title="Remover">&times;</button>
+                    </span>
                 </div>
+                <div id="new-email-list"></div>
                 <button type="button" class="add-btn" id="add-email-btn" style="margin-bottom:16px;">+ Adicionar email</button>
             </div>
 
@@ -67,18 +72,28 @@
             emailFields.classList.toggle('visible', toggle.checked);
         });
 
+        function removeChip(btn) {
+            btn.closest('.email-chip').remove();
+        }
+
         document.getElementById('add-email-btn').addEventListener('click', () => {
-            const list = document.getElementById('email-list');
-            if (list.children.length >= 5) return;
+            const chips = document.getElementById('email-chips');
+            const newList = document.getElementById('new-email-list');
+            const total = chips.children.length + newList.children.length;
+            if (total >= 5) return;
             const div = document.createElement('div');
+            div.style.marginBottom = '8px';
             div.innerHTML = '<input class="email-input" type="email" placeholder="email@exemplo.com">';
-            list.appendChild(div);
+            newList.appendChild(div);
         });
 
         document.getElementById('alert-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const emails = Array.from(document.querySelectorAll('.email-input'))
+            const savedEmails = Array.from(document.querySelectorAll('#email-chips .email-chip span:first-child'))
+                .map(s => s.textContent.trim());
+            const newEmails = Array.from(document.querySelectorAll('#new-email-list .email-input'))
                 .map(i => i.value.trim()).filter(Boolean);
+            const emails = [...savedEmails, ...newEmails];
             const body = { alertEmailsEnabled: toggle.checked, alertEmails: emails };
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
@@ -86,7 +101,7 @@
                 body: JSON.stringify(body)
             });
             if (res.ok) {
-                alert('Configurações salvas!');
+                window.location.href = window.location.pathname + '?saved';
             } else {
                 alert('Erro ao salvar.');
             }

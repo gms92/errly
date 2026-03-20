@@ -12,10 +12,12 @@ public class ErrorTrackerResponseErrorHandler extends DefaultResponseErrorHandle
     @Override
     public void handleError(URI url, HttpMethod method, ClientHttpResponse response) throws IOException {
         int statusCode = response.getStatusCode().value();
+        String capturedBody = OutboundBodyHolder.get();
+        OutboundBodyHolder.clear();
         try {
             super.handleError(url, method, response);
         } catch (Exception ex) {
-            throw new OutboundHttpException(method.name(), url.toString(), statusCode, ex);
+            throw new OutboundHttpException(method.name(), url.toString(), statusCode, ex, capturedBody);
         }
     }
 }

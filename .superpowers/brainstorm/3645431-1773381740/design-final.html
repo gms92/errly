@@ -1,0 +1,87 @@
+<h2>Design final — Inbound / Outbound</h2>
+<p class="subtitle">Duas telas afetadas. Revise e confirme antes de implementar.</p>
+
+<div class="section">
+  <h3>1. Dashboard — micro-label acima de cada pill</h3>
+  <div class="mockup">
+    <div class="mockup-header">Dashboard · linha de request de um erro</div>
+    <div class="mockup-body" style="padding:16px;">
+      <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+
+        <!-- Inbound -->
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+          <span style="font-size:9px;font-weight:700;color:#2a7a1a;text-transform:uppercase;letter-spacing:0.6px;">inbound</span>
+          <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #e0e0e0;">
+            <span style="padding:2px 7px;background:#1a7f3c;color:#fff;font-weight:700;">POST</span>
+            <span style="padding:2px 7px;background:#f0f0f0;color:#333;">/api/orders</span>
+          </span>
+        </div>
+
+        <span style="color:#bbb;font-size:14px;margin-bottom:2px;">→</span>
+
+        <!-- Outbound -->
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+          <span style="font-size:9px;font-weight:700;color:#1a56db;text-transform:uppercase;letter-spacing:0.6px;">outbound</span>
+          <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #e0e0e0;">
+            <span style="padding:2px 7px;background:#1a56db;color:#fff;font-weight:700;">GET</span>
+            <span style="padding:2px 7px;background:#f0f0f0;color:#333;">payment-service.internal/api/v2/validate</span>
+          </span>
+        </div>
+
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#999;">Sem label: comportamento atual quando não há outbound</div>
+      <div style="margin-top:6px;display:flex;align-items:flex-end;gap:10px;">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+          <span style="font-size:9px;font-weight:700;color:#2a7a1a;text-transform:uppercase;letter-spacing:0.6px;">inbound</span>
+          <span style="display:inline-flex;align-items:center;gap:0;font-family:monospace;font-size:11px;border-radius:4px;overflow:hidden;border:1px solid #e0e0e0;">
+            <span style="padding:2px 7px;background:#1a56db;color:#fff;font-weight:700;">GET</span>
+            <span style="padding:2px 7px;background:#f0f0f0;color:#333;">/health</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. Error Detail — renomear seção + URL flexível</h3>
+  <div class="mockup">
+    <div class="mockup-header">Error Detail · card de request</div>
+    <div class="mockup-body" style="padding:20px;">
+
+      <!-- Inbound Request -->
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:#999;margin-bottom:12px;">Inbound Request</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px;">
+        <div style="background:#f8f8f8;border:1px solid #ebebeb;border-radius:4px;padding:10px 12px;">
+          <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Method</div>
+          <div style="font-size:14px;font-weight:500;"><span style="background:#e8f0fe;color:#1a56db;font-family:monospace;font-size:11px;padding:1px 6px;border-radius:3px;font-weight:600;">POST</span></div>
+        </div>
+        <div style="background:#f8f8f8;border:1px solid #ebebeb;border-radius:4px;padding:10px 12px;min-width:0;">
+          <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Endpoint</div>
+          <div style="font-family:monospace;font-size:13px;font-weight:500;word-break:break-all;white-space:normal;">/api/orders/checkout</div>
+        </div>
+      </div>
+
+      <!-- Outbound HTTP Call -->
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:#999;margin-bottom:12px;">Outbound HTTP Call</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;">
+        <div style="background:#f8f8f8;border:1px solid #ebebeb;border-radius:4px;padding:10px 12px;">
+          <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Method</div>
+          <div style="font-size:14px;font-weight:500;"><span style="background:#e8f0fe;color:#1a56db;font-family:monospace;font-size:11px;padding:1px 6px;border-radius:3px;font-weight:600;">GET</span></div>
+        </div>
+        <div style="background:#f8f8f8;border:1px solid #ebebeb;border-radius:4px;padding:10px 12px;min-width:0;">
+          <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">URL</div>
+          <div style="font-family:monospace;font-size:13px;font-weight:500;word-break:break-all;white-space:normal;">https://payment-service.internal/api/v2/validate?orderId=abc123&currency=BRL&amount=1500</div>
+        </div>
+        <div style="background:#f8f8f8;border:1px solid #ebebeb;border-radius:4px;padding:10px 12px;">
+          <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Status</div>
+          <div style="font-size:14px;font-weight:500;color:#cc0000;">503</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div style="margin-top:10px;background:#f0f8ff;border-left:3px solid #0066cc;padding:10px 14px;font-size:13px;border-radius:0 4px 4px 0;">
+    <strong>Mudança técnica:</strong> remover <code>white-space:nowrap;overflow:hidden;text-overflow:ellipsis</code> dos itens de URL, substituir por <code>word-break:break-all;white-space:normal</code>. O grid já é responsivo — o box expande naturalmente.
+  </div>
+</div>

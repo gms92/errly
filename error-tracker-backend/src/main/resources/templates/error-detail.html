@@ -51,8 +51,8 @@
             </div>
 
             <p class="section-title">Location</p>
-            <div class="location-box">
-                <span class="location-package" th:text="${error.topClass}"></span>.<span class="location-method" th:text="${error.topMethod + '()'}"></span> <span style="color:#999">line <span th:text="${error.topLine}"></span></span>
+            <div class="location-box" id="location-box"
+                 th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine}">
             </div>
         </div>
 
@@ -183,7 +183,41 @@
     </script>
 
     <script>
-        const pre = document.getElementById('stacktrace');
+        function escHtml(str) {
+            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        const frameworkPrefixes = [
+            'java.', 'javax.', 'jakarta.', 'sun.', 'com.sun.',
+            'org.springframework.', 'org.apache.', 'org.tomcat.',
+            'org.hibernate.', 'net.sf.', 'jdk.'
+        ];
+
+        function isFrameworkFrame(trimmed) {
+            return frameworkPrefixes.some(p => trimmed.startsWith('at ' + p));
+        }
+
+        // Render location from topClass/topMethod/topLine (already correct from backend)
+        const locationBox = document.getElementById('location-box');
+        if (locationBox) {
+            const fqClass = locationBox.getAttribute('data-fqclass') || '';
+            const method  = locationBox.getAttribute('data-method') || '';
+            const lineNum = locationBox.getAttribute('data-line') || '';
+            if (fqClass) {
+                const lastDot = fqClass.lastIndexOf('.');
+                const cls  = lastDot >= 0 ? fqClass.substring(lastDot + 1) : fqClass;
+                const file = cls + '.java';
+                locationBox.innerHTML =
+                    `<span style="color:#555;font-family:monospace;font-size:13px;">${escHtml(file)}</span>` +
+                    `<span style="color:#1a1a1a;font-family:monospace;font-size:16px;padding:0 6px;">→</span>` +
+                    `<span style="color:#1a1a1a;font-family:monospace;font-size:13px;font-weight:600;">${escHtml(cls)}</span>` +
+                    `<span style="color:#1a1a1a;font-family:monospace;font-size:16px;padding:0 6px;">→</span>` +
+                    `<span style="color:#1a1a1a;font-family:monospace;font-size:13px;font-weight:700;">${escHtml(method)}()</span>` +
+                    `<span style="color:#1a1a1a;font-family:monospace;font-size:13px;"> — linha ${escHtml(lineNum)}</span>`;
+            }
+        }
+
+        // Render stacktrace with coloring
         if (pre) {
             const raw = pre.getAttribute('data-raw') || '';
             pre.removeAttribute('data-raw');
@@ -192,24 +226,9 @@
                 if (!trimmed.startsWith('at ')) {
                     return `<span class="stack-line cause">${escHtml(line)}</span>`;
                 }
-                const isApp = !trimmed.startsWith('at java.')
-                    && !trimmed.startsWith('at javax.')
-                    && !trimmed.startsWith('at jakarta.')
-                    && !trimmed.startsWith('at sun.')
-                    && !trimmed.startsWith('at com.sun.')
-                    && !trimmed.startsWith('at org.springframework.')
-                    && !trimmed.startsWith('at org.apache.')
-                    && !trimmed.startsWith('at org.tomcat.')
-                    && !trimmed.startsWith('at org.hibernate.')
-                    && !trimmed.startsWith('at net.sf.')
-                    && !trimmed.startsWith('at jdk.');
-                const cls = isApp ? 'app' : 'framework';
+                const cls = isFrameworkFrame(trimmed) ? 'framework' : 'app';
                 return `<span class="stack-line ${cls}">${escHtml(line)}</span>`;
             }).join('\n');
-        }
-
-        function escHtml(str) {
-            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         }
     </script>
 </body>
