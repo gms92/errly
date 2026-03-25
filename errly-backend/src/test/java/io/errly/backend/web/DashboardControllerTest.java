@@ -4,6 +4,7 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.User;
 import io.errly.backend.repository.ErrorDocumentRepository;
+import io.errly.backend.repository.SubscriptionRepository;
 import io.errly.backend.repository.UserRepository;
 import io.errly.backend.service.ProjectService;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,9 @@ class DashboardControllerTest {
 
     @MockBean
     UserRepository userRepo;
+
+    @MockBean
+    SubscriptionRepository subscriptionRepo;
 
     private static void setId(Object obj, String id) throws Exception {
         Field f = obj.getClass().getDeclaredField("id");

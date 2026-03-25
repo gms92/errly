@@ -77,6 +77,24 @@
         <a href="/auth/logout" class="logout">Logout</a>
     </nav>
 
+    <!-- Limit reached banner -->
+    <div th:if="${usagePercent != null and usagePercent >= 100}"
+         style="background:#dc2626;color:white;padding:12px 24px;text-align:center;font-weight:600;">
+      Monthly error limit reached. New errors are being rejected.
+      <a href="/upgrade" style="color:white;margin-left:12px;text-decoration:underline;">Upgrade to keep monitoring</a>
+    </div>
+
+    <!-- 80% warning banner -->
+    <div th:if="${usagePercent != null and usagePercent >= 80 and usagePercent < 100}"
+         style="background:#d97706;color:white;padding:12px 24px;text-align:center;font-weight:600;">
+      You've used
+      <span th:text="${subscription.errorCountCurrentPeriod}"></span>
+      of your
+      <span th:if="${subscription.plan.name() != 'BUSINESS'}" th:text="${planLimit}"></span>
+      <span th:if="${subscription.plan.name() == 'BUSINESS'}">Unlimited</span>
+      monthly errors.
+    </div>
+
     <div th:if="${errors != null and !#lists.isEmpty(errors)}">
         <div th:each="error : ${errors}" class="error-card"
              th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
