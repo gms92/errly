@@ -3,8 +3,6 @@ package io.errly.backend.service;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
-import io.errly.backend.domain.User;
-import io.errly.backend.repository.UserRepository;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +17,6 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
-    private final UserRepository userRepo;
 
     @Value("${spring.mail.username}")
     private String from;
@@ -27,10 +24,9 @@ public class EmailService {
     @Value("${app.base-url}")
     private String baseUrl;
 
-    public EmailService(JavaMailSender mailSender, TemplateEngine templateEngine, UserRepository userRepo) {
+    public EmailService(JavaMailSender mailSender, TemplateEngine templateEngine) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
-        this.userRepo = userRepo;
     }
 
     public void sendNewErrorAlert(Project project, ErrorDocument error) {
@@ -41,9 +37,7 @@ public class EmailService {
         send(project, error, "spike");
     }
 
-    public void sendWarningEmail(Subscription subscription) {
-        User user = userRepo.findById(subscription.getUserId()).orElse(null);
-        if (user == null) return;
+    public void sendWarningEmail(String recipientEmail, Subscription subscription) {
         try {
             Context ctx = new Context();
             ctx.setVariable("subscription", subscription);
@@ -57,7 +51,7 @@ public class EmailService {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
-            helper.setTo(user.getEmail());
+            helper.setTo(recipientEmail);
             helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(message);
@@ -66,9 +60,7 @@ public class EmailService {
         }
     }
 
-    public void sendLimitReachedEmail(Subscription subscription) {
-        User user = userRepo.findById(subscription.getUserId()).orElse(null);
-        if (user == null) return;
+    public void sendLimitReachedEmail(String recipientEmail, Subscription subscription) {
         try {
             Context ctx = new Context();
             ctx.setVariable("subscription", subscription);
@@ -81,7 +73,7 @@ public class EmailService {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
-            helper.setTo(user.getEmail());
+            helper.setTo(recipientEmail);
             helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(message);

@@ -19,7 +19,7 @@
     </div>
     <div class="body">
         <p>Your app has generated <strong th:text="${errorCount}">4000</strong> of your <strong th:text="${planLimit}">5000</strong> monthly errors.</p>
-        <p>When you reach 5,000 errors, new errors will be rejected. Upgrade to keep monitoring.</p>
+        <p>When you reach <strong th:text="${planLimit}">5000</strong> errors, new errors will be rejected. Upgrade to keep monitoring.</p>
         <a th:href="${upgradeUrl}" class="btn">Upgrade now →</a>
     </div>
     <div class="footer">Errly · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span></div>

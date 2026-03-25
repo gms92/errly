@@ -3,8 +3,10 @@ package io.errly.backend.service;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
+import io.errly.backend.domain.User;
 import io.errly.backend.exception.ErrorLimitExceededException;
 import io.errly.backend.repository.SubscriptionRepository;
+import io.errly.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
@@ -24,7 +26,8 @@ class SubscriptionServiceTest {
     SubscriptionRepository subscriptionRepo = mock(SubscriptionRepository.class);
     EmailService emailService = mock(EmailService.class);
     TaskExecutor taskExecutor = new SyncTaskExecutor(); // runs inline in tests
-    SubscriptionService service = new SubscriptionService(jdbcTemplate, subscriptionRepo, emailService, taskExecutor);
+    UserRepository userRepo = mock(UserRepository.class);
+    SubscriptionService service = new SubscriptionService(jdbcTemplate, subscriptionRepo, emailService, taskExecutor, userRepo);
 
     Subscription freeSub;
 
@@ -38,6 +41,10 @@ class SubscriptionServiceTest {
         freeSub.setWarningEmailSent(false);
         freeSub.setLimitEmailSent(false);
         freeSub.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+
+        User testUser = new User();
+        testUser.setEmail("user@example.com");
+        when(userRepo.findById(any())).thenReturn(Optional.of(testUser));
     }
 
     @Test
@@ -65,7 +72,7 @@ class SubscriptionServiceTest {
         assertThatThrownBy(() -> service.incrementAndEnforce("user-1"))
             .isInstanceOf(ErrorLimitExceededException.class);
 
-        verify(emailService).sendLimitReachedEmail(freeSub);
+        verify(emailService).sendLimitReachedEmail(anyString(), eq(freeSub));
         verify(subscriptionRepo).save(argThat(s -> s.isLimitEmailSent()));
     }
 
@@ -78,7 +85,7 @@ class SubscriptionServiceTest {
         assertThatThrownBy(() -> service.incrementAndEnforce("user-1"))
             .isInstanceOf(ErrorLimitExceededException.class);
 
-        verify(emailService, never()).sendLimitReachedEmail(any());
+        verify(emailService, never()).sendLimitReachedEmail(any(), any());
     }
 
     @Test
@@ -88,7 +95,7 @@ class SubscriptionServiceTest {
 
         service.incrementAndEnforce("user-1");
 
-        verify(emailService).sendWarningEmail(freeSub);
+        verify(emailService).sendWarningEmail(anyString(), eq(freeSub));
         verify(subscriptionRepo).save(argThat(s -> s.isWarningEmailSent()));
     }
 
@@ -100,7 +107,7 @@ class SubscriptionServiceTest {
 
         service.incrementAndEnforce("user-1");
 
-        verify(emailService, never()).sendWarningEmail(any());
+        verify(emailService, never()).sendWarningEmail(any(), any());
     }
 
     @Test
@@ -116,7 +123,7 @@ class SubscriptionServiceTest {
         when(subscriptionRepo.findByUserId("user-2")).thenReturn(Optional.of(bizSub));
 
         assertThatCode(() -> service.incrementAndEnforce("user-2")).doesNotThrowAnyException();
-        verify(emailService, never()).sendWarningEmail(any());
-        verify(emailService, never()).sendLimitReachedEmail(any());
+        verify(emailService, never()).sendWarningEmail(any(), any());
+        verify(emailService, never()).sendLimitReachedEmail(any(), any());
     }
 }
