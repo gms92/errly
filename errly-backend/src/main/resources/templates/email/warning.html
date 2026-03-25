@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 6px; border: 1px solid #e0e0e0; overflow: hidden; }
+        .header { background: #d97706; padding: 20px 24px; }
+        .header h1 { color: #fff; margin: 0; font-size: 18px; }
+        .body { padding: 24px; }
+        .btn { display: inline-block; background: #d97706; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 4px; font-size: 14px; font-weight: 600; }
+        .footer { padding: 16px 24px; background: #f8f8f8; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>You've used 80% of your monthly error quota</h1>
+    </div>
+    <div class="body">
+        <p>Your app has generated <strong th:text="${errorCount}">4000</strong> of your <strong th:text="${planLimit}">5000</strong> monthly errors.</p>
+        <p>When you reach 5,000 errors, new errors will be rejected. Upgrade to keep monitoring.</p>
+        <a th:href="${upgradeUrl}" class="btn">Upgrade now →</a>
+    </div>
+    <div class="footer">Errly · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span></div>
+</div>
+</body>
+</html>
