@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/errly
+    username: errly
+    password: errly
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/errly
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: errly.alerts@gmail.com
+    password: "rgpi pktx mcls rvik"
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+app:
+  base-url: http://localhost:8080
+
+server:
+  port: 8080
