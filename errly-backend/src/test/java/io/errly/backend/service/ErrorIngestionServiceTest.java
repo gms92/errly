@@ -1,6 +1,7 @@
 package io.errly.backend.service;
 
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.Plan;
 import io.errly.backend.repository.ErrorDocumentRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,7 +27,8 @@ class ErrorIngestionServiceTest {
     MongoTemplate mongoTemplate = mock(MongoTemplate.class);
     SyncTaskExecutor taskExecutor = new SyncTaskExecutor();
     AlertService alertService = mock(AlertService.class);
-    ErrorIngestionService service = new ErrorIngestionService(repo, llm, mongoTemplate, taskExecutor, alertService);
+    SubscriptionService subscriptionService = mock(SubscriptionService.class);
+    ErrorIngestionService service = new ErrorIngestionService(repo, llm, mongoTemplate, taskExecutor, alertService, subscriptionService);
 
     @Test
     void createsNewErrorOnFirstOccurrence() {
@@ -35,7 +37,7 @@ class ErrorIngestionServiceTest {
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(llm.analyze(any())).thenReturn("LLM analysis result");
 
-        ErrorDocument result = service.ingest("project-1", buildPayload());
+        ErrorDocument result = service.ingest("project-1", "user-1", Plan.FREE, buildPayload());
 
         assertThat(result.getCount()).isEqualTo(1);
         assertThat(result.getAnalysis()).isEqualTo("LLM analysis result");
@@ -55,7 +57,7 @@ class ErrorIngestionServiceTest {
             .thenReturn(Optional.of(existing));
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        ErrorDocument result = service.ingest("project-1", buildPayload());
+        ErrorDocument result = service.ingest("project-1", "user-1", Plan.FREE, buildPayload());
 
         assertThat(result.getCount()).isEqualTo(6);
         // LLM should NOT be called for repeated errors
@@ -69,7 +71,7 @@ class ErrorIngestionServiceTest {
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(llm.analyze(any())).thenReturn("analysis");
 
-        ErrorDocument result = service.ingest("project-1", buildPayload());
+        ErrorDocument result = service.ingest("project-1", "user-1", Plan.FREE, buildPayload());
 
         assertThat(result.getFirstSeenAt()).isNotNull();
         assertThat(result.getLastSeenAt()).isNotNull();
@@ -86,7 +88,7 @@ class ErrorIngestionServiceTest {
         });
         when(llm.analyze(any())).thenReturn("analysis");
 
-        ErrorDocument result = service.ingest("p1", buildPayloadWithBody("{\"amount\":50}", null));
+        ErrorDocument result = service.ingest("p1", "user-1", Plan.FREE, buildPayloadWithBody("{\"amount\":50}", null));
 
         assertThat(result.getOutboundRequestBodies()).containsExactly("{\"amount\":50}");
     }
@@ -102,7 +104,7 @@ class ErrorIngestionServiceTest {
         });
         when(llm.analyze(any())).thenReturn("analysis");
 
-        ErrorDocument result = service.ingest("p1", buildPayloadWithBody(null, "{\"user\":\"alice\"}"));
+        ErrorDocument result = service.ingest("p1", "user-1", Plan.FREE, buildPayloadWithBody(null, "{\"user\":\"alice\"}"));
 
         assertThat(result.getInboundRequestBodies()).containsExactly("{\"user\":\"alice\"}");
     }
@@ -115,7 +117,7 @@ class ErrorIngestionServiceTest {
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(repo.findById("doc-1")).thenReturn(Optional.of(existing));
 
-        service.ingest("p1", buildPayloadWithBody("{\"x\":1}", null));
+        service.ingest("p1", "user-1", Plan.FREE, buildPayloadWithBody("{\"x\":1}", null));
 
         verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq(ErrorDocument.class));
     }
@@ -127,7 +129,7 @@ class ErrorIngestionServiceTest {
             .thenReturn(Optional.of(existing));
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        service.ingest("p1", buildPayload()); // no body in payload
+        service.ingest("p1", "user-1", Plan.FREE, buildPayload()); // no body in payload
 
         verify(mongoTemplate, never()).updateFirst(any(), any(), eq(ErrorDocument.class));
     }
@@ -145,13 +147,37 @@ class ErrorIngestionServiceTest {
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(repo.findById("doc-1")).thenReturn(Optional.of(refreshed));
 
-        service.ingest("p1", buildPayloadWithBody("{\"second\":2}", null));
+        service.ingest("p1", "user-1", Plan.FREE, buildPayloadWithBody("{\"second\":2}", null));
 
         verify(mongoTemplate, atLeastOnce()).updateFirst(
             any(Query.class),
             argThat(u -> u.toString().contains("bodyPatternAnalysis")),
             eq(ErrorDocument.class)
         );
+    }
+
+    @Test
+    void suppressesAlertsForFreePlan() {
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.empty());
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(llm.analyze(any())).thenReturn("analysis");
+
+        service.ingest("project-1", "user-1", Plan.FREE, buildPayload());
+
+        verify(alertService, never()).onNewError(any(), any());
+    }
+
+    @Test
+    void sendsAlertsForProPlan() {
+        when(repo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+            .thenReturn(Optional.empty());
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(llm.analyze(any())).thenReturn("analysis");
+
+        service.ingest("project-1", "user-1", Plan.PRO, buildPayload());
+
+        verify(alertService).onNewError(any(), any());
     }
 
     private ErrorDocument existingDoc(String id) {

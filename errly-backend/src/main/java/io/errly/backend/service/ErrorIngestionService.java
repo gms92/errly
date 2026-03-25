@@ -1,6 +1,7 @@
 package io.errly.backend.service;
 
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.Plan;
 import io.errly.backend.repository.ErrorDocumentRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -27,18 +28,21 @@ public class ErrorIngestionService {
     private final MongoTemplate mongoTemplate;
     private final TaskExecutor taskExecutor;
     private final AlertService alertService;
+    private final SubscriptionService subscriptionService;
 
     public ErrorIngestionService(
             ErrorDocumentRepository repo,
             LlmService llmService,
             MongoTemplate mongoTemplate,
             @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor,
-            AlertService alertService) {
+            AlertService alertService,
+            SubscriptionService subscriptionService) {
         this.repo = repo;
         this.llmService = llmService;
         this.mongoTemplate = mongoTemplate;
         this.taskExecutor = taskExecutor;
         this.alertService = alertService;
+        this.subscriptionService = subscriptionService;
     }
 
     private void updateRecentHits(ErrorDocument doc) {
@@ -52,7 +56,8 @@ public class ErrorIngestionService {
         }
     }
 
-    public ErrorDocument ingest(String projectId, Map<String, Object> payload) {
+    public ErrorDocument ingest(String projectId, String userId, Plan plan, Map<String, Object> payload) {
+        subscriptionService.incrementAndEnforce(userId);
         String topClass  = (String) payload.get("topClass");
         String topMethod = (String) payload.get("topMethod");
         int    topLine   = ((Number) payload.get("topLine")).intValue();
@@ -74,7 +79,7 @@ public class ErrorIngestionService {
                 doc.setRequest((Map<String, Object>) payload.get("request"));
             }
             repo.save(doc);
-            if (doc.getRecentHits() >= 5) {
+            if (plan != Plan.FREE && doc.getRecentHits() >= 5) {
                 alertService.onSpike(projectId, doc);
             }
 
@@ -129,7 +134,9 @@ public class ErrorIngestionService {
         String analysis = llmService.analyze(saved);
         saved.setAnalysis(analysis);
         ErrorDocument finalSaved = repo.save(saved);
-        alertService.onNewError(projectId, finalSaved);
+        if (plan != Plan.FREE) {
+            alertService.onNewError(projectId, finalSaved);
+        }
         return finalSaved;
     }
 
