@@ -4,6 +4,7 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.port.EmailNotificationPort;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +15,7 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 @Service
-public class EmailService {
+public class EmailService implements EmailNotificationPort {
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
@@ -38,6 +39,7 @@ public class EmailService {
         send(project, error, "spike");
     }
 
+    @Override
     public void sendWarningEmail(String recipientEmail, Subscription subscription) {
         try {
             Context ctx = new Context();
@@ -61,6 +63,7 @@ public class EmailService {
         }
     }
 
+    @Override
     public void sendLimitReachedEmail(String recipientEmail, Subscription subscription) {
         try {
             Context ctx = new Context();

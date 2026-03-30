@@ -4,10 +4,10 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.exception.ErrorLimitExceededException;
-import io.errly.backend.infrastructure.email.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
@@ -22,7 +22,7 @@ class EnforceSubscriptionLimitUseCaseTest {
 
     private SubscriptionRepositoryPort subscriptionRepo;
     private UserRepositoryPort userRepo;
-    private EmailService emailService;
+    private EmailNotificationPort emailService;
     private TaskExecutor taskExecutor;
     private EnforceSubscriptionLimitUseCase useCase;
 
@@ -33,7 +33,7 @@ class EnforceSubscriptionLimitUseCaseTest {
     void setUp() {
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         userRepo = mock(UserRepositoryPort.class);
-        emailService = mock(EmailService.class);
+        emailService = mock(EmailNotificationPort.class);
         taskExecutor = mock(TaskExecutor.class);
         useCase = new EnforceSubscriptionLimitUseCase(subscriptionRepo, userRepo, emailService, taskExecutor);
 

@@ -4,11 +4,10 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.exception.ErrorLimitExceededException;
-import io.errly.backend.infrastructure.email.EmailService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
 
@@ -17,13 +16,13 @@ public class EnforceSubscriptionLimitUseCase {
 
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final UserRepositoryPort userRepo;
-    private final EmailService emailService;
+    private final EmailNotificationPort emailService;
     private final TaskExecutor taskExecutor;
 
     public EnforceSubscriptionLimitUseCase(SubscriptionRepositoryPort subscriptionRepo,
                                            UserRepositoryPort userRepo,
-                                           EmailService emailService,
-                                           @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor) {
+                                           EmailNotificationPort emailService,
+                                           TaskExecutor taskExecutor) {
         this.subscriptionRepo = subscriptionRepo;
         this.userRepo = userRepo;
         this.emailService = emailService;
@@ -56,7 +55,7 @@ public class EnforceSubscriptionLimitUseCase {
                 final Subscription savedSub = subscriptionRepo.save(sub);
                 final String userEmail = userRepo.findById(input.userId())
                         .map(User::getEmail)
-                        .orElse(null);
+                        .orElseThrow(() -> new IllegalStateException("No user found for id: " + input.userId()));
                 taskExecutor.execute(() -> emailService.sendLimitReachedEmail(userEmail, savedSub));
             }
             throw new ErrorLimitExceededException(plan, limit);
@@ -67,7 +66,7 @@ public class EnforceSubscriptionLimitUseCase {
             final Subscription savedSub = subscriptionRepo.save(sub);
             final String userEmail = userRepo.findById(input.userId())
                     .map(User::getEmail)
-                    .orElse(null);
+                    .orElseThrow(() -> new IllegalStateException("No user found for id: " + input.userId()));
             taskExecutor.execute(() -> emailService.sendWarningEmail(userEmail, savedSub));
         }
 
