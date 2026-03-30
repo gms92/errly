@@ -4,9 +4,9 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.PasswordEncoderPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -17,11 +17,11 @@ public class RegisterUserUseCase {
 
     private final UserRepositoryPort userRepository;
     private final SubscriptionRepositoryPort subscriptionRepository;
-    private final BCryptPasswordEncoder encoder;
+    private final PasswordEncoderPort encoder;
 
     public RegisterUserUseCase(UserRepositoryPort userRepository,
                                SubscriptionRepositoryPort subscriptionRepository,
-                               BCryptPasswordEncoder encoder) {
+                               PasswordEncoderPort encoder) {
         this.userRepository = userRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.encoder = encoder;

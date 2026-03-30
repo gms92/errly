@@ -2,14 +2,15 @@ package io.errly.backend.application.usecase.auth;
 
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.PasswordEncoderPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -19,14 +20,15 @@ class RegisterUserUseCaseTest {
 
     UserRepositoryPort userRepo;
     SubscriptionRepositoryPort subscriptionRepo;
-    BCryptPasswordEncoder encoder;
+    PasswordEncoderPort encoder;
     RegisterUserUseCase useCase;
 
     @BeforeEach
     void setUp() {
         userRepo = mock(UserRepositoryPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
-        encoder = new BCryptPasswordEncoder();
+        encoder = mock(PasswordEncoderPort.class);
+        when(encoder.encode(any())).thenReturn("hashed-password");
         useCase = new RegisterUserUseCase(userRepo, subscriptionRepo, encoder);
         when(userRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(subscriptionRepo.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -38,8 +40,12 @@ class RegisterUserUseCaseTest {
 
         var output = useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret"));
 
-        verify(userRepo).save(argThat(u -> u.getEmail().equals("a@b.com")));
-        assert output.email().equals("a@b.com");
+        verify(userRepo).save(argThat(u ->
+                u.getEmail().equals("a@b.com") &&
+                u.getPasswordHash() != null &&
+                !u.getPasswordHash().equals("secret")
+        ));
+        assertThat(output.email()).isEqualTo("a@b.com");
     }
 
     @Test
