@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public interface ErrorDocumentRepositoryPort {
     Optional<ErrorDocument> findById(String id);
-    Optional<ErrorDocument> findByProjectIdAndFingerprint(String projectId, String fingerprint);
+    Optional<ErrorDocument> findByProjectIdAndTopClassAndTopMethodAndTopLine(String projectId, String topClass, String topMethod, int topLine);
     List<ErrorDocument> findByProjectIdOrderByLastSeenAtDesc(String projectId);
     ErrorDocument save(ErrorDocument errorDocument);
 }
