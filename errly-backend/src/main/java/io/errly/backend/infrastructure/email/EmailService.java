@@ -31,10 +31,12 @@ public class EmailService implements EmailNotificationPort {
         this.templateEngine = templateEngine;
     }
 
+    @Override
     public void sendNewErrorAlert(Project project, ErrorDocument error) {
         send(project, error, "new-error");
     }
 
+    @Override
     public void sendSpikeAlert(Project project, ErrorDocument error) {
         send(project, error, "spike");
     }
