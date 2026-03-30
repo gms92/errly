@@ -87,7 +87,7 @@ import java.util.Optional;
 
 public interface ErrorDocumentRepositoryPort {
     Optional<ErrorDocument> findById(String id);
-    Optional<ErrorDocument> findByProjectIdAndFingerprint(String projectId, String fingerprint);
+    Optional<ErrorDocument> findByProjectIdAndTopClassAndTopMethodAndTopLine(String projectId, String topClass, String topMethod, int topLine);
     List<ErrorDocument> findByProjectIdOrderByLastSeenAtDesc(String projectId);
     ErrorDocument save(ErrorDocument errorDocument);
 }
@@ -118,11 +118,12 @@ public interface SubscriptionRepositoryPort {
 package io.errly.backend.domain.port;
 
 import io.errly.backend.domain.ApiKey;
-import java.util.List;
+import java.util.Optional;
 
 public interface ApiKeyRepositoryPort {
     ApiKey save(ApiKey apiKey);
-    List<ApiKey> findByKeyPrefix(String keyPrefix);
+    Optional<ApiKey> findByKeyPrefix(String keyPrefix);
+    Optional<ApiKey> findByKeyHash(String keyHash);
 }
 ```
 
@@ -262,8 +263,8 @@ public class JpaErrorDocumentRepository implements ErrorDocumentRepositoryPort {
     }
 
     @Override
-    public Optional<ErrorDocument> findByProjectIdAndFingerprint(String projectId, String fingerprint) {
-        return springRepo.findByProjectIdAndFingerprint(projectId, fingerprint);
+    public Optional<ErrorDocument> findByProjectIdAndTopClassAndTopMethodAndTopLine(String projectId, String topClass, String topMethod, int topLine) {
+        return springRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(projectId, topClass, topMethod, topLine);
     }
 
     @Override
@@ -345,8 +346,13 @@ public class JpaApiKeyRepository implements ApiKeyRepositoryPort {
     }
 
     @Override
-    public List<ApiKey> findByKeyPrefix(String keyPrefix) {
+    public Optional<ApiKey> findByKeyPrefix(String keyPrefix) {
         return springRepo.findByKeyPrefix(keyPrefix);
+    }
+
+    @Override
+    public Optional<ApiKey> findByKeyHash(String keyHash) {
+        return springRepo.findByKeyHash(keyHash);
     }
 }
 ```
@@ -1857,7 +1863,7 @@ class IngestErrorUseCaseTest {
 
     @Test
     void createsNewErrorOnFirstOccurrence() {
-        when(errorRepo.findByProjectIdAndFingerprint(any(), any())).thenReturn(Optional.empty());
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt())).thenReturn(Optional.empty());
 
         Map<String, Object> payload = Map.of("exceptionClass", "NullPointerException", "message", "NPE");
         var output = useCase.execute(new IngestErrorUseCase.Input("proj-1", "user-1", Plan.FREE, payload));
@@ -1871,7 +1877,7 @@ class IngestErrorUseCaseTest {
         ErrorDocument existing = new ErrorDocument();
         existing.setHitCount(3);
         existing.setExceptionClass("NullPointerException");
-        when(errorRepo.findByProjectIdAndFingerprint(any(), any())).thenReturn(Optional.of(existing));
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt())).thenReturn(Optional.of(existing));
 
         useCase.execute(new IngestErrorUseCase.Input("proj-1", "user-1", Plan.FREE,
                 Map.of("exceptionClass", "NullPointerException", "message", "NPE")));
@@ -1881,7 +1887,7 @@ class IngestErrorUseCaseTest {
 
     @Test
     void setsFirstAndLastSeenAt() {
-        when(errorRepo.findByProjectIdAndFingerprint(any(), any())).thenReturn(Optional.empty());
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt())).thenReturn(Optional.empty());
 
         useCase.execute(new IngestErrorUseCase.Input("proj-1", "user-1", Plan.FREE,
                 Map.of("exceptionClass", "RuntimeException", "message", "error")));
@@ -1891,7 +1897,7 @@ class IngestErrorUseCaseTest {
 
     @Test
     void suppressesAlertsForFreePlan() {
-        when(errorRepo.findByProjectIdAndFingerprint(any(), any())).thenReturn(Optional.empty());
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt())).thenReturn(Optional.empty());
 
         useCase.execute(new IngestErrorUseCase.Input("proj-1", "user-1", Plan.FREE,
                 Map.of("exceptionClass", "RuntimeException", "message", "error")));
@@ -1902,7 +1908,7 @@ class IngestErrorUseCaseTest {
 
     @Test
     void sendsAlertsForProPlan() {
-        when(errorRepo.findByProjectIdAndFingerprint(any(), any())).thenReturn(Optional.empty());
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt())).thenReturn(Optional.empty());
 
         useCase.execute(new IngestErrorUseCase.Input("proj-1", "user-1", Plan.PRO,
                 Map.of("exceptionClass", "RuntimeException", "message", "error")));
@@ -1983,11 +1989,14 @@ public class IngestErrorUseCase {
 
         String exceptionClass = (String) input.payload().getOrDefault("exceptionClass", "UnknownException");
         String message = (String) input.payload().getOrDefault("message", "");
-        String fingerprint = exceptionClass + ":" + message;
+        String topClass = (String) input.payload().get("topClass");
+        String topMethod = (String) input.payload().get("topMethod");
+        int topLine = input.payload().get("topLine") != null ? ((Number) input.payload().get("topLine")).intValue() : 0;
         String inboundBody = (String) input.payload().get("inboundBody");
         String outboundBody = (String) input.payload().get("outboundBody");
 
-        Optional<ErrorDocument> existing = errorDocumentRepository.findByProjectIdAndFingerprint(input.projectId(), fingerprint);
+        Optional<ErrorDocument> existing = errorDocumentRepository.findByProjectIdAndTopClassAndTopMethodAndTopLine(
+                input.projectId(), topClass, topMethod, topLine);
 
         ErrorDocument document;
         if (existing.isPresent()) {
@@ -2019,7 +2028,9 @@ public class IngestErrorUseCase {
             document.setProjectId(input.projectId());
             document.setExceptionClass(exceptionClass);
             document.setMessage(message);
-            document.setFingerprint(fingerprint);
+            document.setTopClass(topClass);
+            document.setTopMethod(topMethod);
+            document.setTopLine(topLine);
             document.setHitCount(1);
             document.setFirstSeenAt(Instant.now());
             document.setLastSeenAt(Instant.now());
