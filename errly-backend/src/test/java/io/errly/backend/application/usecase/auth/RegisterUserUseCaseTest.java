@@ -1,0 +1,65 @@
+package io.errly.backend.application.usecase.auth;
+
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.UserRepositoryPort;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.*;
+
+class RegisterUserUseCaseTest {
+
+    UserRepositoryPort userRepo;
+    SubscriptionRepositoryPort subscriptionRepo;
+    BCryptPasswordEncoder encoder;
+    RegisterUserUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        userRepo = mock(UserRepositoryPort.class);
+        subscriptionRepo = mock(SubscriptionRepositoryPort.class);
+        encoder = new BCryptPasswordEncoder();
+        useCase = new RegisterUserUseCase(userRepo, subscriptionRepo, encoder);
+        when(userRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(subscriptionRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+    }
+
+    @Test
+    void registersNewUser() {
+        when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
+
+        var output = useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret"));
+
+        verify(userRepo).save(argThat(u -> u.getEmail().equals("a@b.com")));
+        assert output.email().equals("a@b.com");
+    }
+
+    @Test
+    void rejectsRegisterWhenEmailTaken() {
+        when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.of(new User()));
+
+        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void createsFreePlanSubscriptionOnRegister() {
+        when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
+
+        useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret"));
+
+        verify(subscriptionRepo).save(argThat(s ->
+                s.getPlan().name().equals("FREE") &&
+                s.getErrorCountCurrentPeriod() == 0 &&
+                s.getCurrentPeriodEnd() != null
+        ));
+    }
+}
