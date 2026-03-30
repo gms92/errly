@@ -8,5 +8,5 @@ import java.util.Optional;
 public interface SubscriptionRepositoryPort {
     Optional<Subscription> findByUserId(String userId);
     Subscription save(Subscription subscription);
-    List<Subscription> findByPeriodEndBefore(LocalDate date);
+    List<Subscription> findExpiredSubscriptions(LocalDate asOf);
 }

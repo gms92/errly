@@ -28,7 +28,7 @@ public class JpaSubscriptionRepository implements SubscriptionRepositoryPort {
     }
 
     @Override
-    public List<Subscription> findByPeriodEndBefore(LocalDate date) {
-        return springRepo.findAllByCurrentPeriodEndLessThanEqual(date);
+    public List<Subscription> findExpiredSubscriptions(LocalDate asOf) {
+        return springRepo.findAllByCurrentPeriodEndLessThanEqual(asOf);
     }
 }
