@@ -107,7 +107,7 @@ import java.util.Optional;
 public interface SubscriptionRepositoryPort {
     Optional<Subscription> findByUserId(String userId);
     Subscription save(Subscription subscription);
-    List<Subscription> findByPeriodEndBefore(LocalDate date);
+    List<Subscription> findExpiredSubscriptions(LocalDate asOf);
 }
 ```
 
@@ -313,8 +313,8 @@ public class JpaSubscriptionRepository implements SubscriptionRepositoryPort {
     }
 
     @Override
-    public List<Subscription> findByPeriodEndBefore(LocalDate date) {
-        return springRepo.findByPeriodEndBefore(date);
+    public List<Subscription> findExpiredSubscriptions(LocalDate asOf) {
+        return springRepo.findAllByCurrentPeriodEndLessThanEqual(asOf);
     }
 }
 ```
@@ -1359,7 +1359,7 @@ class ResetSubscriptionPeriodsUseCaseTest {
         sub.setPeriodEnd(LocalDate.of(2026, 3, 1));
         sub.setWarningSent(true);
         sub.setLimitEmailSent(true);
-        when(subscriptionRepo.findByPeriodEndBefore(any())).thenReturn(List.of(sub));
+        when(subscriptionRepo.findExpiredSubscriptions(any())).thenReturn(List.of(sub));
 
         useCase.execute();
 
@@ -1380,7 +1380,7 @@ class ResetSubscriptionPeriodsUseCaseTest {
         sub.setPeriodEnd(LocalDate.of(2026, 1, 1));
         sub.setWarningSent(false);
         sub.setLimitEmailSent(false);
-        when(subscriptionRepo.findByPeriodEndBefore(any())).thenReturn(List.of(sub));
+        when(subscriptionRepo.findExpiredSubscriptions(any())).thenReturn(List.of(sub));
 
         useCase.execute();
 
@@ -1392,7 +1392,7 @@ class ResetSubscriptionPeriodsUseCaseTest {
 
     @Test
     void doesNotResetSubscriptionNotYetExpired() {
-        when(subscriptionRepo.findByPeriodEndBefore(any())).thenReturn(List.of());
+        when(subscriptionRepo.findExpiredSubscriptions(any())).thenReturn(List.of());
 
         useCase.execute();
 
@@ -1431,7 +1431,7 @@ public class ResetSubscriptionPeriodsUseCase {
     }
 
     public void execute() {
-        List<Subscription> expired = subscriptionRepository.findByPeriodEndBefore(LocalDate.now());
+        List<Subscription> expired = subscriptionRepository.findExpiredSubscriptions(LocalDate.now());
         for (Subscription sub : expired) {
             LocalDate newStart = sub.getPeriodEnd();
             LocalDate newEnd = newStart.plusMonths(1);
