@@ -16,6 +16,11 @@ public class JpaUserRepository implements UserRepositoryPort {
     }
 
     @Override
+    public Optional<User> findById(String id) {
+        return springRepo.findById(id);
+    }
+
+    @Override
     public Optional<User> findByEmail(String email) {
         return springRepo.findByEmail(email);
     }
