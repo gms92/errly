@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public class JpaErrorDocumentRepository implements ErrorDocumentRepositoryPort {
+public class MongoErrorDocumentRepository implements ErrorDocumentRepositoryPort {
 
     private final ErrorDocumentRepository springRepo;
 
-    public JpaErrorDocumentRepository(ErrorDocumentRepository springRepo) {
+    public MongoErrorDocumentRepository(ErrorDocumentRepository springRepo) {
         this.springRepo = springRepo;
     }
 
