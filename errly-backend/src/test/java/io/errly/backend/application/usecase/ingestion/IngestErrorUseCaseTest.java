@@ -3,6 +3,7 @@ package io.errly.backend.application.usecase.ingestion;
 import io.errly.backend.application.usecase.alert.SendNewErrorAlertUseCase;
 import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
+import io.errly.backend.boundaries.IngestErrorRequest;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
@@ -13,8 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
 
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,15 +51,17 @@ class IngestErrorUseCaseTest {
                 sendNewErrorAlert, sendSpikeAlert, taskExecutor);
     }
 
-    private Map<String, Object> basicPayload() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("exceptionClass", "java.lang.NullPointerException");
-        payload.put("message", "null");
-        payload.put("stacktrace", "at Foo.bar(Foo.java:10)");
-        payload.put("topClass", "Foo");
-        payload.put("topMethod", "bar");
-        payload.put("topLine", 10);
-        return payload;
+    private IngestErrorRequest basicPayload() {
+        return new IngestErrorRequest(
+                "java.lang.NullPointerException",
+                "null",
+                "at Foo.bar(Foo.java:10)",
+                "Foo",
+                "bar",
+                10,
+                null,
+                null
+        );
     }
 
     @Test

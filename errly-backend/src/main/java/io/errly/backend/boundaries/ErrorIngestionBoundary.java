@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.Optional;
@@ -39,7 +40,7 @@ public class ErrorIngestionBoundary {
     @PostMapping
     public ResponseEntity<Void> ingest(
             @RequestHeader("X-API-Key") String apiKey,
-            @RequestBody Map<String, Object> payload) {
+            @RequestBody @Valid IngestErrorRequest payload) {
 
         if (apiKey == null || apiKey.length() < 8) {
             return ResponseEntity.status(401).build();
@@ -61,7 +62,7 @@ public class ErrorIngestionBoundary {
             .map(Subscription::getPlan)
             .orElse(Plan.FREE);
 
-        log.info("INGEST payload: {}", payload);
+        log.info("INGEST projectId={} class={} method={}", projectId, payload.topClass(), payload.topMethod());
         ingestUseCase.execute(new IngestErrorUseCase.Input(projectId, userId, plan, payload));
         return ResponseEntity.accepted().build();
     }
@@ -73,5 +74,14 @@ public class ErrorIngestionBoundary {
             "plan", ex.getPlan().name(),
             "limit", ex.getLimit()
         ));
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidation(
+            org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        String msg = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                .findFirst().orElse("invalid request");
+        return ResponseEntity.badRequest().body(Map.of("error", msg));
     }
 }
