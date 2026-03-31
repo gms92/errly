@@ -6,6 +6,3 @@ spring:
     session:
       cookie:
         secure: false
-
-app:
-  base-url: http://localhost:8080
