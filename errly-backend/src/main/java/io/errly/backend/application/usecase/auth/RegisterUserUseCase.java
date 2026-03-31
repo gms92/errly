@@ -38,12 +38,14 @@ public class RegisterUserUseCase {
             throw new IllegalArgumentException("Invalid password: must be at least 8 characters");
         }
 
-        userRepository.findByEmail(input.email()).ifPresent(u -> {
+        String normalizedEmail = input.email().toLowerCase();
+
+        userRepository.findByEmail(normalizedEmail).ifPresent(u -> {
             throw new IllegalArgumentException("Email already registered");
         });
 
         User user = new User();
-        user.setEmail(input.email());
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(encoder.encode(input.password()));
         User saved = userRepository.save(user);
 

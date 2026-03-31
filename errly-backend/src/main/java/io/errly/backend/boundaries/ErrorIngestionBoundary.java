@@ -52,6 +52,12 @@ public class ErrorIngestionBoundary {
         }
 
         String prefix = apiKey.substring(0, 8);
+
+        Bucket bucket = rateLimitingConfig.ingestBucketFor(prefix);
+        if (!bucket.tryConsume(1)) {
+            return ResponseEntity.status(429).build();
+        }
+
         var matchedKey = apiKeyRepo.findByKeyPrefix(prefix)
             .filter(k -> encoder.matches(apiKey, k.getKeyHash()));
 
@@ -60,11 +66,6 @@ public class ErrorIngestionBoundary {
         }
 
         var key = matchedKey.get();
-
-        Bucket bucket = rateLimitingConfig.ingestBucketFor(prefix);
-        if (!bucket.tryConsume(1)) {
-            return ResponseEntity.status(429).build();
-        }
 
         String projectId = key.getProject().getId();
         String userId = key.getProject().getUser().getId();

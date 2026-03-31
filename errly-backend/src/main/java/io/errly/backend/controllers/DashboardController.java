@@ -43,7 +43,8 @@ public class DashboardController {
                               Model model) {
         String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
         var output = getErrorDetailUseCase.execute(new GetErrorDetailUseCase.Input(id, userId));
-        if (output.error() != null) model.addAttribute("error", output.error());
+        if (output.error() == null) return "redirect:/dashboard";
+        model.addAttribute("error", output.error());
         return "error-detail";
     }
 }

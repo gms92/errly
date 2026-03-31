@@ -17,7 +17,7 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        if ("POST".equals(request.getMethod()) && request.getRequestURI().equals("/auth/login")) {
+        if ("POST".equals(request.getMethod())) {
             String ip = request.getRemoteAddr();
             Bucket bucket = rateLimitingConfig.loginBucketFor(ip);
             if (!bucket.tryConsume(1)) {

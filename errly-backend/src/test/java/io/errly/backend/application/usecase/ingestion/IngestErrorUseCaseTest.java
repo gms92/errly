@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -156,6 +157,27 @@ class IngestErrorUseCaseTest {
 
         // After updateRecentHits, recentHits becomes 5 — spike threshold met
         verify(sendSpikeAlert).execute(any(SendSpikeAlertUseCase.Input.class));
+    }
+
+    @Test
+    void truncatesOutboundBodyLongerThan10KB() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+
+        String oversizedBody = "x".repeat(15_000);
+        Map<String, Object> requestMap = new java.util.HashMap<>();
+        requestMap.put("outboundBody", oversizedBody);
+
+        IngestErrorRequest payload = new IngestErrorRequest(
+                "java.lang.NullPointerException", "null",
+                "at Foo.bar(Foo.java:10)", "Foo", "bar", 10,
+                requestMap, null);
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, payload));
+
+        String stored = output.document().getOutboundRequestBodies().get(0);
+        assertThat(stored).hasSize(10_240);
     }
 
     @Test

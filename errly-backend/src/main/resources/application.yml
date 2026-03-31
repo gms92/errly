@@ -22,7 +22,7 @@ spring:
     session:
       cookie:
         http-only: true
-        secure: ${SESSION_COOKIE_SECURE:false}
+        secure: ${SESSION_COOKIE_SECURE:true}
         same-site: strict
 
 app:
