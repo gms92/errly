@@ -2,6 +2,7 @@ package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -13,10 +14,14 @@ public class DashboardController {
 
     private final GetDashboardUseCase getDashboardUseCase;
     private final GetErrorDetailUseCase getErrorDetailUseCase;
+    private final UserRepositoryPort userRepo;
 
-    public DashboardController(GetDashboardUseCase getDashboardUseCase, GetErrorDetailUseCase getErrorDetailUseCase) {
+    public DashboardController(GetDashboardUseCase getDashboardUseCase,
+                               GetErrorDetailUseCase getErrorDetailUseCase,
+                               UserRepositoryPort userRepo) {
         this.getDashboardUseCase = getDashboardUseCase;
         this.getErrorDetailUseCase = getErrorDetailUseCase;
+        this.userRepo = userRepo;
     }
 
     @GetMapping("/dashboard")
@@ -33,8 +38,11 @@ public class DashboardController {
     }
 
     @GetMapping("/errors/{id}")
-    public String errorDetail(@PathVariable String id, Model model) {
-        var output = getErrorDetailUseCase.execute(new GetErrorDetailUseCase.Input(id));
+    public String errorDetail(@PathVariable String id,
+                              @AuthenticationPrincipal UserDetails userDetails,
+                              Model model) {
+        String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
+        var output = getErrorDetailUseCase.execute(new GetErrorDetailUseCase.Input(id, userId));
         if (output.error() != null) model.addAttribute("error", output.error());
         return "error-detail";
     }

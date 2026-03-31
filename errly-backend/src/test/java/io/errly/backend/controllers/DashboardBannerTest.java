@@ -54,6 +54,9 @@ class DashboardBannerTest {
     @MockBean
     GetErrorDetailUseCase getErrorDetailUseCase;
 
+    @MockBean
+    io.errly.backend.domain.port.UserRepositoryPort userRepo;
+
     private Subscription buildSubscription(Plan plan, long errorCount) {
         Subscription sub = new Subscription();
         sub.setUserId("user-1");
