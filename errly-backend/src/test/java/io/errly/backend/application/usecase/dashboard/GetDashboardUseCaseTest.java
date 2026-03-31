@@ -176,6 +176,26 @@ class GetDashboardUseCaseTest {
     }
 
     @Test
+    void ignoresProjectIdThatDoesNotBelongToUser() {
+        String email = "a@b.com";
+        String userId = "user-1";
+        Project ownedProject = projectWithId("proj-mine");
+
+        User user = userWithId(userId, email);
+        when(userRepo.findByEmail(email)).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId(userId)).thenReturn(Optional.empty());
+        when(projectRepo.findByUserId(userId)).thenReturn(List.of(ownedProject));
+        when(errorRepo.findByProjectIdOrderByLastSeenAtDesc("proj-mine")).thenReturn(List.of());
+
+        // projectId pertence a outro usuário
+        GetDashboardUseCase.Output output = useCase.execute(
+                new GetDashboardUseCase.Input(email, "proj-other-user"));
+
+        // deve ignorar o projectId inválido e usar o primeiro projeto do usuário
+        assertThat(output.selectedProjectId()).isEqualTo("proj-mine");
+    }
+
+    @Test
     void businessPlanUsagePercentIsZero() {
         String email = "user@example.com";
         String userId = "user-1";

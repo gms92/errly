@@ -60,7 +60,12 @@ public class GetDashboardUseCase {
 
         List<Project> projects = projectRepo.findByUserId(userId);
 
-        String activeProjectId = input.projectId();
+        // Validar ownership: ignorar projectId que não pertença ao usuário
+        String activeProjectId = null;
+        if (input.projectId() != null) {
+            boolean owned = projects.stream().anyMatch(p -> p.getId().equals(input.projectId()));
+            if (owned) activeProjectId = input.projectId();
+        }
         if (activeProjectId == null && !projects.isEmpty()) {
             activeProjectId = projects.get(0).getId();
         }
