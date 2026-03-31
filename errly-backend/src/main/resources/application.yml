@@ -1,26 +1,32 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/errly
-    username: errly
-    password: errly
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/errly}
+    username: ${DB_USERNAME:errly}
+    password: ${DB_PASSWORD:errly}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     show-sql: false
   data:
     mongodb:
-      uri: mongodb://localhost:27017/errly
+      uri: ${MONGO_URI:mongodb://localhost:27017/errly}
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: errly.alerts@gmail.com
-    password: "rgpi pktx mcls rvik"
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:errly.alerts@gmail.com}
+    password: ${MAIL_PASSWORD:dummy}
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:false}
+        same-site: strict
 
 app:
-  base-url: http://localhost:8080
+  base-url: ${APP_BASE_URL:http://localhost:8080}
 
 server:
   port: 8080
