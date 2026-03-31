@@ -57,6 +57,9 @@ class DashboardBannerTest {
     @MockBean
     io.errly.backend.domain.port.UserRepositoryPort userRepo;
 
+    @MockBean
+    io.errly.backend.config.RateLimitingConfig rateLimitingConfig;
+
     private Subscription buildSubscription(Plan plan, long errorCount) {
         Subscription sub = new Subscription();
         sub.setUserId("user-1");

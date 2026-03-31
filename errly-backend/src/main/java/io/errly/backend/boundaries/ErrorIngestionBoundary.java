@@ -1,12 +1,14 @@
 package io.errly.backend.boundaries;
 
 import io.errly.backend.application.usecase.ingestion.IngestErrorUseCase;
+import io.errly.backend.config.RateLimitingConfig;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.ApiKeyRepositoryPort;
 import io.errly.backend.domain.port.PasswordEncoderPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.exception.ErrorLimitExceededException;
+import io.github.bucket4j.Bucket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -26,15 +28,18 @@ public class ErrorIngestionBoundary {
     private final IngestErrorUseCase ingestUseCase;
     private final PasswordEncoderPort encoder;
     private final SubscriptionRepositoryPort subscriptionRepo;
+    private final RateLimitingConfig rateLimitingConfig;
 
     public ErrorIngestionBoundary(ApiKeyRepositoryPort apiKeyRepo,
                                   IngestErrorUseCase ingestUseCase,
                                   PasswordEncoderPort encoder,
-                                  SubscriptionRepositoryPort subscriptionRepo) {
+                                  SubscriptionRepositoryPort subscriptionRepo,
+                                  RateLimitingConfig rateLimitingConfig) {
         this.apiKeyRepo = apiKeyRepo;
         this.ingestUseCase = ingestUseCase;
         this.encoder = encoder;
         this.subscriptionRepo = subscriptionRepo;
+        this.rateLimitingConfig = rateLimitingConfig;
     }
 
     @PostMapping
@@ -55,6 +60,12 @@ public class ErrorIngestionBoundary {
         }
 
         var key = matchedKey.get();
+
+        Bucket bucket = rateLimitingConfig.ingestBucketFor(prefix);
+        if (!bucket.tryConsume(1)) {
+            return ResponseEntity.status(429).build();
+        }
+
         String projectId = key.getProject().getId();
         String userId = key.getProject().getUser().getId();
 

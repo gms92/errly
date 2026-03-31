@@ -34,10 +34,9 @@ public class ProjectAlertBoundary {
                     request.getAlertEmails() != null ? request.getAlertEmails() : List.of())
             );
             return ResponseEntity.ok().build();
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | SecurityException e) {
+            // retornar 404 em ambos os casos — não revelar existência de projetos alheios
             return ResponseEntity.notFound().build();
-        } catch (SecurityException e) {
-            return ResponseEntity.status(403).build();
         }
     }
 }

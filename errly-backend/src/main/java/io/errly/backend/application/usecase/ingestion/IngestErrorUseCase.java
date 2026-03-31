@@ -25,6 +25,7 @@ public class IngestErrorUseCase {
 
     private static final int BODY_WINDOW_SIZE = 5;
     private static final Duration RECENT_WINDOW = Duration.ofMinutes(5);
+    private static final int MAX_BODY_SIZE = 10_240;
 
     private final ErrorDocumentRepositoryPort errorRepo;
     private final LlmServicePort llmService;
@@ -62,8 +63,8 @@ public class IngestErrorUseCase {
         int    topLine   = payload.topLine();
 
         Map<String, Object> requestMap = payload.request();
-        String outboundBody = requestMap != null ? (String) requestMap.get("outboundBody") : null;
-        String inboundBody  = requestMap != null ? (String) requestMap.get("inboundBody")  : null;
+        String outboundBody = truncate(requestMap != null ? (String) requestMap.get("outboundBody") : null);
+        String inboundBody  = truncate(requestMap != null ? (String) requestMap.get("inboundBody")  : null);
 
         Optional<ErrorDocument> existing = errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(
                 input.projectId(), topClass, topMethod, topLine);
@@ -148,6 +149,11 @@ public class IngestErrorUseCase {
         } else {
             doc.setRecentHits(doc.getRecentHits() + 1);
         }
+    }
+
+    private String truncate(String s) {
+        if (s == null) return null;
+        return s.length() <= MAX_BODY_SIZE ? s : s.substring(0, MAX_BODY_SIZE);
     }
 
     private void triggerBodyPatternAnalysisIfNeeded(String docId, ErrorDocument fallback) {

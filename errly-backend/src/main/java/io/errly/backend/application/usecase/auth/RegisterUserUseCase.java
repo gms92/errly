@@ -31,6 +31,13 @@ public class RegisterUserUseCase {
     public record Output(String userId, String email) {}
 
     public Output execute(Input input) {
+        if (input.email() == null || !input.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+        if (input.password() == null || input.password().length() < 8) {
+            throw new IllegalArgumentException("Invalid password: must be at least 8 characters");
+        }
+
         userRepository.findByEmail(input.email()).ifPresent(u -> {
             throw new IllegalArgumentException("Email already registered");
         });

@@ -13,7 +13,7 @@ import java.util.Map;
 public class ErrorDocument {
 
     @Id
-    private String id;
+    private String id = java.util.UUID.randomUUID().toString();
     private String projectId;
     private String exceptionClass;
     private String message;

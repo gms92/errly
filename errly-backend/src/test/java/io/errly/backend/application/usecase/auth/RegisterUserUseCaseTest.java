@@ -38,12 +38,12 @@ class RegisterUserUseCaseTest {
     void registersNewUser() {
         when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
 
-        var output = useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret"));
+        var output = useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret123"));
 
         verify(userRepo).save(argThat(u ->
                 u.getEmail().equals("a@b.com") &&
                 u.getPasswordHash() != null &&
-                !u.getPasswordHash().equals("secret")
+                !u.getPasswordHash().equals("secret123")
         ));
         assertThat(output.email()).isEqualTo("a@b.com");
     }
@@ -52,15 +52,42 @@ class RegisterUserUseCaseTest {
     void rejectsRegisterWhenEmailTaken() {
         when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.of(new User()));
 
-        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret")))
+        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret123")))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsInvalidEmail() {
+        when(userRepo.findByEmail("not-an-email")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("not-an-email", "validPass1")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("email");
+    }
+
+    @Test
+    void rejectsEmptyPassword() {
+        when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("a@b.com", "")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("password");
+    }
+
+    @Test
+    void rejectsPasswordShorterThan8Chars() {
+        when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(new RegisterUserUseCase.Input("a@b.com", "abc123")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("password");
     }
 
     @Test
     void createsFreePlanSubscriptionOnRegister() {
         when(userRepo.findByEmail("a@b.com")).thenReturn(Optional.empty());
 
-        useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret"));
+        useCase.execute(new RegisterUserUseCase.Input("a@b.com", "secret123"));
 
         verify(subscriptionRepo).save(argThat(s ->
                 s.getPlan().name().equals("FREE") &&
