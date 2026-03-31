@@ -91,8 +91,7 @@ class DashboardBannerTest {
 
         mockMvc.perform(get("/dashboard"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("You")))
-            .andExpect(content().string(containsString("ve used")));
+            .andExpect(content().string(containsString("You've used")));
     }
 
     @Test
@@ -106,6 +105,6 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard"))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("Monthly error limit reached"))))
-            .andExpect(content().string(not(containsString("ve used"))));
+            .andExpect(content().string(not(containsString("You've used"))));
     }
 }
