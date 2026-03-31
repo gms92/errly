@@ -65,4 +65,33 @@ class SubscriptionEnforcementIT extends IntegrationTestBase {
         assertThat(updated.isWarningEmailSent()).isTrue();
         assertThat(updated.getErrorCountCurrentPeriod()).isEqualTo(4000L);
     }
+
+    @Test
+    void limitBlocksIngestingAndSetsFlag() {
+        User user = createUser("limit@test.com");
+        // FREE limit = 5000. Set to 4999 so after +1 it hits 5000 (>= limit).
+        createFreeSubscription(user.getId(), 4999L);
+
+        assertThatThrownBy(() ->
+            enforceSubscriptionLimit.execute(new EnforceSubscriptionLimitUseCase.Input(user.getId()))
+        ).isInstanceOf(ErrorLimitExceededException.class);
+
+        Subscription updated = subscriptionRepository.findByUserId(user.getId()).orElseThrow();
+        assertThat(updated.isLimitEmailSent()).isTrue();
+        assertThat(updated.getErrorCountCurrentPeriod()).isEqualTo(5000L);
+    }
+
+    @Test
+    void limitEmailNotResentIfAlreadySent() {
+        User user = createUser("noresend@test.com");
+        Subscription sub = createFreeSubscription(user.getId(), 4999L);
+        sub.setLimitEmailSent(true);
+        subscriptionRepository.save(sub);
+
+        assertThatThrownBy(() ->
+            enforceSubscriptionLimit.execute(new EnforceSubscriptionLimitUseCase.Input(user.getId()))
+        ).isInstanceOf(ErrorLimitExceededException.class);
+
+        verify(emailNotificationPort, never()).sendLimitReachedEmail(any(), any());
+    }
 }
