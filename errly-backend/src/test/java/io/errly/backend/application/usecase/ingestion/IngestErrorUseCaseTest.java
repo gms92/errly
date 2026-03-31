@@ -101,7 +101,7 @@ class IngestErrorUseCaseTest {
                 new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
 
         ErrorDocument doc = output.document();
-        assertThat(doc.getCount()).isEqualTo(4);
+        assertThat(doc.getCount()).isEqualTo(4L);
         assertThat(doc.getLastSeenAt()).isNotNull();
         verify(errorRepo).save(existing);
     }

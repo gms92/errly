@@ -149,15 +149,17 @@ public class IngestErrorUseCase {
         }
     }
 
-    private void triggerBodyPatternAnalysisIfNeeded(String documentId, ErrorDocument doc) {
-        List<String> combined = new ArrayList<>();
-        combined.addAll(doc.getOutboundRequestBodies());
-        combined.addAll(doc.getInboundRequestBodies());
-        if (combined.isEmpty()) return;
+    private void triggerBodyPatternAnalysisIfNeeded(String docId, ErrorDocument fallback) {
         taskExecutor.execute(() -> {
-            String patternAnalysis = llmService.analyzeBodyPattern(combined);
-            if (patternAnalysis != null) {
-                bodyPort.updateBodyPatternAnalysis(documentId, patternAnalysis);
+            ErrorDocument refreshed = errorRepo.findById(docId).orElse(fallback);
+            int outSize = refreshed.getOutboundRequestBodies().size();
+            int inSize  = refreshed.getInboundRequestBodies().size();
+            if (outSize >= 2 || inSize >= 2) {
+                List<String> bodies = outSize >= inSize
+                    ? refreshed.getOutboundRequestBodies()
+                    : refreshed.getInboundRequestBodies();
+                String analysis = llmService.analyzeBodyPattern(bodies);
+                bodyPort.updateBodyPatternAnalysis(docId, analysis);
             }
         });
     }
