@@ -1,0 +1,78 @@
+package io.errly.backend.application.usecase.dashboard;
+
+import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.PlanLimits;
+import io.errly.backend.domain.Project;
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
+import io.errly.backend.domain.port.ProjectRepositoryPort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.UserRepositoryPort;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.List;
+
+@Component
+public class GetDashboardUseCase {
+
+    private final UserRepositoryPort userRepo;
+    private final SubscriptionRepositoryPort subscriptionRepo;
+    private final ProjectRepositoryPort projectRepo;
+    private final ErrorDocumentRepositoryPort errorRepo;
+
+    public GetDashboardUseCase(UserRepositoryPort userRepo,
+                               SubscriptionRepositoryPort subscriptionRepo,
+                               ProjectRepositoryPort projectRepo,
+                               ErrorDocumentRepositoryPort errorRepo) {
+        this.userRepo = userRepo;
+        this.subscriptionRepo = subscriptionRepo;
+        this.projectRepo = projectRepo;
+        this.errorRepo = errorRepo;
+    }
+
+    public record Input(String userEmail, String projectId) {}
+
+    public record Output(
+            Subscription subscription,
+            Long planLimit,
+            Integer usagePercent,
+            List<Project> projects,
+            List<ErrorDocument> errors,
+            String selectedProjectId
+    ) {}
+
+    public Output execute(Input input) {
+        String userId = userRepo.findByEmail(input.userEmail()).orElseThrow().getId();
+
+        Subscription subscription = subscriptionRepo.findByUserId(userId).orElse(null);
+        Long planLimit = null;
+        Integer usagePercent = null;
+
+        if (subscription != null) {
+            Plan plan = subscription.getPlan();
+            planLimit = PlanLimits.forPlan(plan);
+            usagePercent = plan == Plan.BUSINESS
+                    ? 0
+                    : (int) Math.min(100L, (subscription.getErrorCountCurrentPeriod() * 100L) / planLimit);
+        }
+
+        List<Project> projects = projectRepo.findByUserId(userId);
+
+        String activeProjectId = input.projectId();
+        if (activeProjectId == null && !projects.isEmpty()) {
+            activeProjectId = projects.get(0).getId();
+        }
+
+        List<ErrorDocument> errors = Collections.emptyList();
+        String selectedProjectId = null;
+
+        if (activeProjectId != null) {
+            errors = errorRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
+            selectedProjectId = activeProjectId;
+        }
+
+        return new Output(subscription, planLimit, usagePercent, projects, errors, selectedProjectId);
+    }
+}
