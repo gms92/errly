@@ -170,7 +170,7 @@
                      th:attr="data-error-id=${error.id}">
 
                     <div class="bodies-toggle"
-                         th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\'')'">
+                         th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'"
                         <span>Last
                             <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
                             <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
