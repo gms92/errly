@@ -266,6 +266,10 @@
             }
         });
 
+        document.querySelectorAll('.bodies-pane pre').forEach(function(pre) {
+            try { pre.textContent = JSON.stringify(JSON.parse(pre.textContent), null, 2); } catch(e) {}
+        });
+
         function toggleBodies(errorId) {
             var toggle = document.querySelector('[data-error-id="' + errorId + '"] .bodies-toggle');
             var content = document.getElementById('bodies-content-' + errorId);
