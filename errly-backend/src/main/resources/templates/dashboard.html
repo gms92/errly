@@ -282,6 +282,7 @@
 
         function switchTab(errorId, tabIndex) {
             var tabsContainer = document.getElementById('bodies-tabs-' + errorId);
+            if (!tabsContainer) return;
             var allTabs = tabsContainer.querySelectorAll('.bodies-tab');
             allTabs.forEach(function(t) { t.classList.remove('active'); });
             var selectedTab = tabsContainer.querySelector('[data-tab="' + tabIndex + '"]');
