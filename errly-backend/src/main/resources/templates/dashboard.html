@@ -265,6 +265,34 @@
                 }
             }
         });
+
+        function toggleBodies(errorId) {
+            var toggle = document.querySelector('[data-error-id="' + errorId + '"] .bodies-toggle');
+            var content = document.getElementById('bodies-content-' + errorId);
+            if (!toggle || !content) return;
+            var isOpen = content.classList.contains('open');
+            if (isOpen) {
+                content.classList.remove('open');
+                toggle.classList.remove('open');
+            } else {
+                content.classList.add('open');
+                toggle.classList.add('open');
+            }
+        }
+
+        function switchTab(errorId, tabIndex) {
+            var tabsContainer = document.getElementById('bodies-tabs-' + errorId);
+            var allTabs = tabsContainer.querySelectorAll('.bodies-tab');
+            allTabs.forEach(function(t) { t.classList.remove('active'); });
+            var selectedTab = tabsContainer.querySelector('[data-tab="' + tabIndex + '"]');
+            if (selectedTab) selectedTab.classList.add('active');
+
+            var content = document.getElementById('bodies-content-' + errorId);
+            var allPanes = content.querySelectorAll('.bodies-pane');
+            allPanes.forEach(function(p) { p.classList.remove('active'); });
+            var selectedPane = document.getElementById('bodies-pane-' + errorId + '-' + tabIndex);
+            if (selectedPane) selectedPane.classList.add('active');
+        }
     </script>
 
     <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
