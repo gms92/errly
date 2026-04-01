@@ -158,6 +158,51 @@
                         </span>
                     </span>
                 </div>
+
+                <!-- outbound bodies section -->
+                <div th:if="${error.request != null
+                              and not #lists.isEmpty(error.outboundRequestBodies)
+                              and error.request.get('outboundMethod') != null
+                              and (error.request.get('outboundMethod') == 'POST'
+                                   or error.request.get('outboundMethod') == 'PUT'
+                                   or error.request.get('outboundMethod') == 'PATCH')}"
+                     class="bodies-section"
+                     th:attr="data-error-id=${error.id}">
+
+                    <div class="bodies-toggle"
+                         th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\'')'">
+                        <span>Last
+                            <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
+                            <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
+                            <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
+                            of
+                            <span th:text="${error.request.get('outboundMethod')}"></span>
+                            <span th:text="${error.request.get('outboundUrl')}"></span>
+                        </span>
+                        <span class="toggle-arrow">▼</span>
+                    </div>
+
+                    <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
+                        <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                            <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                 class="bodies-tab"
+                                 th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
+                                 th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
+                                Body <span th:text="${iterStat.count}"></span>
+                            </div>
+                        </div>
+                        <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                             class="bodies-pane"
+                             th:classappend="${iterStat.first ? ' active' : ''}"
+                             th:attr="data-pane=${iterStat.index}"
+                             th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
+                            <pre th:text="${body}"></pre>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- end outbound bodies section -->
+
             </div>
 
         </div>
