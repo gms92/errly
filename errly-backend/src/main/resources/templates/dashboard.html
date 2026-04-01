@@ -57,6 +57,22 @@
 
         .analysis-box { background: #f8f8f8; border-left: 3px solid #0066cc; padding: 10px; margin-top: 10px; font-size: 13px; }
 
+        .bodies-section { margin-top: 8px; border: 1px solid #c7d7f0; border-radius: 6px; overflow: hidden; }
+        .bodies-toggle { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; background: #eef3fb; cursor: pointer; user-select: none; font-size: 12px; color: #1a56db; font-weight: 500; }
+        .bodies-toggle:hover { background: #dce8f8; }
+        .bodies-toggle .toggle-arrow { font-size: 10px; transition: transform 0.15s; }
+        .bodies-toggle.open .toggle-arrow { transform: rotate(180deg); }
+        .bodies-content { display: none; border-top: 1px solid #c7d7f0; }
+        .bodies-content.open { display: block; }
+        .bodies-tabs { display: flex; border-bottom: 1px solid #c7d7f0; overflow-x: auto; background: #f5f9ff; }
+        .bodies-tab { padding: 6px 14px; font-size: 11px; color: #666; cursor: pointer; white-space: nowrap; border-right: 1px solid #e0e8f5; }
+        .bodies-tab:hover { background: #e8f0fb; color: #1a56db; }
+        .bodies-tab.active { background: #fff; color: #1a56db; font-weight: 600; border-bottom: 2px solid #1a56db; }
+        .bodies-tab.latest::after { content: ' ✦'; color: #1a56db; }
+        .bodies-pane { display: none; padding: 12px; background: #fff; }
+        .bodies-pane.active { display: block; }
+        .bodies-pane pre { margin: 0; font-family: monospace; font-size: 12px; line-height: 1.6; color: #1a1a1a; background: #f8f8f8; border-radius: 4px; padding: 10px; overflow-x: auto; white-space: pre; }
+
         .empty { color: #666; text-align: center; padding: 60px 40px; background: #fff; border-radius: 6px; border: 1px solid #e0e0e0; }
         .empty p { margin: 6px 0; }
     </style>
