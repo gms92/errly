@@ -24,6 +24,10 @@ public class ErrlyExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public void handle(Exception ex, HttpServletRequest request) {
+        if (!properties.isEnabled()) {
+            if (ex instanceof RuntimeException re) throw re;
+            throw new RuntimeException(ex);
+        }
         ErrorPayload payload = ErrorPayload.from(ex);
         if (request != null) {
             RequestContext ctx = new RequestContext(

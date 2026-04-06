@@ -10,10 +10,30 @@ import static org.mockito.Mockito.*;
 
 class ErrlyExceptionHandlerTest {
 
+    private static ErrlyProperties enabledProps() {
+        ErrlyProperties props = mock(ErrlyProperties.class);
+        when(props.isEnabled()).thenReturn(true);
+        return props;
+    }
+
+    @Test
+    void doesNotSendWhenDisabled() {
+        ErrorSender sender = mock(ErrorSender.class);
+        ErrlyProperties props = mock(ErrlyProperties.class);
+        when(props.isEnabled()).thenReturn(false);
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
+
+        RuntimeException ex = new RuntimeException("should not be sent");
+        assertThatThrownBy(() -> handler.handle(ex, null))
+            .isInstanceOf(RuntimeException.class);
+
+        verify(sender, never()).sendAsync(any());
+    }
+
     @Test
     void capturesExceptionAndSends() {
         ErrorSender sender = mock(ErrorSender.class);
-        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), mock(ErrlyProperties.class));
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), enabledProps());
 
         RuntimeException ex = new RuntimeException("boom");
         assertThatThrownBy(() -> handler.handle(ex, null))
@@ -28,7 +48,7 @@ class ErrlyExceptionHandlerTest {
     @Test
     void setsInboundAndOutboundContextForOutboundHttpException() {
         ErrorSender sender = mock(ErrorSender.class);
-        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), mock(ErrlyProperties.class));
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), enabledProps());
 
         OutboundHttpException ex = new OutboundHttpException("GET", "https://api.example.com/users", 404, new RuntimeException("not found"));
         jakarta.servlet.http.HttpServletRequest inboundRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
@@ -52,7 +72,7 @@ class ErrlyExceptionHandlerTest {
     @Test
     void setsRequestContextWhenRequestIsPresent() throws Exception {
         ErrorSender sender = mock(ErrorSender.class);
-        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), mock(ErrlyProperties.class));
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), enabledProps());
 
         jakarta.servlet.http.HttpServletRequest request = mock(jakarta.servlet.http.HttpServletRequest.class);
         when(request.getRequestURI()).thenReturn("/api/users");
@@ -72,7 +92,7 @@ class ErrlyExceptionHandlerTest {
     @Test
     void transfersOutboundBodyFromOutboundHttpException() {
         ErrorSender sender = mock(ErrorSender.class);
-        ErrlyProperties props = mock(ErrlyProperties.class);
+        ErrlyProperties props = enabledProps();
         ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
 
         OutboundHttpException ex = new OutboundHttpException("POST", "https://api.x.com/pay", 422, null, "{\"amount\":100}");
@@ -91,7 +111,7 @@ class ErrlyExceptionHandlerTest {
     void capturesInboundBodyFromContentCachingWrapper() throws Exception {
         ErrorSender sender = mock(ErrorSender.class);
         BodyMasker masker = mock(BodyMasker.class);
-        ErrlyProperties props = mock(ErrlyProperties.class);
+        ErrlyProperties props = enabledProps();
         when(props.isCaptureInboundHttpBody()).thenReturn(true);
         when(masker.mask(any(), any())).thenReturn("{\"masked\":true}");
 

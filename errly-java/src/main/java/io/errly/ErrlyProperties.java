@@ -8,10 +8,14 @@ public class ErrlyProperties {
 
     private String apiKey;
     private String endpoint = "https://api.errly.io/errors";
+    private boolean enabled = true;
     private boolean httpInterceptionEnabled = true;
 
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
     public String getEndpoint() { return endpoint; }
     public void setEndpoint(String endpoint) { this.endpoint = endpoint; }

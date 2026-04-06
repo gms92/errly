@@ -30,4 +30,9 @@ class ErrlyPropertiesTest {
     void loadsEndpoint() {
         assertThat(properties.getEndpoint()).isEqualTo("http://localhost:8080/api/errors");
     }
+
+    @Test
+    void enabledIsTrueByDefault() {
+        assertThat(properties.isEnabled()).isTrue();
+    }
 }
