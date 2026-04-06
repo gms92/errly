@@ -6,6 +6,8 @@ import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.infrastructure.alert.AlertRateLimiter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -14,6 +16,8 @@ import java.util.Optional;
 
 @Component
 public class SendSpikeAlertUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(SendSpikeAlertUseCase.class);
 
     private static final Duration SPIKE_COOLDOWN = Duration.ofMinutes(30);
 
@@ -37,18 +41,29 @@ public class SendSpikeAlertUseCase {
 
     public Output execute(Input input) {
         Optional<Project> projectOpt = projectRepo.findById(input.projectId());
-        if (projectOpt.isEmpty()) return new Output();
-
-        Project project = projectOpt.get();
-        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) return new Output();
-
-        Instant lastAlert = input.error().getLastSpikeAlertAt();
-        if (lastAlert != null && Duration.between(lastAlert, Instant.now()).compareTo(SPIKE_COOLDOWN) < 0) {
+        if (projectOpt.isEmpty()) {
+            log.debug("ALERT spike skipped: project not found projectId={}", input.projectId());
             return new Output();
         }
 
-        if (!rateLimiter.tryAcquire(input.projectId())) return new Output();
+        Project project = projectOpt.get();
+        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) {
+            log.debug("ALERT spike skipped: alerts disabled or no emails configured projectId={}", input.projectId());
+            return new Output();
+        }
 
+        Instant lastAlert = input.error().getLastSpikeAlertAt();
+        if (lastAlert != null && Duration.between(lastAlert, Instant.now()).compareTo(SPIKE_COOLDOWN) < 0) {
+            log.debug("ALERT spike skipped: cooldown active docId={} lastAlert={}", input.error().getId(), lastAlert);
+            return new Output();
+        }
+
+        if (!rateLimiter.tryAcquire(input.projectId())) {
+            log.debug("ALERT spike skipped: rate-limited projectId={}", input.projectId());
+            return new Output();
+        }
+
+        log.debug("ALERT spike sent: projectId={} docId={}", input.projectId(), input.error().getId());
         emailService.sendSpikeAlert(project, input.error());
         input.error().setLastSpikeAlertAt(Instant.now());
         errorRepo.save(input.error());

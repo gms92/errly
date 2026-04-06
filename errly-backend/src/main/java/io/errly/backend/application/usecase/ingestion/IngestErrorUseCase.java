@@ -9,6 +9,8 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.LlmServicePort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
@@ -22,6 +24,8 @@ import java.util.Optional;
 
 @Component
 public class IngestErrorUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(IngestErrorUseCase.class);
 
     private static final int BODY_WINDOW_SIZE = 5;
     private static final Duration RECENT_WINDOW = Duration.ofMinutes(5);
@@ -71,6 +75,7 @@ public class IngestErrorUseCase {
 
         if (existing.isPresent()) {
             ErrorDocument doc = existing.get();
+            log.debug("INGEST deduplicated: docId={} count={}", doc.getId(), doc.getCount() + 1);
             doc.setCount(doc.getCount() + 1);
             doc.setLastSeenAt(Instant.now());
             updateRecentHits(doc);
@@ -80,7 +85,10 @@ public class IngestErrorUseCase {
             errorRepo.save(doc);
 
             if (input.plan() != Plan.FREE && doc.getRecentHits() >= 5) {
+                log.debug("INGEST spike alert triggered: docId={} recentHits={}", doc.getId(), doc.getRecentHits());
                 sendSpikeAlert.execute(new SendSpikeAlertUseCase.Input(input.projectId(), doc));
+            } else {
+                log.debug("INGEST spike alert skipped: plan={} recentHits={}", input.plan(), doc.getRecentHits());
             }
 
             if (outboundBody != null) {
@@ -129,12 +137,16 @@ public class IngestErrorUseCase {
         }
 
         ErrorDocument saved = errorRepo.save(doc);
+        log.debug("INGEST new error saved: docId={} class={}", saved.getId(), saved.getExceptionClass());
         String analysis = llmService.analyze(saved);
         saved.setAnalysis(analysis);
         ErrorDocument finalSaved = errorRepo.save(saved);
 
         if (input.plan() != Plan.FREE) {
+            log.debug("INGEST new error alert triggered: docId={} plan={}", finalSaved.getId(), input.plan());
             sendNewErrorAlert.execute(new SendNewErrorAlertUseCase.Input(input.projectId(), finalSaved));
+        } else {
+            log.debug("INGEST new error alert skipped: plan=FREE");
         }
 
         return new Output(finalSaved);
@@ -161,6 +173,7 @@ public class IngestErrorUseCase {
             ErrorDocument refreshed = errorRepo.findById(docId).orElse(fallback);
             int outSize = refreshed.getOutboundRequestBodies().size();
             int inSize  = refreshed.getInboundRequestBodies().size();
+            log.debug("INGEST body pattern check: docId={} outSize={} inSize={}", docId, outSize, inSize);
             if (outSize >= 2 || inSize >= 2) {
                 List<String> bodies = outSize >= inSize
                     ? refreshed.getOutboundRequestBodies()

@@ -5,12 +5,16 @@ import io.errly.backend.domain.Project;
 import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.infrastructure.alert.AlertRateLimiter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
 @Component
 public class SendNewErrorAlertUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(SendNewErrorAlertUseCase.class);
 
     private final ProjectRepositoryPort projectRepo;
     private final EmailNotificationPort emailService;
@@ -29,13 +33,23 @@ public class SendNewErrorAlertUseCase {
 
     public Output execute(Input input) {
         Optional<Project> projectOpt = projectRepo.findById(input.projectId());
-        if (projectOpt.isEmpty()) return new Output();
+        if (projectOpt.isEmpty()) {
+            log.debug("ALERT new-error skipped: project not found projectId={}", input.projectId());
+            return new Output();
+        }
 
         Project project = projectOpt.get();
-        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) return new Output();
+        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) {
+            log.debug("ALERT new-error skipped: alerts disabled or no emails configured projectId={}", input.projectId());
+            return new Output();
+        }
 
-        if (!rateLimiter.tryAcquire(input.projectId())) return new Output();
+        if (!rateLimiter.tryAcquire(input.projectId())) {
+            log.debug("ALERT new-error skipped: rate-limited projectId={}", input.projectId());
+            return new Output();
+        }
 
+        log.debug("ALERT new-error sent: projectId={} docId={}", input.projectId(), input.error().getId());
         emailService.sendNewErrorAlert(project, input.error());
         return new Output();
     }

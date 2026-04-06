@@ -6,3 +6,7 @@ spring:
     session:
       cookie:
         secure: false
+
+logging:
+  level:
+    io.errly.backend: DEBUG

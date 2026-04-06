@@ -8,11 +8,15 @@ import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.exception.ErrorLimitExceededException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EnforceSubscriptionLimitUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(EnforceSubscriptionLimitUseCase.class);
 
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final UserRepositoryPort userRepo;
@@ -40,6 +44,8 @@ public class EnforceSubscriptionLimitUseCase {
         sub = subscriptionRepo.save(sub);
 
         Plan plan = sub.getPlan();
+        long count = sub.getErrorCountCurrentPeriod();
+        log.debug("SUBSCRIPTION enforce: userId={} plan={} count={}", input.userId(), plan, count);
 
         if (plan == Plan.BUSINESS) {
             return new Output();
@@ -47,9 +53,9 @@ public class EnforceSubscriptionLimitUseCase {
 
         long limit = PlanLimits.forPlan(plan);
         long warningThreshold = PlanLimits.warningThreshold(limit);
-        long count = sub.getErrorCountCurrentPeriod();
 
         if (count >= limit) {
+            log.debug("SUBSCRIPTION limit reached: userId={} count={} limit={}", input.userId(), count, limit);
             if (!sub.isLimitEmailSent()) {
                 sub.setLimitEmailSent(true);
                 final Subscription savedSub = subscriptionRepo.save(sub);
