@@ -51,6 +51,7 @@ public class ErrorPayload {
     private static final java.util.Set<String> LIB_CLASSES = java.util.Set.of(
         "io.errly.ErrorPayload",
         "io.errly.ErrlyExceptionHandler",
+        "io.errly.ErrlyUncaughtExceptionHandler",
         "io.errly.ErrlyResponseErrorHandler",
         "io.errly.ErrlyRestTemplateInterceptor",
         "io.errly.OutboundHttpException",
