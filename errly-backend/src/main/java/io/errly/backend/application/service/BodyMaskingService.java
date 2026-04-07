@@ -3,10 +3,10 @@ package io.errly.backend.application.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class BodyMaskingService {
@@ -58,9 +58,10 @@ public class BodyMaskingService {
     }
 
     private Map<String, Object> maskMap(Map<String, Object> map) {
-        return map.entrySet().stream().collect(Collectors.toMap(
-            Map.Entry::getKey,
-            e -> SENSITIVE_FIELDS.contains(e.getKey().toLowerCase()) ? MASKED : maskValue(e.getValue())
-        ));
+        Map<String, Object> result = new LinkedHashMap<>();
+        map.forEach((key, value) ->
+            result.put(key, SENSITIVE_FIELDS.contains(key.toLowerCase()) ? MASKED : maskValue(value))
+        );
+        return result;
     }
 }

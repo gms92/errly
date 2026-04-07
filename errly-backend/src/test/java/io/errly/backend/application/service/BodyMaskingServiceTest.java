@@ -78,4 +78,13 @@ class BodyMaskingServiceTest {
         assertThat(result).doesNotContain("123.456.789-00");
         assertThat(result).contains("João");
     }
+
+    @Test
+    void preserves_non_sensitive_fields_with_null_values() {
+        String input = "{\"name\":null,\"password\":\"secret\"}";
+        String result = service.mask(input);
+        assertThat(result).contains("\"name\":null");
+        assertThat(result).contains("\"password\":\"[MASKED]\"");
+        assertThat(result).doesNotContain("secret");
+    }
 }
