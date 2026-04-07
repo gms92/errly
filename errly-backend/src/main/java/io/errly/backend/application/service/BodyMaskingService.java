@@ -20,7 +20,11 @@ public class BodyMaskingService {
         "cvv", "pan", "ssn", "credit_card"
     );
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
+
+    public BodyMaskingService(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     public String mask(String body) {
         if (body == null) return null;
@@ -37,13 +41,26 @@ public class BodyMaskingService {
 
     public List<String> maskAll(List<String> bodies) {
         if (bodies == null) return List.of();
-        return bodies.stream().map(this::mask).collect(Collectors.toList());
+        return bodies.stream().map(this::mask).toList();
+    }
+
+    private Object maskValue(Object value) {
+        if (value instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> nestedMap = (Map<String, Object>) value;
+            return maskMap(nestedMap);
+        } else if (value instanceof List) {
+            @SuppressWarnings("unchecked")
+            List<Object> list = (List<Object>) value;
+            return list.stream().map(this::maskValue).toList();
+        }
+        return value;
     }
 
     private Map<String, Object> maskMap(Map<String, Object> map) {
         return map.entrySet().stream().collect(Collectors.toMap(
             Map.Entry::getKey,
-            e -> SENSITIVE_FIELDS.contains(e.getKey().toLowerCase()) ? MASKED : e.getValue()
+            e -> SENSITIVE_FIELDS.contains(e.getKey().toLowerCase()) ? MASKED : maskValue(e.getValue())
         ));
     }
 }

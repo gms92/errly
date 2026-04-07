@@ -1,12 +1,13 @@
 package io.errly.backend.application.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BodyMaskingServiceTest {
 
-    BodyMaskingService service = new BodyMaskingService();
+    BodyMaskingService service = new BodyMaskingService(new ObjectMapper());
 
     @Test
     void masks_known_sensitive_field() {
@@ -31,6 +32,8 @@ class BodyMaskingServiceTest {
         assertThat(result).contains("[MASKED]");
         assertThat(result).doesNotContain("secret");
         assertThat(result).doesNotContain("abc");
+        assertThat(result).contains("\"Password\"");
+        assertThat(result).contains("\"TOKEN\"");
     }
 
     @Test
@@ -65,5 +68,14 @@ class BodyMaskingServiceTest {
     @Test
     void maskAll_with_null_list_returns_empty() {
         assertThat(service.maskAll(null)).isEmpty();
+    }
+
+    @Test
+    void masks_sensitive_fields_in_nested_objects() {
+        String input = "{\"user\":{\"cpf\":\"123.456.789-00\",\"name\":\"João\"}}";
+        String result = service.mask(input);
+        assertThat(result).contains("[MASKED]");
+        assertThat(result).doesNotContain("123.456.789-00");
+        assertThat(result).contains("João");
     }
 }
