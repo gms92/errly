@@ -1,5 +1,7 @@
 package io.errly.backend.application.usecase.ingestion;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.errly.backend.application.service.BodyMaskingService;
 import io.errly.backend.application.usecase.alert.SendNewErrorAlertUseCase;
 import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -30,6 +33,7 @@ class IngestErrorUseCaseTest {
     SendNewErrorAlertUseCase sendNewErrorAlert;
     SendSpikeAlertUseCase sendSpikeAlert;
     TaskExecutor taskExecutor;
+    BodyMaskingService bodyMaskingService;
     IngestErrorUseCase useCase;
 
     @BeforeEach
@@ -48,8 +52,9 @@ class IngestErrorUseCaseTest {
         when(errorRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(llmService.analyze(any())).thenReturn("analysis result");
 
+        bodyMaskingService = new BodyMaskingService(new ObjectMapper());
         useCase = new IngestErrorUseCase(errorRepo, llmService, bodyPort, enforceUseCase,
-                sendNewErrorAlert, sendSpikeAlert, taskExecutor);
+                sendNewErrorAlert, sendSpikeAlert, taskExecutor, bodyMaskingService);
     }
 
     private IngestErrorRequest basicPayload() {
@@ -164,7 +169,9 @@ class IngestErrorUseCaseTest {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
 
-        String oversizedBody = "x".repeat(15_000);
+        // Build a valid JSON body that exceeds 10KB so truncation happens before masking
+        String longValue = "x".repeat(15_000);
+        String oversizedBody = "{\"data\":\"" + longValue + "\"}";
         Map<String, Object> requestMap = new java.util.HashMap<>();
         requestMap.put("outboundBody", oversizedBody);
 
@@ -176,8 +183,9 @@ class IngestErrorUseCaseTest {
         IngestErrorUseCase.Output output = useCase.execute(
                 new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, payload));
 
+        // After truncation to 10240 chars, the result is not valid JSON → masked as [non-JSON body omitted]
         String stored = output.document().getOutboundRequestBodies().get(0);
-        assertThat(stored).hasSize(10_240);
+        assertThat(stored).isEqualTo("[non-JSON body omitted]");
     }
 
     @Test
@@ -198,5 +206,86 @@ class IngestErrorUseCaseTest {
         useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
 
         verify(sendSpikeAlert, never()).execute(any());
+    }
+
+    @Test
+    void masks_sensitive_fields_in_inbound_body_before_saving() {
+        ErrorDocument existing = new ErrorDocument();
+        existing.setProjectId("proj1");
+        existing.setTopClass("Foo");
+        existing.setTopMethod("bar");
+        existing.setTopLine(1);
+        existing.setCount(1);
+        existing.setRecentHits(1);
+        existing.setRecentWindowStart(Instant.now());
+        existing.setLastSeenAt(Instant.now().minusSeconds(60));
+
+        var payload = new IngestErrorRequest(
+                "java.lang.Exception", "err", "at Foo.bar(Foo.java:1)",
+                "Foo", "bar", 1,
+                Map.of("inboundBody", "{\"password\":\"secret\",\"email\":\"a@b.com\"}"),
+                null
+        );
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.of(existing));
+
+        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, payload));
+
+        verify(bodyPort).pushInboundBody(any(), argThat(body ->
+                body.contains("[MASKED]") && !body.contains("secret") && body.contains("a@b.com")
+        ));
+    }
+
+    @Test
+    void masks_sensitive_fields_in_outbound_body_before_saving() {
+        ErrorDocument existing = new ErrorDocument();
+        existing.setProjectId("proj1");
+        existing.setTopClass("Foo");
+        existing.setTopMethod("bar");
+        existing.setTopLine(1);
+        existing.setCount(1);
+        existing.setRecentHits(1);
+        existing.setRecentWindowStart(Instant.now());
+        existing.setLastSeenAt(Instant.now().minusSeconds(60));
+
+        var payload = new IngestErrorRequest(
+                "java.lang.Exception", "err", "at Foo.bar(Foo.java:1)",
+                "Foo", "bar", 1,
+                Map.of("outboundBody", "{\"token\":\"abc123\"}"),
+                null
+        );
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.of(existing));
+
+        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, payload));
+
+        verify(bodyPort).pushOutboundBody(any(), argThat(body ->
+                body.contains("[MASKED]") && !body.contains("abc123")
+        ));
+    }
+
+    @Test
+    void sets_expiresAt_on_new_error_document() {
+        var payload = basicPayload();
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+
+        var output = useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, payload));
+
+        assertThat(output.document().getExpiresAt()).isNotNull();
+        assertThat(output.document().getExpiresAt())
+                .isAfter(Instant.now().plus(Duration.ofDays(6)));
+    }
+
+    @Test
+    void sets_expiresAt_based_on_plan_for_pro() {
+        var payload = basicPayload();
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+
+        var output = useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, payload));
+
+        assertThat(output.document().getExpiresAt())
+                .isAfter(Instant.now().plus(Duration.ofDays(29)));
     }
 }

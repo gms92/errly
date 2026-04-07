@@ -1,11 +1,13 @@
 package io.errly.backend.application.usecase.ingestion;
 
+import io.errly.backend.application.service.BodyMaskingService;
 import io.errly.backend.application.usecase.alert.SendNewErrorAlertUseCase;
 import io.errly.backend.boundaries.IngestErrorRequest;
 import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.LlmServicePort;
@@ -38,6 +40,7 @@ public class IngestErrorUseCase {
     private final SendNewErrorAlertUseCase sendNewErrorAlert;
     private final SendSpikeAlertUseCase sendSpikeAlert;
     private final TaskExecutor taskExecutor;
+    private final BodyMaskingService bodyMaskingService;
 
     public IngestErrorUseCase(ErrorDocumentRepositoryPort errorRepo,
                               LlmServicePort llmService,
@@ -45,7 +48,8 @@ public class IngestErrorUseCase {
                               EnforceSubscriptionLimitUseCase enforceSubscriptionLimit,
                               SendNewErrorAlertUseCase sendNewErrorAlert,
                               SendSpikeAlertUseCase sendSpikeAlert,
-                              @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor) {
+                              @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor,
+                              BodyMaskingService bodyMaskingService) {
         this.errorRepo = errorRepo;
         this.llmService = llmService;
         this.bodyPort = bodyPort;
@@ -53,6 +57,7 @@ public class IngestErrorUseCase {
         this.sendNewErrorAlert = sendNewErrorAlert;
         this.sendSpikeAlert = sendSpikeAlert;
         this.taskExecutor = taskExecutor;
+        this.bodyMaskingService = bodyMaskingService;
     }
 
     public record Input(String projectId, String userId, Plan plan, IngestErrorRequest payload) {}
@@ -67,8 +72,8 @@ public class IngestErrorUseCase {
         int    topLine   = payload.topLine();
 
         Map<String, Object> requestMap = payload.request();
-        String outboundBody = truncate(requestMap != null ? (String) requestMap.get("outboundBody") : null);
-        String inboundBody  = truncate(requestMap != null ? (String) requestMap.get("inboundBody")  : null);
+        String outboundBody = bodyMaskingService.mask(truncate(requestMap != null ? (String) requestMap.get("outboundBody") : null));
+        String inboundBody  = bodyMaskingService.mask(truncate(requestMap != null ? (String) requestMap.get("inboundBody")  : null));
 
         Optional<ErrorDocument> existing = errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(
                 input.projectId(), topClass, topMethod, topLine);
@@ -78,6 +83,7 @@ public class IngestErrorUseCase {
             log.debug("INGEST deduplicated: docId={} count={}", doc.getId(), doc.getCount() + 1);
             doc.setCount(doc.getCount() + 1);
             doc.setLastSeenAt(Instant.now());
+            doc.setExpiresAt(computeExpiresAt(input.plan(), doc.getLastSeenAt()));
             updateRecentHits(doc);
             if (payload.request() != null) {
                 doc.setRequest(payload.request());
@@ -116,6 +122,7 @@ public class IngestErrorUseCase {
         doc.setTopLine(topLine);
         doc.setFirstSeenAt(Instant.now());
         doc.setLastSeenAt(Instant.now());
+        doc.setExpiresAt(computeExpiresAt(input.plan(), Instant.now()));
         doc.setRecentHits(1);
         doc.setRecentWindowStart(Instant.now());
 
@@ -161,6 +168,10 @@ public class IngestErrorUseCase {
         } else {
             doc.setRecentHits(doc.getRecentHits() + 1);
         }
+    }
+
+    private Instant computeExpiresAt(Plan plan, Instant from) {
+        return from.plus(Duration.ofDays(PlanLimits.retentionDaysForPlan(plan)));
     }
 
     private String truncate(String s) {
