@@ -31,6 +31,12 @@ public class ErrlyAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "errly.capture-uncaught-exceptions", matchIfMissing = true)
+    public ErrlyUncaughtExceptionHandler errlyUncaughtExceptionHandler(ErrorSender sender, ErrlyProperties props) {
+        return new ErrlyUncaughtExceptionHandler(sender, props);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "errly.capture-inbound-http-body", havingValue = "true")
     public FilterRegistrationBean<ErrlyContentCachingFilter> errlyContentCachingFilter() {
         var bean = new FilterRegistrationBean<>(new ErrlyContentCachingFilter());
