@@ -29,6 +29,7 @@ class ErrlyUncaughtExceptionHandlerTest {
         ErrorSender sender = mock(ErrorSender.class);
         ErrlyProperties props = mock(ErrlyProperties.class);
         when(props.isEnabled()).thenReturn(true);
+        when(props.isCaptureUncaughtExceptions()).thenReturn(true);
 
         new ErrlyUncaughtExceptionHandler(sender, props);
 
@@ -58,10 +59,26 @@ class ErrlyUncaughtExceptionHandlerTest {
     }
 
     @Test
+    void doesNotSendWhenCaptureUncaughtExceptionsDisabled() {
+        ErrorSender sender = mock(ErrorSender.class);
+        ErrlyProperties props = mock(ErrlyProperties.class);
+        when(props.isEnabled()).thenReturn(true);
+        when(props.isCaptureUncaughtExceptions()).thenReturn(false);
+
+        new ErrlyUncaughtExceptionHandler(sender, props);
+
+        Thread.getDefaultUncaughtExceptionHandler()
+            .uncaughtException(Thread.currentThread(), new RuntimeException("should not be sent"));
+
+        verify(sender, never()).sendAsync(any());
+    }
+
+    @Test
     void delegatesToPreviousHandler() {
         ErrorSender sender = mock(ErrorSender.class);
         ErrlyProperties props = mock(ErrlyProperties.class);
         when(props.isEnabled()).thenReturn(true);
+        when(props.isCaptureUncaughtExceptions()).thenReturn(true);
 
         Thread.UncaughtExceptionHandler previous = mock(Thread.UncaughtExceptionHandler.class);
         Thread.setDefaultUncaughtExceptionHandler(previous);
@@ -80,6 +97,7 @@ class ErrlyUncaughtExceptionHandlerTest {
         ErrorSender sender = mock(ErrorSender.class);
         ErrlyProperties props = mock(ErrlyProperties.class);
         when(props.isEnabled()).thenReturn(true);
+        when(props.isCaptureUncaughtExceptions()).thenReturn(true);
 
         Thread.setDefaultUncaughtExceptionHandler(null);
         ErrlyUncaughtExceptionHandler handler = new ErrlyUncaughtExceptionHandler(sender, props);

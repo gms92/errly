@@ -15,7 +15,7 @@ public class ErrlyUncaughtExceptionHandler implements Thread.UncaughtExceptionHa
 
     @Override
     public void uncaughtException(Thread thread, Throwable throwable) {
-        if (properties.isEnabled()) {
+        if (properties.isEnabled() && properties.isCaptureUncaughtExceptions()) {
             sender.sendAsync(ErrorPayload.from(throwable));
         }
         if (previous != null) {
