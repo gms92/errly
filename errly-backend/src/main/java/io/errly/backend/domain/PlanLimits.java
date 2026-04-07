@@ -19,4 +19,16 @@ public final class PlanLimits {
     public static long warningThreshold(long limit) {
         return (long) Math.ceil(limit * 0.8);
     }
+
+    public static final int FREE_RETENTION_DAYS     = 7;
+    public static final int PRO_RETENTION_DAYS      = 30;
+    public static final int BUSINESS_RETENTION_DAYS = 90;
+
+    public static int retentionDaysForPlan(Plan plan) {
+        return switch (plan) {
+            case FREE     -> FREE_RETENTION_DAYS;
+            case PRO      -> PRO_RETENTION_DAYS;
+            case BUSINESS -> BUSINESS_RETENTION_DAYS;
+        };
+    }
 }

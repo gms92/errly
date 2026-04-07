@@ -1,6 +1,7 @@
 package io.errly.backend.domain;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -33,6 +34,8 @@ public class ErrorDocument {
     private List<String> inboundRequestBodies  = new ArrayList<>();
     private String bodyPatternAnalysis;
     private Instant lastSpikeAlertAt;
+    @Indexed(expireAfterSeconds = 0)
+    private Instant expiresAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -78,4 +81,6 @@ public class ErrorDocument {
     public void setBodyPatternAnalysis(String v) { this.bodyPatternAnalysis = v; }
     public Instant getLastSpikeAlertAt() { return lastSpikeAlertAt; }
     public void setLastSpikeAlertAt(Instant lastSpikeAlertAt) { this.lastSpikeAlertAt = lastSpikeAlertAt; }
+    public Instant getExpiresAt() { return expiresAt; }
+    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
 }
