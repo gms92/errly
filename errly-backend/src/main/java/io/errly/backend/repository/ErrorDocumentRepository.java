@@ -10,4 +10,5 @@ public interface ErrorDocumentRepository extends MongoRepository<ErrorDocument, 
     List<ErrorDocument> findByProjectIdOrderByLastSeenAtDesc(String projectId);
     Optional<ErrorDocument> findByProjectIdAndTopClassAndTopMethodAndTopLine(
         String projectId, String topClass, String topMethod, int topLine);
+    void deleteByProjectId(String projectId);
 }

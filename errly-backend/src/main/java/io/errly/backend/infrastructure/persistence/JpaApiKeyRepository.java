@@ -4,6 +4,7 @@ import io.errly.backend.domain.ApiKey;
 import io.errly.backend.domain.port.ApiKeyRepositoryPort;
 import io.errly.backend.repository.ApiKeyRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Repository
@@ -28,5 +29,11 @@ public class JpaApiKeyRepository implements ApiKeyRepositoryPort {
     @Override
     public Optional<ApiKey> findByKeyHash(String keyHash) {
         return springRepo.findByKeyHash(keyHash);
+    }
+
+    @Override
+    @Transactional
+    public void deleteByProjectId(String projectId) {
+        springRepo.deleteByProject_Id(projectId);
     }
 }

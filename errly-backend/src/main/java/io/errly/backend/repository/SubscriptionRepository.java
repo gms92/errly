@@ -10,4 +10,7 @@ import java.util.Optional;
 public interface SubscriptionRepository extends JpaRepository<Subscription, String> {
     Optional<Subscription> findByUserId(String userId);
     List<Subscription> findAllByCurrentPeriodEndLessThanEqual(LocalDate date);
+
+    @org.springframework.transaction.annotation.Transactional
+    void deleteByUserId(String userId);
 }

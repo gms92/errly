@@ -6,4 +6,7 @@ import java.util.List;
 
 public interface ProjectRepository extends JpaRepository<Project, String> {
     List<Project> findByUserId(String userId);
+
+    @org.springframework.transaction.annotation.Transactional
+    void deleteByUserId(String userId);
 }

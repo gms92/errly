@@ -4,6 +4,7 @@ import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.repository.SubscriptionRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -30,5 +31,11 @@ public class JpaSubscriptionRepository implements SubscriptionRepositoryPort {
     @Override
     public List<Subscription> findExpiredSubscriptions(LocalDate asOf) {
         return springRepo.findAllByCurrentPeriodEndLessThanEqual(asOf);
+    }
+
+    @Override
+    @Transactional
+    public void deleteByUserId(String userId) {
+        springRepo.deleteByUserId(userId);
     }
 }

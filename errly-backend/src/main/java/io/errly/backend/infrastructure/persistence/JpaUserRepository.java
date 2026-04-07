@@ -4,6 +4,7 @@ import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.repository.UserRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Repository
@@ -28,5 +29,11 @@ public class JpaUserRepository implements UserRepositoryPort {
     @Override
     public User save(User user) {
         return springRepo.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(String id) {
+        springRepo.deleteById(id);
     }
 }

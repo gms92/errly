@@ -4,6 +4,7 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.repository.ErrorDocumentRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,5 +35,11 @@ public class MongoErrorDocumentRepository implements ErrorDocumentRepositoryPort
     @Override
     public ErrorDocument save(ErrorDocument errorDocument) {
         return springRepo.save(errorDocument);
+    }
+
+    @Override
+    @Transactional
+    public void deleteByProjectId(String projectId) {
+        springRepo.deleteByProjectId(projectId);
     }
 }
