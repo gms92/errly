@@ -15,6 +15,9 @@
     <h1>Error Tracker</h1>
     <h2>Login</h2>
     <p class="success" th:if="${param.registered}">Account created! Please login.</p>
+    <div th:if="${param.deleted != null}" style="background:#e6f4ea;border:1px solid #b7dfbf;color:#2d6a3f;padding:10px 14px;border-radius:4px;font-size:13px;margin-bottom:16px;">
+        Conta excluída com sucesso.
+    </div>
     <p class="error" th:if="${error}" th:text="${error}"></p>
     <form th:action="@{/auth/login}" method="post">
         <input type="email" name="email" placeholder="Email" required />
