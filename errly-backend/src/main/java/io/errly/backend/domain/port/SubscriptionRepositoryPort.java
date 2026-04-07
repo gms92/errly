@@ -9,4 +9,5 @@ public interface SubscriptionRepositoryPort {
     Optional<Subscription> findByUserId(String userId);
     Subscription save(Subscription subscription);
     List<Subscription> findExpiredSubscriptions(LocalDate asOf);
+    void deleteByUserId(String userId);
 }

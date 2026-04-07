@@ -7,4 +7,5 @@ public interface ApiKeyRepositoryPort {
     ApiKey save(ApiKey apiKey);
     Optional<ApiKey> findByKeyPrefix(String keyPrefix);
     Optional<ApiKey> findByKeyHash(String keyHash);
+    void deleteByProjectId(String projectId);
 }

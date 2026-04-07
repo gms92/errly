@@ -9,4 +9,5 @@ public interface ErrorDocumentRepositoryPort {
     Optional<ErrorDocument> findByProjectIdAndTopClassAndTopMethodAndTopLine(String projectId, String topClass, String topMethod, int topLine);
     List<ErrorDocument> findByProjectIdOrderByLastSeenAtDesc(String projectId);
     ErrorDocument save(ErrorDocument errorDocument);
+    void deleteByProjectId(String projectId);
 }
