@@ -1,0 +1,49 @@
+package io.errly.backend.application.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class BodyMaskingService {
+
+    private static final String MASKED = "[MASKED]";
+    private static final String NON_JSON = "[non-JSON body omitted]";
+
+    private static final Set<String> SENSITIVE_FIELDS = Set.of(
+        "password", "senha", "token", "secret", "apikey", "api_key",
+        "authorization", "cpf", "cnpj", "rg", "cartao", "card",
+        "cvv", "pan", "ssn", "credit_card"
+    );
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public String mask(String body) {
+        if (body == null) return null;
+        if (body.isBlank()) return body;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = objectMapper.readValue(body, Map.class);
+            Map<String, Object> masked = maskMap(parsed);
+            return objectMapper.writeValueAsString(masked);
+        } catch (Exception e) {
+            return NON_JSON;
+        }
+    }
+
+    public List<String> maskAll(List<String> bodies) {
+        if (bodies == null) return List.of();
+        return bodies.stream().map(this::mask).collect(Collectors.toList());
+    }
+
+    private Map<String, Object> maskMap(Map<String, Object> map) {
+        return map.entrySet().stream().collect(Collectors.toMap(
+            Map.Entry::getKey,
+            e -> SENSITIVE_FIELDS.contains(e.getKey().toLowerCase()) ? MASKED : e.getValue()
+        ));
+    }
+}
