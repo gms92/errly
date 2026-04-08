@@ -86,6 +86,7 @@ public class GetDashboardUseCase {
             if (rules.isEmpty()) {
                 errors = all;
             } else {
+                // Todas as regras suprimem sua assinatura independente do status (IGNORED ou RESOLVED)
                 Set<String> filteredSigs = rules.stream()
                     .map(r -> r.getExceptionClass() + "|" + r.getRequestUri())
                     .collect(Collectors.toSet());

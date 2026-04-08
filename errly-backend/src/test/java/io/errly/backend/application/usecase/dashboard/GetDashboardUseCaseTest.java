@@ -41,7 +41,7 @@ class GetDashboardUseCaseTest {
         projectRepo = mock(ProjectRepositoryPort.class);
         errorRepo = mock(ErrorDocumentRepositoryPort.class);
         errorRuleRepo = mock(ErrorRuleRepositoryPort.class);
-        when(errorRuleRepo.findAllByProjectId(any())).thenReturn(java.util.List.of());
+        when(errorRuleRepo.findAllByProjectId(any())).thenReturn(List.of());
         useCase = new GetDashboardUseCase(userRepo, subscriptionRepo, projectRepo, errorRepo, errorRuleRepo);
     }
 
