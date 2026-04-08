@@ -2,6 +2,8 @@ package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,13 +17,19 @@ public class DashboardController {
     private final GetDashboardUseCase getDashboardUseCase;
     private final GetErrorDetailUseCase getErrorDetailUseCase;
     private final UserRepositoryPort userRepo;
+    private final IgnoreErrorUseCase ignoreErrorUseCase;
+    private final ResolveErrorUseCase resolveErrorUseCase;
 
     public DashboardController(GetDashboardUseCase getDashboardUseCase,
                                GetErrorDetailUseCase getErrorDetailUseCase,
-                               UserRepositoryPort userRepo) {
+                               UserRepositoryPort userRepo,
+                               IgnoreErrorUseCase ignoreErrorUseCase,
+                               ResolveErrorUseCase resolveErrorUseCase) {
         this.getDashboardUseCase = getDashboardUseCase;
         this.getErrorDetailUseCase = getErrorDetailUseCase;
         this.userRepo = userRepo;
+        this.ignoreErrorUseCase = ignoreErrorUseCase;
+        this.resolveErrorUseCase = resolveErrorUseCase;
     }
 
     @GetMapping("/dashboard")
@@ -46,5 +54,21 @@ public class DashboardController {
         if (output.error() == null) return "redirect:/dashboard";
         model.addAttribute("error", output.error());
         return "error-detail";
+    }
+
+    @PostMapping("/errors/{id}/ignore")
+    public String ignoreError(@PathVariable String id,
+                              @AuthenticationPrincipal UserDetails userDetails) {
+        String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
+        ignoreErrorUseCase.execute(new IgnoreErrorUseCase.Input(id, userId));
+        return "redirect:/dashboard";
+    }
+
+    @PostMapping("/errors/{id}/resolve")
+    public String resolveError(@PathVariable String id,
+                               @AuthenticationPrincipal UserDetails userDetails) {
+        String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
+        resolveErrorUseCase.execute(new ResolveErrorUseCase.Input(id, userId));
+        return "redirect:/dashboard";
     }
 }

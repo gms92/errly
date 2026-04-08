@@ -2,6 +2,8 @@ package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
@@ -56,6 +58,12 @@ class DashboardBannerTest {
 
     @MockBean
     io.errly.backend.domain.port.UserRepositoryPort userRepo;
+
+    @MockBean
+    IgnoreErrorUseCase ignoreErrorUseCase;
+
+    @MockBean
+    ResolveErrorUseCase resolveErrorUseCase;
 
     @MockBean
     io.errly.backend.config.RateLimitingConfig rateLimitingConfig;
