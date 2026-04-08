@@ -2,9 +2,13 @@ package io.errly.backend.application.usecase.ingestion;
 
 import io.errly.backend.application.service.BodyMaskingService;
 import io.errly.backend.application.usecase.alert.SendNewErrorAlertUseCase;
+import io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase;
 import io.errly.backend.boundaries.IngestErrorRequest;
 import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
+import io.errly.backend.domain.ErrorRule;
+import io.errly.backend.domain.ErrorRuleStatus;
+import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
@@ -41,6 +45,8 @@ public class IngestErrorUseCase {
     private final SendSpikeAlertUseCase sendSpikeAlert;
     private final TaskExecutor taskExecutor;
     private final BodyMaskingService bodyMaskingService;
+    private final ErrorRuleRepositoryPort errorRuleRepo;
+    private final SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert;
 
     public IngestErrorUseCase(ErrorDocumentRepositoryPort errorRepo,
                               LlmServicePort llmService,
@@ -49,7 +55,9 @@ public class IngestErrorUseCase {
                               SendNewErrorAlertUseCase sendNewErrorAlert,
                               SendSpikeAlertUseCase sendSpikeAlert,
                               @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor,
-                              BodyMaskingService bodyMaskingService) {
+                              BodyMaskingService bodyMaskingService,
+                              ErrorRuleRepositoryPort errorRuleRepo,
+                              SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert) {
         this.errorRepo = errorRepo;
         this.llmService = llmService;
         this.bodyPort = bodyPort;
@@ -58,6 +66,8 @@ public class IngestErrorUseCase {
         this.sendSpikeAlert = sendSpikeAlert;
         this.taskExecutor = taskExecutor;
         this.bodyMaskingService = bodyMaskingService;
+        this.errorRuleRepo = errorRuleRepo;
+        this.sendResolvedReturnedAlert = sendResolvedReturnedAlert;
     }
 
     public record Input(String projectId, String userId, Plan plan, IngestErrorRequest payload) {}
@@ -67,6 +77,24 @@ public class IngestErrorUseCase {
         enforceSubscriptionLimit.execute(new EnforceSubscriptionLimitUseCase.Input(input.userId()));
 
         IngestErrorRequest payload = input.payload();
+
+        String reqUri = payload.request() != null && payload.request().get("endpoint") != null
+                ? (String) payload.request().get("endpoint") : "";
+
+        Optional<ErrorRule> ruleOpt = errorRuleRepo.findBySignature(input.projectId(), payload.exceptionClass(), reqUri);
+        boolean resolvedReturned = ruleOpt.map(r -> r.getStatus() == ErrorRuleStatus.RESOLVED).orElse(false);
+        if (ruleOpt.isPresent()) {
+            ErrorRule rule = ruleOpt.get();
+            if (rule.getStatus() == ErrorRuleStatus.IGNORED) {
+                log.debug("INGEST discarded: IGNORED rule projectId={} class={}", input.projectId(), payload.exceptionClass());
+                return new Output(null);
+            }
+            if (resolvedReturned) {
+                log.debug("INGEST resolved error returned: projectId={} class={}", input.projectId(), payload.exceptionClass());
+                errorRuleRepo.deleteById(rule.getId());
+            }
+        }
+
         String topClass  = payload.topClass();
         String topMethod = payload.topMethod();
         int    topLine   = payload.topLine();
@@ -106,6 +134,10 @@ public class IngestErrorUseCase {
 
             if (outboundBody != null || inboundBody != null) {
                 triggerBodyPatternAnalysisIfNeeded(doc.getId(), doc);
+            }
+
+            if (resolvedReturned) {
+                sendResolvedReturnedAlert.execute(new SendResolvedReturnedAlertUseCase.Input(input.projectId(), doc));
             }
 
             return new Output(doc);
@@ -154,6 +186,10 @@ public class IngestErrorUseCase {
             sendNewErrorAlert.execute(new SendNewErrorAlertUseCase.Input(input.projectId(), finalSaved));
         } else {
             log.debug("INGEST new error alert skipped: plan=FREE");
+        }
+
+        if (resolvedReturned) {
+            sendResolvedReturnedAlert.execute(new SendResolvedReturnedAlertUseCase.Input(input.projectId(), finalSaved));
         }
 
         return new Output(finalSaved);
