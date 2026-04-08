@@ -78,8 +78,8 @@ public class IngestErrorUseCase {
 
         IngestErrorRequest payload = input.payload();
 
-        String reqUri = payload.request() != null && payload.request().get("endpoint") != null
-                ? (String) payload.request().get("endpoint") : "";
+        Object rawUri = payload.request() != null ? payload.request().get("endpoint") : null;
+        String reqUri = rawUri instanceof String s ? s : "";
 
         Optional<ErrorRule> ruleOpt = errorRuleRepo.findBySignature(input.projectId(), payload.exceptionClass(), reqUri);
         boolean resolvedReturned = ruleOpt.map(r -> r.getStatus() == ErrorRuleStatus.RESOLVED).orElse(false);

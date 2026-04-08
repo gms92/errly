@@ -7,9 +7,13 @@ import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
 import io.errly.backend.boundaries.IngestErrorRequest;
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase;
+import io.errly.backend.domain.ErrorRule;
+import io.errly.backend.domain.ErrorRuleStatus;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
+import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.LlmServicePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,8 +38,8 @@ class IngestErrorUseCaseTest {
     SendSpikeAlertUseCase sendSpikeAlert;
     TaskExecutor taskExecutor;
     BodyMaskingService bodyMaskingService;
-    io.errly.backend.domain.port.ErrorRuleRepositoryPort errorRuleRepo;
-    io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert;
+    ErrorRuleRepositoryPort errorRuleRepo;
+    SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert;
     IngestErrorUseCase useCase;
 
     @BeforeEach
@@ -47,10 +51,10 @@ class IngestErrorUseCaseTest {
         sendNewErrorAlert = mock(SendNewErrorAlertUseCase.class);
         sendSpikeAlert = mock(SendSpikeAlertUseCase.class);
         taskExecutor = mock(TaskExecutor.class);
-        errorRuleRepo = mock(io.errly.backend.domain.port.ErrorRuleRepositoryPort.class);
-        sendResolvedReturnedAlert = mock(io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase.class);
-        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(java.util.Optional.empty());
-        when(sendResolvedReturnedAlert.execute(any())).thenReturn(new io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase.Output());
+        errorRuleRepo = mock(ErrorRuleRepositoryPort.class);
+        sendResolvedReturnedAlert = mock(SendResolvedReturnedAlertUseCase.class);
+        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(Optional.empty());
+        when(sendResolvedReturnedAlert.execute(any())).thenReturn(new SendResolvedReturnedAlertUseCase.Output());
 
         when(enforceUseCase.execute(any())).thenReturn(new EnforceSubscriptionLimitUseCase.Output());
         when(sendNewErrorAlert.execute(any())).thenReturn(new SendNewErrorAlertUseCase.Output());
@@ -298,9 +302,9 @@ class IngestErrorUseCaseTest {
 
     @Test
     void descarta_silenciosamente_quando_regra_IGNORED_existe() {
-        var rule = new io.errly.backend.domain.ErrorRule();
-        rule.setStatus(io.errly.backend.domain.ErrorRuleStatus.IGNORED);
-        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(java.util.Optional.of(rule));
+        var rule = new ErrorRule();
+        rule.setStatus(ErrorRuleStatus.IGNORED);
+        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(Optional.of(rule));
 
         var output = useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
 
@@ -310,12 +314,12 @@ class IngestErrorUseCaseTest {
 
     @Test
     void quando_regra_RESOLVED_deleta_regra_envia_alerta_e_salva_normalmente() {
-        var rule = new io.errly.backend.domain.ErrorRule();
+        var rule = new ErrorRule();
         rule.setId("rule-id-1");
-        rule.setStatus(io.errly.backend.domain.ErrorRuleStatus.RESOLVED);
-        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(java.util.Optional.of(rule));
+        rule.setStatus(ErrorRuleStatus.RESOLVED);
+        when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(Optional.of(rule));
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
-            .thenReturn(java.util.Optional.empty());
+            .thenReturn(Optional.empty());
 
         useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
 
