@@ -90,7 +90,7 @@ public class EmailService implements EmailNotificationPort {
 
     @Override
     public void sendResolvedReturnedAlert(Project project, ErrorDocument error) {
-        if (project.getAlertEmails().isEmpty()) return;
+        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) return;
         try {
             Context ctx = new Context();
             ctx.setVariable("project", project);
