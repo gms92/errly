@@ -2,212 +2,841 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard — Error Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 960px; margin: 0 auto; padding: 20px; background: #f5f5f5; color: #1a1a1a; }
-        nav { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 24px; background: #fff; padding: 12px 16px; border-radius: 6px; border: 1px solid #ddd; }
-        nav a { text-decoration: none; color: #0066cc; font-size: 14px; }
-        nav a.active { font-weight: 600; color: #000; }
-        nav strong { font-size: 15px; }
-        .logout { margin-left: auto; color: #666 !important; font-size: 13px !important; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-        .error-card { background: #fff; border: 1px solid #e0e0e0; border-left: 4px solid #cc0000; border-radius: 6px; padding: 16px; margin-bottom: 10px; display: flex; gap: 16px; align-items: flex-start; }
-        .error-card:hover { border-left-color: #990000; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-        .error-card.spike { background: #fff5f5; border-color: #cc0000; border-left-width: 4px; animation: pulse-border 1.2s ease-in-out infinite; }
-        @keyframes pulse-border { 0%, 100% { border-left-width: 4px; box-shadow: 0 0 0 0 rgba(204,0,0,0.3); } 50% { border-left-width: 6px; box-shadow: 0 0 0 4px rgba(204,0,0,0.08); } }
-        .spike-badge { display: inline-flex; align-items: center; gap: 4px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+        :root {
+            --bg:          #080a0e;
+            --surface:     #0f1117;
+            --surface-2:   #161b24;
+            --border:      rgba(255,255,255,0.07);
+            --border-hover:rgba(255,255,255,0.13);
+            --red:         #e03434;
+            --red-dim:     rgba(224,52,52,0.1);
+            --red-glow:    rgba(224,52,52,0.2);
+            --cyan:        #00e5ff;
+            --green:       #34d399;
+            --text:        #e8eaf0;
+            --text-muted:  #6b7280;
+            --text-faint:  #374151;
+            --font-ui:     'DM Sans', sans-serif;
+            --font-mono:   'JetBrains Mono', monospace;
+        }
 
-        .error-count { min-width: 56px; text-align: center; padding-top: 2px; }
-        .error-count .count-num { font-size: 26px; font-weight: 700; color: #cc0000; line-height: 1; }
-        .error-count .count-label { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+        html, body { min-height: 100%; }
 
-        .error-body { flex: 1; min-width: 0; }
+        body {
+            font-family: var(--font-ui);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
 
-        /* linha 1: tipo + last seen + link */
-        .error-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-        .error-type { font-size: 15px; font-weight: 600; color: #cc0000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .error-header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-        .last-seen { color: #888; font-size: 12px; white-space: nowrap; }
-        .detail-link { font-size: 12px; color: #0066cc; text-decoration: none; white-space: nowrap; }
-        .detail-link:hover { text-decoration: underline; }
+        /* Background grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,45,45,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,45,45,0.025) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+            z-index: 0;
+        }
 
-        /* linha 2: localização + request + last seen — tudo inline */
-        .error-row2 { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 5px; flex-wrap: wrap; }
-        .error-location { font-family: monospace; color: #555; white-space: nowrap; }
-        .location-package { color: #bbb; }
-        .location-method { color: #333; font-weight: 500; }
-        .row2-sep { color: #ddd; align-self: flex-end; padding-bottom: 2px; }
-        .request-pill { display: inline-flex; align-items: center; gap: 0; font-family: monospace; font-size: 11px; border-radius: 4px; overflow: hidden; border: 1px solid transparent; }
-        .request-stack { display: inline-flex; flex-direction: column; gap: 4px; }
-        .direction-pill { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-        .direction-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1; }
-        .direction-label.inbound { color: #2a7a1a; }
-        .direction-label.outbound { color: #1a56db; }
-        .request-pill .method { padding: 2px 7px; font-weight: 700; color: #fff; }
-        .request-pill .path { padding: 2px 7px; background: #f0f0f0; color: #333; }
-        .method-get { background: #1a7f3c; }
-        .method-post { background: #1a56db; }
-        .method-put { background: #c2620a; }
-        .method-delete { background: #c01c28; }
-        .method-patch { background: #6e3ab0; }
-        .method-other { background: #555; }
+        /* ── NAV ── */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(8,10,14,0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 52px;
+        }
 
-        /* linha 3: mensagem */
-        .error-message { font-family: monospace; font-size: 12px; font-weight: 600; color: #444; background: #fafafa; border-left: 2px solid #e0e0e0; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0 3px 3px 0; }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-right: 20px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
 
-        .analysis-box { background: #f8f8f8; border-left: 3px solid #0066cc; padding: 10px; margin-top: 10px; font-size: 13px; }
+        .nav-logo svg {
+            width: 22px;
+            height: 22px;
+            filter: drop-shadow(0 0 5px rgba(224,52,52,0.4));
+        }
 
-        .bodies-section { margin-top: 8px; border: 1px solid #c7d7f0; border-radius: 6px; overflow: hidden; }
-        .bodies-toggle { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; background: #eef3fb; cursor: pointer; user-select: none; font-size: 12px; color: #1a56db; font-weight: 500; }
-        .bodies-toggle:hover { background: #dce8f8; }
-        .bodies-toggle .toggle-arrow { font-size: 10px; transition: transform 0.15s; }
+        .nav-logo-name {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        .nav-sep {
+            width: 1px;
+            height: 20px;
+            background: var(--border);
+            margin: 0 12px;
+            flex-shrink: 0;
+        }
+
+        .nav-projects {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex: 1;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .nav-projects::-webkit-scrollbar { display: none; }
+
+        .nav-project {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: background 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-project:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .nav-project.active {
+            background: rgba(224,52,52,0.1);
+            color: var(--text);
+        }
+
+        .nav-project-settings {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            transition: background 0.15s, color 0.15s;
+            opacity: 0.6;
+        }
+
+        .nav-project-settings:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            opacity: 1;
+        }
+
+        .nav-new-project {
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            border: 1px dashed rgba(255,255,255,0.1);
+            transition: border-color 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-new-project:hover {
+            border-color: rgba(255,255,255,0.2);
+            color: var(--text);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .nav-right a {
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            color: var(--text-muted);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-right a:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        /* ── BANNERS ── */
+        .banner {
+            padding: 10px 24px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .banner-danger {
+            background: rgba(224,52,52,0.15);
+            border-bottom: 1px solid rgba(224,52,52,0.25);
+            color: #fca5a5;
+        }
+
+        .banner-warning {
+            background: rgba(245,158,11,0.1);
+            border-bottom: 1px solid rgba(245,158,11,0.2);
+            color: #fcd34d;
+        }
+
+        .banner a {
+            color: inherit;
+            font-weight: 600;
+            text-underline-offset: 2px;
+        }
+
+        /* ── MAIN ── */
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 24px 48px;
+        }
+
+        /* ── ERROR CARDS ── */
+        .error-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .error-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--red);
+            border-radius: 8px;
+            padding: 14px 16px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            animation: cardIn 0.3s ease both;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .error-card:hover {
+            border-color: rgba(255,255,255,0.12);
+            border-left-color: var(--red);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+
+        .error-card.spike {
+            border-left-color: var(--red);
+            box-shadow: 0 0 0 1px rgba(224,52,52,0.15), 0 0 20px rgba(224,52,52,0.08);
+            animation: cardIn 0.3s ease both, spikeGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes spikeGlow {
+            0%, 100% { box-shadow: 0 0 0 1px rgba(224,52,52,0.15), 0 0 20px rgba(224,52,52,0.08); }
+            50%       { box-shadow: 0 0 0 1px rgba(224,52,52,0.3),  0 0 32px rgba(224,52,52,0.18); }
+        }
+
+        /* Hit counter */
+        .error-hits {
+            min-width: 52px;
+            text-align: center;
+            flex-shrink: 0;
+            padding-top: 2px;
+        }
+
+        .hit-num {
+            font-family: var(--font-mono);
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--red);
+            line-height: 1;
+            display: block;
+        }
+
+        .hit-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        /* Body */
+        .error-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .error-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .error-type {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+            color: #fca5a5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .error-header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .spike-badge {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            background: rgba(224,52,52,0.15);
+            border: 1px solid rgba(224,52,52,0.3);
+            color: #fca5a5;
+            font-size: 10px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            padding: 2px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .last-seen {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            white-space: nowrap;
+        }
+
+        .detail-link {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 3px 10px;
+            border-radius: 5px;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+            white-space: nowrap;
+        }
+
+        .detail-link:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
+            background: rgba(255,255,255,0.04);
+        }
+
+        /* Row 2: location */
+        .error-location-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 5px;
+            flex-wrap: wrap;
+        }
+
+        .loc-entry {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Row 3: message */
+        .error-message {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #9ca3af;
+            background: rgba(255,255,255,0.03);
+            border-left: 2px solid rgba(255,255,255,0.08);
+            padding: 4px 10px;
+            border-radius: 0 4px 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        /* Request pills */
+        .request-stack {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .direction-pill {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+        }
+
+        .direction-label {
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            font-family: var(--font-mono);
+            line-height: 1;
+        }
+
+        .direction-label.inbound  { color: var(--green); }
+        .direction-label.outbound { color: var(--cyan); }
+
+        .request-pill {
+            display: inline-flex;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.07);
+        }
+
+        .request-pill .method {
+            padding: 2px 8px;
+            font-weight: 700;
+            color: #fff;
+            font-size: 10px;
+        }
+
+        .request-pill .path {
+            padding: 2px 8px;
+            background: rgba(255,255,255,0.04);
+            color: #9ca3af;
+        }
+
+        .method-get    { background: #065f46; }
+        .method-post   { background: #1e40af; }
+        .method-put    { background: #92400e; }
+        .method-delete { background: #7f1d1d; }
+        .method-patch  { background: #4c1d95; }
+        .method-other  { background: #374151; }
+
+        /* Bodies section */
+        .bodies-section {
+            margin-top: 10px;
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bodies-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 12px;
+            background: rgba(255,255,255,0.03);
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .bodies-toggle:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .toggle-arrow {
+            font-size: 9px;
+            transition: transform 0.15s;
+            opacity: 0.5;
+        }
+
         .bodies-toggle.open .toggle-arrow { transform: rotate(180deg); }
-        .bodies-content { display: none; border-top: 1px solid #c7d7f0; }
-        .bodies-content.open { display: block; }
-        .bodies-tabs { display: flex; border-bottom: 1px solid #c7d7f0; overflow-x: auto; background: #f5f9ff; }
-        .bodies-tab { padding: 6px 14px; font-size: 11px; color: #666; cursor: pointer; white-space: nowrap; border-right: 1px solid #e0e8f5; }
-        .bodies-tab:hover { background: #e8f0fb; color: #1a56db; }
-        .bodies-tab.active { background: #fff; color: #1a56db; font-weight: 600; border-bottom: 2px solid #1a56db; }
-        .bodies-tab.latest::after { content: ' ✦'; color: #1a56db; }
-        .bodies-pane { display: none; padding: 12px; background: #fff; }
-        .bodies-pane.active { display: block; }
-        .bodies-pane pre { margin: 0; font-family: monospace; font-size: 12px; line-height: 1.6; color: #1a1a1a; background: #f8f8f8; border-radius: 4px; padding: 10px; overflow-x: auto; white-space: pre; }
 
-        .empty { color: #666; text-align: center; padding: 60px 40px; background: #fff; border-radius: 6px; border: 1px solid #e0e0e0; }
-        .empty p { margin: 6px 0; }
+        .bodies-content { display: none; border-top: 1px solid rgba(255,255,255,0.06); }
+        .bodies-content.open { display: block; }
+
+        .bodies-tabs {
+            display: flex;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            overflow-x: auto;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .bodies-tab {
+            padding: 6px 14px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .bodies-tab:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+
+        .bodies-tab.active {
+            color: var(--cyan);
+            background: rgba(0,229,255,0.05);
+            border-bottom: 2px solid var(--cyan);
+        }
+
+        .bodies-tab.latest::after { content: ' ✦'; color: var(--cyan); font-size: 9px; }
+
+        .bodies-pane { display: none; padding: 12px; }
+        .bodies-pane.active { display: block; }
+
+        .bodies-pane pre {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            line-height: 1.6;
+            color: #9ca3af;
+            background: rgba(255,255,255,0.02);
+            border-radius: 4px;
+            padding: 10px;
+            overflow-x: auto;
+            white-space: pre;
+        }
+
+        /* Empty state */
+        .empty {
+            text-align: center;
+            padding: 80px 40px;
+            border: 1px dashed rgba(255,255,255,0.08);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.015);
+        }
+
+        .empty-icon {
+            font-size: 32px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .empty h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .empty p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .empty a {
+            color: var(--red);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .empty a:hover { text-decoration: underline; }
+
+        /* ── RULE BUTTONS ── */
+        .rule-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .btn-rule {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .btn-rule:hover { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--border-hover); }
+        .btn-rule.ignore:hover { border-color: rgba(245,158,11,0.4); color: #fcd34d; }
+        .btn-rule.resolve:hover { border-color: rgba(52,211,153,0.4); color: var(--green); }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: var(--surface-2);
+            border: 1px solid var(--border-hover);
+            border-radius: 10px;
+            padding: 24px;
+            max-width: 420px;
+            width: 90%;
+        }
+
+        .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; }
+
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        .btn-cancel {
+            font-size: 13px; padding: 7px 16px; border-radius: 6px;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--text-muted); cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-cancel:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+
+        .btn-confirm {
+            font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 6px;
+            border: none; cursor: pointer; transition: opacity 0.15s;
+        }
+        .btn-confirm:hover { opacity: 0.85; }
+        .btn-confirm.ignore { background: #b45309; color: #fff; }
+        .btn-confirm.resolve { background: #065f46; color: #fff; }
     </style>
 </head>
 <body>
-    <nav>
-        <strong>Error Tracker</strong>
-        <span th:each="p : ${projects}">
-            <a th:href="@{/dashboard(projectId=${p.id})}"
-               th:text="${p.name}"
-               th:classappend="${p.id == selectedProjectId ? 'active' : ''}"></a>
-            <a th:if="${p.id == selectedProjectId}"
-               th:href="@{/projects/{id}/settings(id=${p.id})}"
-               style="font-size:12px;color:#999;text-decoration:none;"
-               title="Configurações">&#9881;</a>
-        </span>
-        <a href="/projects/new">+ New Project</a>
-        <a href="/account/settings">Conta</a>
-        <a href="/auth/logout" class="logout">Logout</a>
+
+    <!-- NAV -->
+    <nav class="nav">
+        <a href="/dashboard" class="nav-logo">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#e03434"/>
+                <rect x="14.3" y="7.5" width="3.4" height="11.5" rx="1.7" fill="white"/>
+                <circle cx="16" cy="23" r="2" fill="white"/>
+            </svg>
+            <span class="nav-logo-name">errly</span>
+        </a>
+
+        <div class="nav-sep"></div>
+
+        <div class="nav-projects">
+            <span th:each="p : ${projects}">
+                <a th:href="@{/dashboard(projectId=${p.id})}"
+                   th:text="${p.name}"
+                   th:classappend="${p.id == selectedProjectId ? ' active' : ''}"
+                   class="nav-project"></a>
+                <a th:if="${p.id == selectedProjectId}"
+                   th:href="@{/projects/{id}/settings(id=${p.id})}"
+                   class="nav-project-settings"
+                   title="Configurações">⚙</a>
+            </span>
+            <a href="/projects/new" class="nav-new-project">+ New project</a>
+        </div>
+
+        <div class="nav-right">
+            <a href="/account/settings">Account</a>
+            <a href="/auth/logout">Sign out</a>
+        </div>
     </nav>
 
-    <!-- Limit reached banner -->
-    <div th:if="${usagePercent != null and usagePercent >= 100}"
-         style="background:#dc2626;color:white;padding:12px 24px;text-align:center;font-weight:600;">
-      Monthly error limit reached. New errors are being rejected.
-      <a href="/upgrade" style="color:white;margin-left:12px;text-decoration:underline;">Upgrade to keep monitoring</a>
+    <!-- Banners -->
+    <div th:if="${usagePercent != null and usagePercent >= 100}" class="banner banner-danger">
+        <span>Monthly error limit reached. New errors are being rejected.</span>
+        <a href="/upgrade">Upgrade →</a>
     </div>
 
-    <!-- 80% warning banner -->
-    <div th:if="${usagePercent != null and usagePercent >= 80 and usagePercent < 100}"
-         style="background:#d97706;color:white;padding:12px 24px;text-align:center;font-weight:600;">
-      You've used
-      <span th:text="${subscription.errorCountCurrentPeriod}"></span>
-      of your
-      <span th:if="${subscription.plan.name() != 'BUSINESS'}" th:text="${planLimit}"></span>
-      <span th:if="${subscription.plan.name() == 'BUSINESS'}">Unlimited</span>
-      monthly errors.
+    <div th:if="${usagePercent != null and usagePercent >= 80 and usagePercent < 100}" class="banner banner-warning">
+        <span>You've used
+            <strong th:text="${subscription.errorCountCurrentPeriod}"></strong> of
+            <span th:if="${subscription.plan.name() != 'BUSINESS'}" th:text="${planLimit}"></span>
+            <span th:if="${subscription.plan.name() == 'BUSINESS'}">Unlimited</span>
+            monthly errors.
+        </span>
     </div>
 
-    <div th:if="${errors != null and !#lists.isEmpty(errors)}">
-        <div th:each="error : ${errors}" class="error-card"
-             th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
+    <!-- MAIN -->
+    <main class="main">
 
-            <div class="error-count">
-                <div class="count-num" th:text="${error.count}"></div>
-                <div class="count-label">hits</div>
-            </div>
+        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="error-list">
+            <div th:each="error : ${errors}"
+                 class="error-card"
+                 th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
-            <div class="error-body">
-                <!-- linha 1: tipo + last seen + link -->
-                <div class="error-header">
-                    <span class="error-type" th:text="${error.exceptionClass}"></span>
-                    <div class="error-header-right">
-                        <span class="spike-badge spike-badge-el" style="display:none"></span>
-                        <span class="last-seen rel-time" th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}" th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
-                        <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">Ver detalhes →</a>
-                    </div>
+                <!-- Hits -->
+                <div class="error-hits">
+                    <span class="hit-num" th:text="${error.count}"></span>
+                    <span class="hit-label">hits</span>
                 </div>
 
-                <!-- linha 2: localização -->
-                <div class="error-row2">
-                    <span class="error-location loc-entry"
-                          th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
-                    </span>
-                </div>
-
-                <!-- linha 3: mensagem -->
-                <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
-
-                <!-- linha 4: inbound / outbound -->
-                <div th:if="${error.request != null}" class="request-stack" style="margin-top:6px;">
-                    <span class="direction-pill">
-                        <span class="direction-label inbound"><span style="font-size:13px;">↓</span> received</span>
-                        <span class="request-pill">
-                            <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
-                            <span class="path" th:text="${error.request.get('endpoint')}"></span>
-                        </span>
-                    </span>
-                    <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
-                        <span class="direction-label outbound"><span style="font-size:13px;">↑</span> called</span>
-                        <span class="request-pill">
-                            <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
-                            <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
-                        </span>
-                    </span>
-                </div>
-
-                <!-- outbound bodies section -->
-                <div th:if="${error.request != null
-                              and not #lists.isEmpty(error.outboundRequestBodies)
-                              and error.request.get('outboundMethod') != null
-                              and (error.request.get('outboundMethod') == 'POST'
-                                   or error.request.get('outboundMethod') == 'PUT'
-                                   or error.request.get('outboundMethod') == 'PATCH')}"
-                     class="bodies-section"
-                     th:attr="data-error-id=${error.id}">
-
-                    <div class="bodies-toggle"
-                         th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
-                        <span>Last
-                            <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
-                            <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
-                            <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
-                            of
-                            <span th:text="${error.request.get('outboundMethod')}"></span>
-                            <span th:text="${error.request.get('outboundUrl')}"></span>
-                        </span>
-                        <span class="toggle-arrow">▼</span>
+                <div class="error-body">
+                    <!-- Header -->
+                    <div class="error-header">
+                        <span class="error-type" th:text="${error.exceptionClass}"></span>
+                        <div class="error-header-right">
+                            <span class="spike-badge spike-badge-el"></span>
+                            <span class="last-seen rel-time"
+                                  th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}"
+                                  th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+                            <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View details →</a>
+                        </div>
                     </div>
 
-                    <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
-                        <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                    <!-- Location -->
+                    <div class="error-location-row">
+                        <span class="loc-entry"
+                              th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
+                        </span>
+                    </div>
+
+                    <!-- Message -->
+                    <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
+
+                    <!-- Request -->
+                    <div th:if="${error.request != null}" class="request-stack">
+                        <span class="direction-pill">
+                            <span class="direction-label inbound">↓ received</span>
+                            <span class="request-pill">
+                                <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
+                                <span class="path" th:text="${error.request.get('endpoint')}"></span>
+                            </span>
+                        </span>
+                        <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
+                            <span class="direction-label outbound">↑ called</span>
+                            <span class="request-pill">
+                                <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
+                                <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
+                            </span>
+                        </span>
+                    </div>
+
+                    <!-- Bodies -->
+                    <div th:if="${error.request != null
+                                  and not #lists.isEmpty(error.outboundRequestBodies)
+                                  and error.request.get('outboundMethod') != null
+                                  and (error.request.get('outboundMethod') == 'POST'
+                                       or error.request.get('outboundMethod') == 'PUT'
+                                       or error.request.get('outboundMethod') == 'PATCH')}"
+                         class="bodies-section"
+                         th:attr="data-error-id=${error.id}">
+
+                        <div class="bodies-toggle"
+                             th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                            <span>Last
+                                <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
+                                <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
+                                <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
+                                —
+                                <span th:text="${error.request.get('outboundMethod')}"></span>
+                                <span th:text="${error.request.get('outboundUrl')}"></span>
+                            </span>
+                            <span class="toggle-arrow">▼</span>
+                        </div>
+
+                        <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
+                            <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                                <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                     class="bodies-tab"
+                                     th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
+                                     th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
+                                    Body <span th:text="${iterStat.count}"></span>
+                                </div>
+                            </div>
                             <div th:each="body, iterStat : ${error.outboundRequestBodies}"
-                                 class="bodies-tab"
-                                 th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
-                                 th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
-                                Body <span th:text="${iterStat.count}"></span>
+                                 class="bodies-pane"
+                                 th:classappend="${iterStat.first ? ' active' : ''}"
+                                 th:attr="data-pane=${iterStat.index}"
+                                 th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
+                                <pre th:text="${body}"></pre>
                             </div>
                         </div>
-                        <div th:each="body, iterStat : ${error.outboundRequestBodies}"
-                             class="bodies-pane"
-                             th:classappend="${iterStat.first ? ' active' : ''}"
-                             th:attr="data-pane=${iterStat.index}"
-                             th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
-                            <pre th:text="${body}"></pre>
-                        </div>
                     </div>
 
                 </div>
-                <!-- end outbound bodies section -->
+                    <!-- Rule actions -->
+                    <div class="rule-actions">
+                        <button class="btn-rule ignore"
+                                th:onclick="'openModal(\'ignore\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                            Ignorar
+                        </button>
+                        <button class="btn-rule resolve"
+                                th:onclick="'openModal(\'resolve\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                            Resolvido
+                        </button>
+                    </div>
 
             </div>
-
         </div>
-    </div>
+
+        <!-- Empty state -->
+        <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
+            <div class="empty-icon">⬡</div>
+            <h3>No errors yet</h3>
+            <p>Install the library in your app and errors will appear here.</p>
+            <p th:if="${projects == null or #lists.isEmpty(projects)}">
+                <a href="/projects/new">Create your first project →</a>
+            </p>
+        </div>
+
+        <!-- Hidden forms for rule actions -->
+        <div th:each="error : ${errors}">
+            <form th:id="'form-ignore-' + ${error.id}"
+                  th:action="@{/errors/{id}/ignore(id=${error.id})}"
+                  method="post" style="display:none;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            </form>
+            <form th:id="'form-resolve-' + ${error.id}"
+                  th:action="@{/errors/{id}/resolve(id=${error.id})}"
+                  method="post" style="display:none;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            </form>
+        </div>
+
+        <!-- Confirmation modal -->
+        <div class="modal-overlay" id="rule-modal">
+            <div class="modal">
+                <h3 id="modal-title">Confirmar ação</h3>
+                <p id="modal-desc"></p>
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+                    <button class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirmar</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
 
     <script>
         function relativeTime(ts) {
@@ -217,9 +846,9 @@
             const diffHours = Math.floor(diffMs / 3600000);
             const diffDays = Math.floor(diffMs / 86400000);
             if (diffMin < 1) return 'agora';
-            if (diffMin < 60) return diffMin + ' min atrás';
-            if (diffHours < 24) return diffHours + 'h atrás';
-            if (diffDays < 7) return diffDays + ' dias atrás';
+            if (diffMin < 60) return diffMin + 'min ago';
+            if (diffHours < 24) return diffHours + 'h ago';
+            if (diffDays < 7) return diffDays + 'd ago';
             return date.toISOString().slice(0, 16).replace('T', ' ');
         }
         document.querySelectorAll('.rel-time').forEach(el => {
@@ -235,12 +864,12 @@
             const cls     = lastDot >= 0 ? fqClass.substring(lastDot + 1) : fqClass;
             const file    = cls + '.java';
             el.innerHTML =
-                `<span style="color:#555;">${file}</span>` +
-                `<span style="color:#1a1a1a;font-size:15px;padding:0 5px;">→</span>` +
-                `<span style="color:#333;font-weight:500;">${cls}</span>` +
-                `<span style="color:#1a1a1a;font-size:15px;padding:0 5px;">→</span>` +
-                `<span style="color:#333;font-weight:600;">${method}()</span>` +
-                `<span style="color:#1a1a1a;"> — linha ${line}</span>`;
+                `<span style="color:#4b5563;font-size:11px;">${file}</span>` +
+                `<span style="color:#374151;padding:0 4px;">→</span>` +
+                `<span style="color:#6b7280;">${cls}</span>` +
+                `<span style="color:#374151;padding:0 4px;">→</span>` +
+                `<span style="color:#9ca3af;font-weight:600;">${method}()</span>` +
+                `<span style="color:#4b5563;"> :${line}</span>`;
         });
 
         const methodColors = { GET: 'get', POST: 'post', PUT: 'put', DELETE: 'delete', PATCH: 'patch' };
@@ -250,18 +879,18 @@
         });
 
         document.querySelectorAll('.error-card').forEach(card => {
-            const recentHits  = parseInt(card.getAttribute('data-recent') || '0');
-            const windowStart = new Date(parseInt(card.getAttribute('data-window-start')));
-            const last        = new Date(parseInt(card.getAttribute('data-last')));
+            const recentHits      = parseInt(card.getAttribute('data-recent') || '0');
+            const windowStart     = new Date(parseInt(card.getAttribute('data-window-start')));
+            const last            = new Date(parseInt(card.getAttribute('data-last')));
             const minutesSinceLast = (Date.now() - last) / 60000;
             if (recentHits >= 5 && minutesSinceLast <= 5) {
                 card.classList.add('spike');
                 const badge = card.querySelector('.spike-badge-el');
                 if (badge) {
-                    const spanMs  = last - windowStart;
-                    const spanMin = spanMs / 60000;
+                    const spanMs    = last - windowStart;
+                    const spanMin   = spanMs / 60000;
                     const spanLabel = spanMin >= 1 ? `${Math.round(spanMin)}min` : `${Math.round(spanMs / 1000)}s`;
-                    badge.textContent = `⚡ ${recentHits} hits em ${spanLabel}`;
+                    badge.textContent = `⚡ ${recentHits} hits in ${spanLabel}`;
                     badge.style.display = 'inline-flex';
                 }
             }
@@ -272,41 +901,65 @@
         });
 
         function toggleBodies(errorId) {
-            var toggle = document.querySelector('[data-error-id="' + errorId + '"] .bodies-toggle');
+            var toggle  = document.querySelector('[data-error-id="' + errorId + '"] .bodies-toggle');
             var content = document.getElementById('bodies-content-' + errorId);
             if (!toggle || !content) return;
             var isOpen = content.classList.contains('open');
-            if (isOpen) {
-                content.classList.remove('open');
-                toggle.classList.remove('open');
-            } else {
-                content.classList.add('open');
-                toggle.classList.add('open');
-            }
+            content.classList.toggle('open', !isOpen);
+            toggle.classList.toggle('open', !isOpen);
         }
 
         function switchTab(errorId, tabIndex) {
             var tabsContainer = document.getElementById('bodies-tabs-' + errorId);
             if (!tabsContainer) return;
-            var allTabs = tabsContainer.querySelectorAll('.bodies-tab');
-            allTabs.forEach(function(t) { t.classList.remove('active'); });
+            tabsContainer.querySelectorAll('.bodies-tab').forEach(t => t.classList.remove('active'));
             var selectedTab = tabsContainer.querySelector('[data-tab="' + tabIndex + '"]');
             if (selectedTab) selectedTab.classList.add('active');
-
             var content = document.getElementById('bodies-content-' + errorId);
-            var allPanes = content.querySelectorAll('.bodies-pane');
-            allPanes.forEach(function(p) { p.classList.remove('active'); });
+            content.querySelectorAll('.bodies-pane').forEach(p => p.classList.remove('active'));
             var selectedPane = document.getElementById('bodies-pane-' + errorId + '-' + tabIndex);
             if (selectedPane) selectedPane.classList.add('active');
         }
+        var _modalAction = null;
+        var _modalErrorId = null;
+
+        function openModal(action, errorId) {
+            _modalAction = action;
+            _modalErrorId = errorId;
+            var title = document.getElementById('modal-title');
+            var desc  = document.getElementById('modal-desc');
+            var btn   = document.getElementById('modal-confirm');
+            if (action === 'ignore') {
+                title.textContent = 'Ignorar este erro?';
+                desc.textContent  = 'Este erro e todas as futuras ocorrências com a mesma assinatura não aparecerão mais no dashboard.';
+                btn.className = 'btn-confirm ignore';
+                btn.textContent = 'Sim, ignorar';
+            } else {
+                title.textContent = 'Marcar como resolvido?';
+                desc.textContent  = 'Este erro sumirá do dashboard. Se ele voltar a ocorrer, você receberá um email de alerta.';
+                btn.className = 'btn-confirm resolve';
+                btn.textContent = 'Sim, resolvido';
+            }
+            document.getElementById('rule-modal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('rule-modal').classList.remove('open');
+            _modalAction = null;
+            _modalErrorId = null;
+        }
+
+        function confirmModal() {
+            if (!_modalAction || !_modalErrorId) return;
+            var formId = 'form-' + _modalAction + '-' + _modalErrorId;
+            var form = document.getElementById(formId);
+            if (form) form.submit();
+        }
+
+        document.getElementById('rule-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
     </script>
 
-    <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
-        <p>No errors yet.</p>
-        <p>Install the library in your app and errors will appear here.</p>
-        <p th:if="${projects == null or #lists.isEmpty(projects)}">
-            <a href="/projects/new">Create your first project →</a>
-        </p>
-    </div>
 </body>
 </html>
