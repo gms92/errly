@@ -88,6 +88,30 @@ public class EmailService implements EmailNotificationPort {
         }
     }
 
+    @Override
+    public void sendResolvedReturnedAlert(Project project, ErrorDocument error) {
+        if (project.getAlertEmails().isEmpty()) return;
+        try {
+            Context ctx = new Context();
+            ctx.setVariable("project", project);
+            ctx.setVariable("error", error);
+            ctx.setVariable("errorUrl", baseUrl + "/errors/" + error.getId());
+
+            String html = templateEngine.process("email/resolved-returned", ctx);
+            String subject = "[Errly] Erro resolvido voltou em " + project.getName();
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(project.getAlertEmails().toArray(new String[0]));
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            throw new RuntimeException("Failed to send resolved-returned email", e);
+        }
+    }
+
     private void send(Project project, ErrorDocument error, String alertType) {
         if (project.getAlertEmails().isEmpty()) return;
         try {

@@ -9,4 +9,5 @@ public interface EmailNotificationPort {
     void sendLimitReachedEmail(String recipientEmail, Subscription subscription);
     void sendNewErrorAlert(Project project, ErrorDocument error);
     void sendSpikeAlert(Project project, ErrorDocument error);
+    void sendResolvedReturnedAlert(Project project, ErrorDocument error);
 }
