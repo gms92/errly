@@ -786,11 +786,11 @@
 
                     <!-- Rule actions -->
                     <div class="rule-actions">
-                        <button class="btn-rule ignore"
+                        <button type="button" class="btn-rule ignore"
                                 th:onclick="'openModal(\'ignore\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
                             Ignorar
                         </button>
-                        <button class="btn-rule resolve"
+                        <button type="button" class="btn-rule resolve"
                                 th:onclick="'openModal(\'resolve\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
                             Resolvido
                         </button>
@@ -811,7 +811,7 @@
         </div>
 
         <!-- Hidden forms for rule actions -->
-        <div th:each="error : ${errors}">
+        <div th:if="${errors != null}" th:each="error : ${errors}">
             <form th:id="'form-ignore-' + ${error.id}"
                   th:action="@{/errors/{id}/ignore(id=${error.id})}"
                   method="post" style="display:none;">
@@ -830,8 +830,8 @@
                 <h3 id="modal-title">Confirmar ação</h3>
                 <p id="modal-desc"></p>
                 <div class="modal-actions">
-                    <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
-                    <button class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirmar</button>
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancelar</button>
+                    <button type="button" class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirmar</button>
                 </div>
             </div>
         </div>
