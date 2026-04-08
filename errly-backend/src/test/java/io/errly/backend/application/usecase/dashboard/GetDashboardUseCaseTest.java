@@ -1,11 +1,14 @@
 package io.errly.backend.application.usecase.dashboard;
 
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.ErrorRule;
+import io.errly.backend.domain.ErrorRuleStatus;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
+import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
@@ -13,9 +16,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,6 +31,7 @@ class GetDashboardUseCaseTest {
     SubscriptionRepositoryPort subscriptionRepo;
     ProjectRepositoryPort projectRepo;
     ErrorDocumentRepositoryPort errorRepo;
+    ErrorRuleRepositoryPort errorRuleRepo;
     GetDashboardUseCase useCase;
 
     @BeforeEach
@@ -34,7 +40,9 @@ class GetDashboardUseCaseTest {
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         projectRepo = mock(ProjectRepositoryPort.class);
         errorRepo = mock(ErrorDocumentRepositoryPort.class);
-        useCase = new GetDashboardUseCase(userRepo, subscriptionRepo, projectRepo, errorRepo);
+        errorRuleRepo = mock(ErrorRuleRepositoryPort.class);
+        when(errorRuleRepo.findAllByProjectId(any())).thenReturn(java.util.List.of());
+        useCase = new GetDashboardUseCase(userRepo, subscriptionRepo, projectRepo, errorRepo, errorRuleRepo);
     }
 
     private User userWithId(String id, String email) {
@@ -210,5 +218,66 @@ class GetDashboardUseCaseTest {
         GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, null));
 
         assertThat(output.usagePercent()).isEqualTo(0);
+    }
+
+    @Test
+    void filtra_erros_com_regra_IGNORED() {
+        User user = userWithId("u1", "user@test.com");
+        Project project = projectWithId("proj1");
+
+        when(userRepo.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("u1")).thenReturn(Optional.empty());
+        when(projectRepo.findByUserId("u1")).thenReturn(List.of(project));
+
+        ErrorDocument hiddenError = new ErrorDocument();
+        hiddenError.setExceptionClass("java.lang.IllegalArgumentException");
+        hiddenError.setRequest(Map.of("endpoint", "/api/users"));
+
+        ErrorDocument visibleError = new ErrorDocument();
+        visibleError.setExceptionClass("java.lang.NullPointerException");
+        visibleError.setRequest(Map.of("endpoint", "/api/orders"));
+
+        when(errorRepo.findByProjectIdOrderByLastSeenAtDesc("proj1"))
+            .thenReturn(List.of(hiddenError, visibleError));
+
+        ErrorRule rule = new ErrorRule();
+        rule.setExceptionClass("java.lang.IllegalArgumentException");
+        rule.setRequestUri("/api/users");
+        rule.setStatus(ErrorRuleStatus.IGNORED);
+
+        when(errorRuleRepo.findAllByProjectId("proj1")).thenReturn(List.of(rule));
+
+        var output = useCase.execute(new GetDashboardUseCase.Input("user@test.com", "proj1"));
+
+        assertThat(output.errors()).hasSize(1);
+        assertThat(output.errors().get(0).getExceptionClass()).isEqualTo("java.lang.NullPointerException");
+    }
+
+    @Test
+    void filtra_erros_com_regra_RESOLVED() {
+        User user = userWithId("u1", "user@test.com");
+        Project project = projectWithId("proj1");
+
+        when(userRepo.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("u1")).thenReturn(Optional.empty());
+        when(projectRepo.findByUserId("u1")).thenReturn(List.of(project));
+
+        ErrorDocument resolvedError = new ErrorDocument();
+        resolvedError.setExceptionClass("com.app.PaymentException");
+        resolvedError.setRequest(Map.of("endpoint", "/api/payments"));
+
+        when(errorRepo.findByProjectIdOrderByLastSeenAtDesc("proj1"))
+            .thenReturn(List.of(resolvedError));
+
+        ErrorRule rule = new ErrorRule();
+        rule.setExceptionClass("com.app.PaymentException");
+        rule.setRequestUri("/api/payments");
+        rule.setStatus(ErrorRuleStatus.RESOLVED);
+
+        when(errorRuleRepo.findAllByProjectId("proj1")).thenReturn(List.of(rule));
+
+        var output = useCase.execute(new GetDashboardUseCase.Input("user@test.com", "proj1"));
+
+        assertThat(output.errors()).isEmpty();
     }
 }

@@ -1,11 +1,13 @@
 package io.errly.backend.application.usecase.dashboard;
 
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.ErrorRule;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
+import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class GetDashboardUseCase {
@@ -21,15 +25,18 @@ public class GetDashboardUseCase {
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final ProjectRepositoryPort projectRepo;
     private final ErrorDocumentRepositoryPort errorRepo;
+    private final ErrorRuleRepositoryPort errorRuleRepo;
 
     public GetDashboardUseCase(UserRepositoryPort userRepo,
                                SubscriptionRepositoryPort subscriptionRepo,
                                ProjectRepositoryPort projectRepo,
-                               ErrorDocumentRepositoryPort errorRepo) {
+                               ErrorDocumentRepositoryPort errorRepo,
+                               ErrorRuleRepositoryPort errorRuleRepo) {
         this.userRepo = userRepo;
         this.subscriptionRepo = subscriptionRepo;
         this.projectRepo = projectRepo;
         this.errorRepo = errorRepo;
+        this.errorRuleRepo = errorRuleRepo;
     }
 
     public record Input(String userEmail, String projectId) {}
@@ -74,7 +81,22 @@ public class GetDashboardUseCase {
         String selectedProjectId = null;
 
         if (activeProjectId != null) {
-            errors = errorRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
+            List<ErrorDocument> all = errorRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
+            List<ErrorRule> rules = errorRuleRepo.findAllByProjectId(activeProjectId);
+            if (rules.isEmpty()) {
+                errors = all;
+            } else {
+                Set<String> filteredSigs = rules.stream()
+                    .map(r -> r.getExceptionClass() + "|" + r.getRequestUri())
+                    .collect(Collectors.toSet());
+                errors = all.stream()
+                    .filter(e -> {
+                        Object rawUri = e.getRequest() != null ? e.getRequest().get("endpoint") : null;
+                        String uri = rawUri instanceof String s ? s : "";
+                        return !filteredSigs.contains(e.getExceptionClass() + "|" + uri);
+                    })
+                    .toList();
+            }
             selectedProjectId = activeProjectId;
         }
 
