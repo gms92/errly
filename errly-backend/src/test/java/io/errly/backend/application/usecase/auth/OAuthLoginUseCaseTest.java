@@ -41,8 +41,9 @@ class OAuthLoginUseCaseTest {
                 .thenReturn(Optional.empty());
         when(userRepo.findByEmail("novo@example.com")).thenReturn(Optional.empty());
 
-        useCase.execute(new OAuthLoginUseCase.Input("novo@example.com", "GOOGLE", "google-sub-123"));
+        User result = useCase.execute(new OAuthLoginUseCase.Input("novo@example.com", "GOOGLE", "google-sub-123"));
 
+        assertThat(result.getEmail()).isEqualTo("novo@example.com");
         verify(userRepo).save(argThat(u -> "novo@example.com".equals(u.getEmail())));
         verify(subscriptionRepo).save(any(Subscription.class));
         verify(oAuthAccountRepo).save(argThat(a ->
@@ -57,8 +58,9 @@ class OAuthLoginUseCaseTest {
         User existingUser = userWithId("user-abc");
         when(userRepo.findByEmail("existente@example.com")).thenReturn(Optional.of(existingUser));
 
-        useCase.execute(new OAuthLoginUseCase.Input("existente@example.com", "GITHUB", "gh-456"));
+        User result = useCase.execute(new OAuthLoginUseCase.Input("existente@example.com", "GITHUB", "gh-456"));
 
+        assertThat(result).isSameAs(existingUser);
         verify(userRepo, never()).save(any());
         verify(subscriptionRepo, never()).save(any());
         verify(oAuthAccountRepo).save(argThat(a ->
