@@ -27,9 +27,9 @@ public class ErrlyOAuth2UserService extends DefaultOAuth2UserService {
     private final OAuthLoginUseCase oAuthLoginUseCase;
     private final RestTemplate restTemplate;
 
-    public ErrlyOAuth2UserService(OAuthLoginUseCase oAuthLoginUseCase) {
+    public ErrlyOAuth2UserService(OAuthLoginUseCase oAuthLoginUseCase, RestTemplate restTemplate) {
         this.oAuthLoginUseCase = oAuthLoginUseCase;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
 
     @Override
