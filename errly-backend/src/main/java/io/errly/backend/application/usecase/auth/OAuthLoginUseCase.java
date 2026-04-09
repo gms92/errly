@@ -3,6 +3,7 @@ package io.errly.backend.application.usecase.auth;
 import io.errly.backend.domain.*;
 import io.errly.backend.domain.port.*;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -24,6 +25,7 @@ public class OAuthLoginUseCase {
 
     public record Input(String email, String provider, String providerId) {}
 
+    @Transactional
     public User execute(Input input) {
         return oAuthAccountRepository
                 .findByProviderAndProviderId(input.provider(), input.providerId())
