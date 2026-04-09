@@ -20,7 +20,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository.findByEmail(email)
             .map(u -> User.withUsername(u.getEmail())
-                .password(u.getPasswordHash())
+                .password(u.getPasswordHash() != null ? u.getPasswordHash() : "")
                 .roles("USER")
                 .build())
             .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
