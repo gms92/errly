@@ -306,6 +306,47 @@
             background: #cc2e2e;
             box-shadow: 0 0 16px rgba(224,52,52,0.3);
         }
+
+        .danger-zone {
+            margin-top: 24px;
+            background: var(--surface);
+            border: 1px solid rgba(224,52,52,0.25);
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        .danger-zone .section-label {
+            color: var(--red);
+        }
+
+        .danger-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .danger-info .toggle-label { font-size: 14px; font-weight: 500; }
+        .danger-info .toggle-desc { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+        .delete-btn {
+            padding: 8px 18px;
+            background: transparent;
+            color: var(--red);
+            border: 1px solid rgba(224,52,52,0.4);
+            border-radius: 7px;
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(224,52,52,0.1);
+            border-color: var(--red);
+        }
     </style>
 </head>
 <body>
@@ -357,6 +398,19 @@
 
                 <button type="submit" class="save-btn">Save settings</button>
             </form>
+        </div>
+        <div class="danger-zone">
+            <p class="section-label">Danger zone</p>
+            <div class="danger-row">
+                <div class="danger-info">
+                    <div class="toggle-label">Delete this project</div>
+                    <div class="toggle-desc">Permanently removes all errors, API keys and project data. This cannot be undone.</div>
+                </div>
+                <form th:action="@{/projects/{id}/delete(id=${project.id})}" method="post"
+                      onsubmit="return confirm('Delete project \'' + document.querySelector('.nav-project-name').textContent + '\'? This cannot be undone.')">
+                    <button type="submit" class="delete-btn">Delete project</button>
+                </form>
+            </div>
         </div>
     </main>
 

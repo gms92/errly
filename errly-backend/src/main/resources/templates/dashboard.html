@@ -376,8 +376,11 @@
 
         .loc-entry {
             font-family: var(--font-mono);
-            font-size: 11px;
+            font-size: 12.5px;
             color: var(--text-muted);
+            border: 1px solid rgba(224,52,52,0.35);
+            border-radius: 5px;
+            padding: 3px 8px;
         }
 
         /* Row 3: message */
@@ -787,12 +790,12 @@
                     <!-- Rule actions -->
                     <div class="rule-actions">
                         <button type="button" class="btn-rule ignore"
-                                th:onclick="'openModal(\'ignore\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
-                            Ignorar
+                                th:attr="data-error-id=${error.id},data-action='ignore'">
+                            Ignore
                         </button>
                         <button type="button" class="btn-rule resolve"
-                                th:onclick="'openModal(\'resolve\', \'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
-                            Resolvido
+                                th:attr="data-error-id=${error.id},data-action='resolve'">
+                            Mark as resolved
                         </button>
                     </div>
                 </div>
@@ -864,12 +867,12 @@
             const cls     = lastDot >= 0 ? fqClass.substring(lastDot + 1) : fqClass;
             const file    = cls + '.java';
             el.innerHTML =
-                `<span style="color:#4b5563;font-size:11px;">${file}</span>` +
-                `<span style="color:#374151;padding:0 4px;">→</span>` +
-                `<span style="color:#6b7280;">${cls}</span>` +
-                `<span style="color:#374151;padding:0 4px;">→</span>` +
-                `<span style="color:#9ca3af;font-weight:600;">${method}()</span>` +
-                `<span style="color:#4b5563;"> :${line}</span>`;
+                `<span style="color:#9ca3af;font-size:11px;">${file}</span>` +
+                `<span style="color:#4b5563;padding:0 4px;">→</span>` +
+                `<span style="color:#9ca3af;">${cls}</span>` +
+                `<span style="color:#4b5563;padding:0 4px;">→</span>` +
+                `<span style="color:#e8eaf0;font-weight:600;">${method}()</span>` +
+                `<span style="color:#e8eaf0;font-weight:600;"> :${line}</span>`;
         });
 
         const methodColors = { GET: 'get', POST: 'post', PUT: 'put', DELETE: 'delete', PATCH: 'patch' };
@@ -920,6 +923,12 @@
             var selectedPane = document.getElementById('bodies-pane-' + errorId + '-' + tabIndex);
             if (selectedPane) selectedPane.classList.add('active');
         }
+        document.querySelectorAll('.btn-rule[data-error-id]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                openModal(btn.getAttribute('data-action'), btn.getAttribute('data-error-id'));
+            });
+        });
+
         var _modalAction = null;
         var _modalErrorId = null;
 

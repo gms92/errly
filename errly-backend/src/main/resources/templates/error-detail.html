@@ -505,12 +505,12 @@
                 const cls  = lastDot >= 0 ? fqClass.substring(lastDot + 1) : fqClass;
                 const file = cls + '.java';
                 locationBox.innerHTML =
-                    `<span style="color:#4b5563;">${escHtml(file)}</span>` +
-                    `<span style="color:#374151;padding:0 6px;">→</span>` +
-                    `<span style="color:#6b7280;">${escHtml(cls)}</span>` +
-                    `<span style="color:#374151;padding:0 6px;">→</span>` +
-                    `<span style="color:#9ca3af;font-weight:600;">${escHtml(method)}()</span>` +
-                    `<span style="color:#4b5563;"> :${escHtml(lineNum)}</span>`;
+                    `<span style="color:#9ca3af;">${escHtml(file)}</span>` +
+                    `<span style="color:#4b5563;padding:0 6px;">→</span>` +
+                    `<span style="color:#9ca3af;">${escHtml(cls)}</span>` +
+                    `<span style="color:#4b5563;padding:0 6px;">→</span>` +
+                    `<span style="color:#e8eaf0;font-weight:600;">${escHtml(method)}()</span>` +
+                    `<span style="color:#6b7280;"> :${escHtml(lineNum)}</span>`;
             }
         }
 

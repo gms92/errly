@@ -1,6 +1,7 @@
 package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.project.CreateProjectUseCase;
+import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.UserRepositoryPort;
@@ -16,13 +17,16 @@ public class ProjectController {
 
     private final CreateProjectUseCase createProjectUseCase;
     private final ListUserProjectsUseCase listProjectsUseCase;
+    private final DeleteProjectUseCase deleteProjectUseCase;
     private final UserRepositoryPort userRepo;
 
     public ProjectController(CreateProjectUseCase createProjectUseCase,
                              ListUserProjectsUseCase listProjectsUseCase,
+                             DeleteProjectUseCase deleteProjectUseCase,
                              UserRepositoryPort userRepo) {
         this.createProjectUseCase = createProjectUseCase;
         this.listProjectsUseCase = listProjectsUseCase;
+        this.deleteProjectUseCase = deleteProjectUseCase;
         this.userRepo = userRepo;
     }
 
@@ -40,6 +44,14 @@ public class ProjectController {
         model.addAttribute("apiKey", output.plainApiKey());
         model.addAttribute("projectName", name);
         return "project/created";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteProject(@PathVariable String id,
+                                @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
+        deleteProjectUseCase.execute(new DeleteProjectUseCase.Input(id, user.getId()));
+        return "redirect:/dashboard";
     }
 
     @GetMapping("/{id}/settings")
