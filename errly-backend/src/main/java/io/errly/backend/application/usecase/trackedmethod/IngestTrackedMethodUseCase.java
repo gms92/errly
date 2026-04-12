@@ -27,9 +27,10 @@ public class IngestTrackedMethodUseCase {
 
     public Output execute(Input input) {
         IngestTrackedMethodRequest payload = input.payload();
+        validateStatus(payload.status());
         Instant timestamp = payload.timestamp();
         long durationMs = payload.durationMs();
-        boolean error = "error".equalsIgnoreCase(payload.status());
+        boolean error = "error".equals(payload.status());
 
         TrackedMethodDocument document = trackedMethodRepo
                 .findByProjectIdAndClassNameAndMethodName(input.projectId(), payload.className(), payload.methodName())
@@ -50,7 +51,7 @@ public class IngestTrackedMethodUseCase {
             document.setMinDurationMs(durationMs);
             document.setMaxDurationMs(durationMs);
         } else {
-            if (document.getMinDurationMs() == 0L || durationMs < document.getMinDurationMs()) {
+            if (document.getMinDurationMs() < 0L || durationMs < document.getMinDurationMs()) {
                 document.setMinDurationMs(durationMs);
             }
             if (durationMs > document.getMaxDurationMs()) {
@@ -74,6 +75,12 @@ public class IngestTrackedMethodUseCase {
         updateTrend(document.getTrend(), timestamp, error);
 
         return new Output(trackedMethodRepo.save(document));
+    }
+
+    private void validateStatus(String status) {
+        if (!"success".equals(status) && !"error".equals(status)) {
+            throw new IllegalArgumentException("Unsupported tracked method status: " + status);
+        }
     }
 
     private void updateTrend(TrackedMethodTrend trend, Instant timestamp, boolean error) {

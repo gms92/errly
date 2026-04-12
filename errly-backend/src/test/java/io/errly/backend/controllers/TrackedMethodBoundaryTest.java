@@ -171,4 +171,22 @@ class TrackedMethodBoundaryTest {
                     """))
             .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void rejectsPayloadWithUnsupportedStatus() throws Exception {
+        mockMvc.perform(post("/api/tracked-methods")
+                .header("X-API-Key", "abcd1234-secret")
+                .contentType(APPLICATION_JSON)
+                .content("""
+                    {
+                      "group": "checkout",
+                      "className": "io.errly.demo.CheckoutService",
+                      "methodName": "calculateTotal",
+                      "durationMs": 5,
+                      "status": "warning",
+                      "timestamp": "2026-04-11T12:00:00Z"
+                    }
+                    """))
+            .andExpect(status().isBadRequest());
+    }
 }

@@ -19,7 +19,7 @@ public class TrackedMethodDocument {
     private long executionCount = 0L;
     private long errorCount = 0L;
     private long totalDurationMs = 0L;
-    private long minDurationMs = 0L;
+    private long minDurationMs = -1L;
     private long maxDurationMs = 0L;
     private Instant firstSeenAt;
     private Instant lastSeenAt;

@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -133,5 +134,60 @@ class IngestTrackedMethodUseCaseTest {
 
         assertEquals(2L, document.getTrend().getCurrentWindowExecutions());
         assertEquals(0L, document.getTrend().getCurrentWindowErrors());
+    }
+
+    @Test
+    void preservesZeroAsRealMinimumDuration() {
+        TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        TrackedMethodDocument existing = new TrackedMethodDocument();
+        existing.setProjectId("project-1");
+        existing.setClassName("io.errly.demo.CheckoutService");
+        existing.setMethodName("calculateTotal");
+        existing.setExecutionCount(1L);
+        existing.setTotalDurationMs(0L);
+        existing.setMinDurationMs(0L);
+        existing.setMaxDurationMs(0L);
+        existing.setFirstSeenAt(Instant.parse("2026-04-11T11:00:00Z"));
+        existing.setLastSeenAt(Instant.parse("2026-04-11T11:00:00Z"));
+
+        when(repo.findByProjectIdAndClassNameAndMethodName("project-1", "io.errly.demo.CheckoutService", "calculateTotal"))
+                .thenReturn(Optional.of(existing));
+        when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+
+        TrackedMethodDocument document = useCase.execute(new IngestTrackedMethodUseCase.Input(
+                "project-1",
+                "user-1",
+                Plan.PRO,
+                new IngestTrackedMethodRequest(null, "io.errly.demo.CheckoutService", "calculateTotal", 10L, "success", Instant.parse("2026-04-11T12:00:00Z"))
+        )).document();
+
+        assertEquals(0L, document.getMinDurationMs());
+        assertEquals(10L, document.getMaxDurationMs());
+    }
+
+    @Test
+    void rejectsUnsupportedStatusAtUseCaseLevel() {
+        TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                useCase.execute(new IngestTrackedMethodUseCase.Input(
+                        "project-1",
+                        "user-1",
+                        Plan.PRO,
+                        new IngestTrackedMethodRequest(
+                                "checkout",
+                                "io.errly.demo.CheckoutService",
+                                "calculateTotal",
+                                5L,
+                                "warning",
+                                Instant.parse("2026-04-11T12:00:00Z")
+                        )
+                ))
+        );
+
+        assertEquals("Unsupported tracked method status: warning", ex.getMessage());
     }
 }
