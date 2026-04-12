@@ -11,7 +11,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = ErrlyPropertiesTest.Config.class)
 @TestPropertySource(properties = {
     "errly.api-key=test-key-123",
-    "errly.endpoint=http://localhost:8080/api/errors"
+    "errly.endpoint=http://localhost:8080/api/errors",
+    "errly.tracked-method-endpoint=http://localhost:8080/api/tracked-methods",
+    "errly.tracked-methods-enabled=false"
 })
 class ErrlyPropertiesTest {
 
@@ -34,5 +36,25 @@ class ErrlyPropertiesTest {
     @Test
     void enabledIsTrueByDefault() {
         assertThat(properties.isEnabled()).isTrue();
+    }
+
+    @Test
+    void loadsTrackedMethodEndpoint() {
+        assertThat(properties.getTrackedMethodEndpoint())
+                .isEqualTo("http://localhost:8080/api/tracked-methods");
+    }
+
+    @Test
+    void loadsTrackedMethodsEnabled() {
+        assertThat(properties.isTrackedMethodsEnabled()).isFalse();
+    }
+
+    @Test
+    void trackedMethodDefaultsRemainEnabled() {
+        ErrlyProperties defaultProperties = new ErrlyProperties();
+
+        assertThat(defaultProperties.getTrackedMethodEndpoint())
+                .isEqualTo("https://api.errly.io/api/tracked-methods");
+        assertThat(defaultProperties.isTrackedMethodsEnabled()).isTrue();
     }
 }

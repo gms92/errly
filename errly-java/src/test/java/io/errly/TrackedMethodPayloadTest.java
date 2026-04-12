@@ -37,15 +37,6 @@ class TrackedMethodPayloadTest {
         assertThat(method.getDeclaringClass().getSimpleName()).isEqualTo("SampleService");
     }
 
-    @Test
-    void propertiesExposeTrackedMethodDefaults() {
-        ErrlyProperties properties = new ErrlyProperties();
-
-        assertThat(properties.getTrackedMethodEndpoint())
-                .isEqualTo("https://api.errly.io/api/tracked-methods");
-        assertThat(properties.isTrackedMethodsEnabled()).isTrue();
-    }
-
     private static class SampleService {
         @ErrlyTrack
         void trackedOperation() {
