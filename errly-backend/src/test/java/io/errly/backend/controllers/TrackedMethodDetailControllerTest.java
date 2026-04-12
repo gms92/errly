@@ -24,9 +24,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,7 +86,15 @@ class TrackedMethodDetailControllerTest {
     void trackedMethodDetailRendersTemplateWhenOwned() throws Exception {
         User user = buildUserWithId("user-1");
         TrackedMethodDocument trackedMethod = new TrackedMethodDocument();
+        trackedMethod.setId("tm-1");
+        trackedMethod.setGroup("billing");
+        trackedMethod.setClassName("com.example.BillingService");
         trackedMethod.setMethodName("calculateTotal");
+        trackedMethod.setExecutionCount(40L);
+        trackedMethod.setErrorCount(4L);
+        trackedMethod.setTotalDurationMs(1200L);
+        trackedMethod.setMinDurationMs(5L);
+        trackedMethod.setMaxDurationMs(80L);
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(getTrackedMethodDetailUseCase.execute(any()))
@@ -93,7 +103,10 @@ class TrackedMethodDetailControllerTest {
         mockMvc.perform(get("/tracked-methods/tm-1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("tracked-method-detail"))
-                .andExpect(model().attribute("trackedMethod", trackedMethod));
+                .andExpect(model().attribute("trackedMethod", trackedMethod))
+                .andExpect(content().string(containsString("calculateTotal")))
+                .andExpect(content().string(containsString("billing")))
+                .andExpect(content().string(containsString("1200 ms")));
     }
 
     @Test

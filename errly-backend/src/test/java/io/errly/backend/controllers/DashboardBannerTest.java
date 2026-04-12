@@ -8,6 +8,7 @@ import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
+import io.errly.backend.domain.TrackedMethodDocument;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
@@ -124,5 +125,40 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("Monthly error limit reached"))))
             .andExpect(content().string(not(containsString("You've used"))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersTrackedMethodCardsOnDashboard() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        TrackedMethodDocument trackedMethod = new TrackedMethodDocument();
+        trackedMethod.setId("tm-1");
+        trackedMethod.setMethodName("calculateTotal");
+        trackedMethod.setGroup("billing");
+        trackedMethod.setClassName("com.example.BillingService");
+        trackedMethod.setExecutionCount(40L);
+        trackedMethod.setErrorCount(4L);
+        trackedMethod.setTotalDurationMs(1200L);
+        trackedMethod.setMinDurationMs(5L);
+        trackedMethod.setMaxDurationMs(80L);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.singletonList(trackedMethod),
+                "proj1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Tracked methods")))
+            .andExpect(content().string(containsString("calculateTotal")))
+            .andExpect(content().string(containsString("billing")))
+            .andExpect(content().string(containsString("/tracked-methods/tm-1")));
     }
 }

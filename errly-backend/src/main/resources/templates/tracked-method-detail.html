@@ -4,13 +4,394 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tracked Method Detail — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:          #080a0e;
+            --surface:     #0f1117;
+            --border:      rgba(255,255,255,0.07);
+            --border-hover:rgba(255,255,255,0.13);
+            --red:         #e03434;
+            --cyan:        #00e5ff;
+            --green:       #34d399;
+            --text:        #e8eaf0;
+            --text-muted:  #6b7280;
+            --font-ui:     'DM Sans', sans-serif;
+            --font-mono:   'JetBrains Mono', monospace;
+        }
+
+        html, body { min-height: 100%; }
+
+        body {
+            font-family: var(--font-ui);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,45,45,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,45,45,0.025) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(8,10,14,0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 52px;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+
+        .nav-logo svg {
+            width: 22px;
+            height: 22px;
+            filter: drop-shadow(0 0 5px rgba(224,52,52,0.4));
+        }
+
+        .nav-logo-name {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .nav-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+        .nav-back {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .nav-back:hover { color: var(--text); }
+
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero {
+            margin-bottom: 20px;
+            border-left: 3px solid var(--cyan);
+            padding-left: 16px;
+        }
+
+        .hero-kicker {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-bottom: 8px;
+        }
+
+        .hero-title {
+            font-size: 26px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        .hero-subtitle {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            word-break: break-word;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-bottom: 14px;
+        }
+
+        .back-link {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 5px;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .back-link:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
+            background: rgba(255,255,255,0.04);
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+        }
+
+        .meta-item {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            min-width: 0;
+        }
+
+        .meta-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-bottom: 5px;
+        }
+
+        .meta-value {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            font-family: var(--font-mono);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .meta-value.big {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .meta-value.accent { color: var(--cyan); }
+        .meta-value.good { color: var(--green); }
+        .meta-value.warn { color: #fca5a5; }
+
+        .stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .section-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            line-height: 1.6;
+        }
+
+        .empty-card {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-muted);
+        }
+
+        .empty-card a {
+            color: var(--red);
+            text-decoration: none;
+        }
+
+        .empty-card a:hover { text-decoration: underline; }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .nav {
+                padding: 0 16px;
+            }
+
+            .main {
+                padding: 24px 16px 48px;
+            }
+
+            .hero-title {
+                font-size: 22px;
+            }
+
+            .metric-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
-<main>
-    <h1 th:text="${trackedMethod.methodName}">Tracked method</h1>
-    <p th:text="${trackedMethod.className}">Class name</p>
-    <p th:text="${trackedMethod.projectId}">Project id</p>
-    <p th:text="${trackedMethod.executionCount}">0</p>
-</main>
+
+    <nav class="nav">
+        <a href="/dashboard" class="nav-logo">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#e03434"/>
+                <rect x="14.3" y="7.5" width="3.4" height="11.5" rx="1.7" fill="white"/>
+                <circle cx="16" cy="23" r="2" fill="white"/>
+            </svg>
+            <span class="nav-logo-name">errly</span>
+        </a>
+        <div class="nav-sep"></div>
+        <a href="/dashboard" class="nav-back">← Dashboard</a>
+    </nav>
+
+    <main class="main" th:if="${trackedMethod != null}">
+        <div class="hero">
+            <div class="hero-kicker">Tracked method</div>
+            <div class="hero-title" th:text="${trackedMethod.methodName}">Tracked method</div>
+            <div class="hero-subtitle"
+                 th:text="${trackedMethod.className != null ? trackedMethod.className : 'Unknown class'}"></div>
+        </div>
+
+        <div class="grid">
+            <section class="card">
+                <div class="card-header">
+                    <p class="section-label">Summary</p>
+                    <a href="/dashboard" class="back-link">Back to dashboard</a>
+                </div>
+
+                <div class="meta-grid">
+                    <div class="meta-item">
+                        <div class="meta-label">Group</div>
+                        <div class="meta-value" th:text="${trackedMethod.group != null ? trackedMethod.group : 'Ungrouped'}"></div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Project</div>
+                        <div class="meta-value" th:text="${trackedMethod.projectId}"></div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Executions</div>
+                        <div class="meta-value big accent" th:text="${trackedMethod.executionCount}"></div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Errors</div>
+                        <div class="meta-value big warn" th:text="${trackedMethod.errorCount}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <p class="section-label">Error rate</p>
+                <div class="stack" th:with="errorRate=${trackedMethod.executionCount > 0 ? (trackedMethod.errorCount * 100.0 / trackedMethod.executionCount) : 0},
+                                            minLatency=${trackedMethod.minDurationMs >= 0 ? trackedMethod.minDurationMs + ' ms' : 'n/a'}">
+                    <div class="meta-item">
+                        <div class="meta-label">Current rate</div>
+                        <div class="meta-value big good">
+                            <span th:text="${#numbers.formatDecimal(errorRate, 1, 1)}"></span><span>%</span>
+                        </div>
+                    </div>
+                    <div class="section-note">
+                        Rate is derived from the current execution and error counters already stored on this method.
+                    </div>
+                    <div class="metric-row">
+                        <div class="meta-item">
+                            <div class="meta-label">Min latency</div>
+                            <div class="meta-value" th:text="${minLatency}"></div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Max latency</div>
+                            <div class="meta-value" th:text="${trackedMethod.maxDurationMs + ' ms'}"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="card" style="margin-top:12px;">
+            <p class="section-label">Latency totals</p>
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">Total duration</div>
+                    <div class="meta-value big" th:text="${trackedMethod.totalDurationMs + ' ms'}"></div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Method identity</div>
+                    <div class="meta-value" th:text="${trackedMethod.className != null ? trackedMethod.className + '.' + trackedMethod.methodName + '()' : trackedMethod.methodName}"></div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Detail link</div>
+                    <div class="meta-value">
+                        <a th:href="@{/tracked-methods/{id}(id=${trackedMethod.id})}" style="color: var(--cyan); text-decoration: none;">
+                            Open this view
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <main class="main" th:if="${trackedMethod == null}">
+        <div class="card empty-card">
+            <p>Tracked method not found.</p>
+            <a href="/dashboard">← Back to Dashboard</a>
+        </div>
+    </main>
+
 </body>
 </html>
