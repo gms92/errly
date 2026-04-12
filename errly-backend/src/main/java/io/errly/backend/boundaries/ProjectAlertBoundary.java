@@ -31,6 +31,7 @@ public class ProjectAlertBoundary {
         try {
             updateAlertSettingsUseCase.execute(
                 new UpdateAlertSettingsUseCase.Input(id, userId, request.isAlertEmailsEnabled(),
+                    request.isTrackedMethodAlertEmailsEnabled(),
                     request.getAlertEmails() != null ? request.getAlertEmails() : List.of())
             );
             return ResponseEntity.ok().build();

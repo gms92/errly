@@ -48,11 +48,13 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("alert@test.com")
+                "proj-1", "user-1", true, true, List.of("alert@test.com")
         ));
 
         verify(projectRepo).save(argThat(p ->
-                p.isAlertEmailsEnabled() && p.getAlertEmails().contains("alert@test.com")
+                p.isAlertEmailsEnabled()
+                        && p.isTrackedMethodAlertEmailsEnabled()
+                        && p.getAlertEmails().contains("alert@test.com")
         ));
     }
 
@@ -64,7 +66,7 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of()
+                "proj-1", "user-1", true, false, List.of()
         ))).isInstanceOf(SecurityException.class);
     }
 
@@ -73,7 +75,7 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of()
+                "proj-1", "user-1", true, false, List.of()
         ))).isInstanceOf(IllegalArgumentException.class);
     }
 }

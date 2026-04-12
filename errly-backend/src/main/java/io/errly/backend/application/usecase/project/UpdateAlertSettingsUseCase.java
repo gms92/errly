@@ -15,7 +15,8 @@ public class UpdateAlertSettingsUseCase {
         this.projectRepository = projectRepository;
     }
 
-    public record Input(String projectId, String requestingUserId, boolean alertsEnabled, List<String> alertEmails) {}
+    public record Input(String projectId, String requestingUserId, boolean alertsEnabled,
+                        boolean trackedMethodAlertsEnabled, List<String> alertEmails) {}
 
     public void execute(Input input) {
         Project project = projectRepository.findById(input.projectId())
@@ -26,6 +27,7 @@ public class UpdateAlertSettingsUseCase {
         }
 
         project.setAlertEmailsEnabled(input.alertsEnabled());
+        project.setTrackedMethodAlertEmailsEnabled(input.trackedMethodAlertsEnabled());
         project.setAlertEmails(input.alertEmails());
         projectRepository.save(project);
     }

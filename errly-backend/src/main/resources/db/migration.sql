@@ -12,3 +12,6 @@ CREATE TABLE oauth_accounts (
     provider_id VARCHAR(255) NOT NULL,
     CONSTRAINT uq_oauth_provider UNIQUE (provider, provider_id)
 );
+
+ALTER TABLE projects
+    ADD COLUMN tracked_method_alert_emails_enabled BOOLEAN NOT NULL DEFAULT FALSE;

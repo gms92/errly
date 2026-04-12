@@ -8,6 +8,7 @@ import java.util.List;
 public class UpdateAlertSettingsRequest {
 
     private boolean alertEmailsEnabled;
+    private boolean trackedMethodAlertEmailsEnabled;
 
     @Size(max = 5)
     @Valid
@@ -15,6 +16,8 @@ public class UpdateAlertSettingsRequest {
 
     public boolean isAlertEmailsEnabled() { return alertEmailsEnabled; }
     public void setAlertEmailsEnabled(boolean alertEmailsEnabled) { this.alertEmailsEnabled = alertEmailsEnabled; }
+    public boolean isTrackedMethodAlertEmailsEnabled() { return trackedMethodAlertEmailsEnabled; }
+    public void setTrackedMethodAlertEmailsEnabled(boolean trackedMethodAlertEmailsEnabled) { this.trackedMethodAlertEmailsEnabled = trackedMethodAlertEmailsEnabled; }
     public List<String> getAlertEmails() { return alertEmails; }
     public void setAlertEmails(List<String> alertEmails) { this.alertEmails = alertEmails; }
 }

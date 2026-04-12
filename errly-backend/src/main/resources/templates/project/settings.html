@@ -385,7 +385,18 @@
                     </label>
                 </div>
 
-                <div id="email-fields" th:classappend="${project.alertEmailsEnabled} ? 'visible' : ''">
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Receive tracked-method anomaly emails</div>
+                        <div class="toggle-desc">Use the same recipient list for tracked-method execution errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="tracked-method-alerts-toggle" th:checked="${project.trackedMethodAlertEmailsEnabled}">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div id="email-fields" th:classappend="${project.alertEmailsEnabled or project.trackedMethodAlertEmailsEnabled} ? 'visible' : ''">
                     <div class="email-chips" id="email-chips">
                         <span class="email-chip" th:each="email : ${project.alertEmails}">
                             <span th:text="${email}"></span>
@@ -416,12 +427,18 @@
 
     <script th:inline="javascript">
         const projectId = /*[[${project.id}]]*/ '';
-        const toggle = document.getElementById('alerts-toggle');
+        const alertsToggle = document.getElementById('alerts-toggle');
+        const trackedMethodAlertsToggle = document.getElementById('tracked-method-alerts-toggle');
         const emailFields = document.getElementById('email-fields');
 
-        toggle.addEventListener('change', () => {
-            emailFields.classList.toggle('visible', toggle.checked);
-        });
+        function updateEmailFieldsVisibility() {
+            emailFields.classList.toggle('visible', alertsToggle.checked || trackedMethodAlertsToggle.checked);
+        }
+
+        alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
+        trackedMethodAlertsToggle.addEventListener('change', updateEmailFieldsVisibility);
+
+        updateEmailFieldsVisibility();
 
         function removeChip(btn) {
             btn.closest('.email-chip').remove();
@@ -445,7 +462,11 @@
             const newEmails = Array.from(document.querySelectorAll('#new-email-list .email-input'))
                 .map(i => i.value.trim()).filter(Boolean);
             const emails = [...savedEmails, ...newEmails];
-            const body = { alertEmailsEnabled: toggle.checked, alertEmails: emails };
+            const body = {
+                alertEmailsEnabled: alertsToggle.checked,
+                trackedMethodAlertEmailsEnabled: trackedMethodAlertsToggle.checked,
+                alertEmails: emails
+            };
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },

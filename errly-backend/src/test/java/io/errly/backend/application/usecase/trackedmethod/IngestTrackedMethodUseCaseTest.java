@@ -1,6 +1,7 @@
 package io.errly.backend.application.usecase.trackedmethod;
 
 import io.errly.backend.boundaries.IngestTrackedMethodRequest;
+import io.errly.backend.application.usecase.alert.SendTrackedMethodAlertUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.TrackedMethodDocument;
 import io.errly.backend.domain.TrackedMethodTrend;
@@ -23,11 +24,13 @@ class IngestTrackedMethodUseCaseTest {
     @Test
     void createsAggregateOnFirstExecution() {
         TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        SendTrackedMethodAlertUseCase sendTrackedMethodAlert = mock(SendTrackedMethodAlertUseCase.class);
         when(repo.findByProjectIdAndClassNameAndMethodName("project-1", "io.errly.demo.CheckoutService", "calculateTotal"))
                 .thenReturn(Optional.empty());
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(sendTrackedMethodAlert.execute(any())).thenReturn(new SendTrackedMethodAlertUseCase.Output());
 
-        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo, sendTrackedMethodAlert);
         Instant timestamp = Instant.parse("2026-04-11T12:00:00Z");
 
         TrackedMethodDocument document = useCase.execute(new IngestTrackedMethodUseCase.Input(
@@ -53,11 +56,13 @@ class IngestTrackedMethodUseCaseTest {
         assertEquals(0L, document.getTrend().getCurrentWindowErrors());
 
         verify(repo).save(document);
+        verify(sendTrackedMethodAlert, never()).execute(any());
     }
 
     @Test
     void incrementsExecutionAndErrorCountsOnLaterExecution() {
         TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        SendTrackedMethodAlertUseCase sendTrackedMethodAlert = mock(SendTrackedMethodAlertUseCase.class);
         TrackedMethodDocument existing = new TrackedMethodDocument();
         existing.setId("tm-1");
         existing.setProjectId("project-1");
@@ -80,8 +85,9 @@ class IngestTrackedMethodUseCaseTest {
         when(repo.findByProjectIdAndClassNameAndMethodName("project-1", "io.errly.demo.CheckoutService", "calculateTotal"))
                 .thenReturn(Optional.of(existing));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(sendTrackedMethodAlert.execute(any())).thenReturn(new SendTrackedMethodAlertUseCase.Output());
 
-        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo, sendTrackedMethodAlert);
         Instant timestamp = Instant.parse("2026-04-11T12:00:00Z");
 
         TrackedMethodDocument document = useCase.execute(new IngestTrackedMethodUseCase.Input(
@@ -102,11 +108,13 @@ class IngestTrackedMethodUseCaseTest {
         assertEquals(1, document.getRecentErrors().size());
 
         verify(repo).save(document);
+        verify(sendTrackedMethodAlert).execute(any(SendTrackedMethodAlertUseCase.Input.class));
     }
 
     @Test
     void updatesBasicTrendCountersForRepeatedSuccesses() {
         TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        SendTrackedMethodAlertUseCase sendTrackedMethodAlert = mock(SendTrackedMethodAlertUseCase.class);
         TrackedMethodDocument existing = new TrackedMethodDocument();
         existing.setProjectId("project-1");
         existing.setClassName("io.errly.demo.CheckoutService");
@@ -122,8 +130,9 @@ class IngestTrackedMethodUseCaseTest {
         when(repo.findByProjectIdAndClassNameAndMethodName("project-1", "io.errly.demo.CheckoutService", "calculateTotal"))
                 .thenReturn(Optional.of(existing));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(sendTrackedMethodAlert.execute(any())).thenReturn(new SendTrackedMethodAlertUseCase.Output());
 
-        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo, sendTrackedMethodAlert);
 
         TrackedMethodDocument document = useCase.execute(new IngestTrackedMethodUseCase.Input(
                 "project-1",
@@ -139,6 +148,7 @@ class IngestTrackedMethodUseCaseTest {
     @Test
     void preservesZeroAsRealMinimumDuration() {
         TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
+        SendTrackedMethodAlertUseCase sendTrackedMethodAlert = mock(SendTrackedMethodAlertUseCase.class);
         TrackedMethodDocument existing = new TrackedMethodDocument();
         existing.setProjectId("project-1");
         existing.setClassName("io.errly.demo.CheckoutService");
@@ -153,8 +163,9 @@ class IngestTrackedMethodUseCaseTest {
         when(repo.findByProjectIdAndClassNameAndMethodName("project-1", "io.errly.demo.CheckoutService", "calculateTotal"))
                 .thenReturn(Optional.of(existing));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(sendTrackedMethodAlert.execute(any())).thenReturn(new SendTrackedMethodAlertUseCase.Output());
 
-        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo, sendTrackedMethodAlert);
 
         TrackedMethodDocument document = useCase.execute(new IngestTrackedMethodUseCase.Input(
                 "project-1",
@@ -170,7 +181,8 @@ class IngestTrackedMethodUseCaseTest {
     @Test
     void rejectsUnsupportedStatusAtUseCaseLevel() {
         TrackedMethodRepositoryPort repo = mock(TrackedMethodRepositoryPort.class);
-        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo);
+        SendTrackedMethodAlertUseCase sendTrackedMethodAlert = mock(SendTrackedMethodAlertUseCase.class);
+        IngestTrackedMethodUseCase useCase = new IngestTrackedMethodUseCase(repo, sendTrackedMethodAlert);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
                 useCase.execute(new IngestTrackedMethodUseCase.Input(

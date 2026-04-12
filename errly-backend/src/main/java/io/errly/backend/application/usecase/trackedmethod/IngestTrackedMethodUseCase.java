@@ -1,6 +1,7 @@
 package io.errly.backend.application.usecase.trackedmethod;
 
 import io.errly.backend.boundaries.IngestTrackedMethodRequest;
+import io.errly.backend.application.usecase.alert.SendTrackedMethodAlertUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.TrackedMethodDocument;
 import io.errly.backend.domain.TrackedMethodRecentError;
@@ -17,9 +18,12 @@ public class IngestTrackedMethodUseCase {
     private static final Duration TREND_WINDOW = Duration.ofHours(24);
 
     private final TrackedMethodRepositoryPort trackedMethodRepo;
+    private final SendTrackedMethodAlertUseCase sendTrackedMethodAlert;
 
-    public IngestTrackedMethodUseCase(TrackedMethodRepositoryPort trackedMethodRepo) {
+    public IngestTrackedMethodUseCase(TrackedMethodRepositoryPort trackedMethodRepo,
+                                     SendTrackedMethodAlertUseCase sendTrackedMethodAlert) {
         this.trackedMethodRepo = trackedMethodRepo;
+        this.sendTrackedMethodAlert = sendTrackedMethodAlert;
     }
 
     public record Input(String projectId, String userId, Plan plan, IngestTrackedMethodRequest payload) {}
@@ -74,7 +78,11 @@ public class IngestTrackedMethodUseCase {
 
         updateTrend(document.getTrend(), timestamp, error);
 
-        return new Output(trackedMethodRepo.save(document));
+        TrackedMethodDocument saved = trackedMethodRepo.save(document);
+        if (error) {
+            sendTrackedMethodAlert.execute(new SendTrackedMethodAlertUseCase.Input(input.projectId(), saved));
+        }
+        return new Output(saved);
     }
 
     private void validateStatus(String status) {
