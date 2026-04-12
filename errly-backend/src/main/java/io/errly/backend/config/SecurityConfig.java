@@ -22,7 +22,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/errors", "/projects/*/alerts")
+                .ignoringRequestMatchers("/api/errors", "/api/tracked-methods", "/projects/*/alerts")
             )
             .headers(headers -> headers
                 .contentSecurityPolicy(csp ->
@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .frameOptions(frame -> frame.deny())
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/errors").permitAll()
+                .requestMatchers("/api/errors", "/api/tracked-methods").permitAll()
                 .requestMatchers("/auth/login", "/auth/register").permitAll()
                 .requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
                 .anyRequest().authenticated()
