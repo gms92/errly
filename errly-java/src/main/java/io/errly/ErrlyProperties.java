@@ -8,7 +8,9 @@ public class ErrlyProperties {
 
     private String apiKey;
     private String endpoint = "https://api.errly.io/errors";
+    private String trackedMethodEndpoint = "https://api.errly.io/api/tracked-methods";
     private boolean enabled = true;
+    private boolean trackedMethodsEnabled = true;
     private boolean httpInterceptionEnabled = true;
 
     public String getApiKey() { return apiKey; }
@@ -20,9 +22,19 @@ public class ErrlyProperties {
     public String getEndpoint() { return endpoint; }
     public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
 
+    public String getTrackedMethodEndpoint() { return trackedMethodEndpoint; }
+    public void setTrackedMethodEndpoint(String trackedMethodEndpoint) {
+        this.trackedMethodEndpoint = trackedMethodEndpoint;
+    }
+
     public boolean isHttpInterceptionEnabled() { return httpInterceptionEnabled; }
     public void setHttpInterceptionEnabled(boolean httpInterceptionEnabled) {
         this.httpInterceptionEnabled = httpInterceptionEnabled;
+    }
+
+    public boolean isTrackedMethodsEnabled() { return trackedMethodsEnabled; }
+    public void setTrackedMethodsEnabled(boolean trackedMethodsEnabled) {
+        this.trackedMethodsEnabled = trackedMethodsEnabled;
     }
 
     private boolean captureOutboundHttpBody = false;
