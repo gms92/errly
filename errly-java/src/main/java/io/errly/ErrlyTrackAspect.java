@@ -24,16 +24,17 @@ public class ErrlyTrackAspect {
         }
 
         long startNanos = System.nanoTime();
+        Instant startedAt = Instant.now();
         String className = joinPoint.getSignature().getDeclaringTypeName();
         String methodName = joinPoint.getSignature().getName();
         String group = track.group();
 
         try {
             Object result = joinPoint.proceed();
-            sender.sendAsync(buildPayload(group, className, methodName, startNanos, "success"));
+            sender.sendAsync(buildPayload(group, className, methodName, startNanos, startedAt, "success"));
             return result;
         } catch (Throwable throwable) {
-            sender.sendAsync(buildPayload(group, className, methodName, startNanos, "error"));
+            sender.sendAsync(buildPayload(group, className, methodName, startNanos, startedAt, "error"));
             throw throwable;
         }
     }
@@ -43,8 +44,9 @@ public class ErrlyTrackAspect {
             String className,
             String methodName,
             long startNanos,
+            Instant startedAt,
             String status) {
         long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
-        return new TrackedMethodPayload(group, className, methodName, durationMs, status, Instant.now());
+        return new TrackedMethodPayload(group, className, methodName, durationMs, status, startedAt);
     }
 }

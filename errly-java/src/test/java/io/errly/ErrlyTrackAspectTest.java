@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -13,8 +16,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class ErrlyTrackAspectTest {
 
     public static class SampleService {
+        private final AtomicReference<Instant> enteredAt = new AtomicReference<>();
+
         @ErrlyTrack(group = "checkout")
         public String ok() {
+            enteredAt.set(Instant.now());
             return "ok";
         }
 
@@ -26,6 +32,10 @@ class ErrlyTrackAspectTest {
         @ErrlyTrack(group = "disabled")
         public String skipped() {
             return "skipped";
+        }
+
+        Instant enteredAt() {
+            return enteredAt.get();
         }
     }
 
@@ -45,6 +55,7 @@ class ErrlyTrackAspectTest {
         assertThat(payload.status()).isEqualTo("success");
         assertThat(payload.durationMs()).isGreaterThanOrEqualTo(0L);
         assertThat(payload.timestamp()).isNotNull();
+        assertThat(payload.timestamp()).isBeforeOrEqualTo(proxy.enteredAt());
     }
 
     @Test

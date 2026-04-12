@@ -21,6 +21,7 @@ public class ErrlyAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "errly", name = {"enabled", "tracked-methods-enabled"}, havingValue = "true", matchIfMissing = true)
     public TrackedMethodSender trackedMethodSender(ErrlyProperties props) {
         return new TrackedMethodSender(props.getTrackedMethodEndpoint(), props.getApiKey());
@@ -43,13 +44,6 @@ public class ErrlyAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnClass(name = "org.aspectj.lang.annotation.Aspect")
-    @ConditionalOnProperty(prefix = "errly", name = {"enabled", "tracked-methods-enabled"}, havingValue = "true", matchIfMissing = true)
-    public ErrlyTrackAspect errlyTrackAspect(TrackedMethodSender sender, ErrlyProperties props) {
-        return new ErrlyTrackAspect(sender, props);
-    }
-
-    @Bean
     @ConditionalOnProperty(name = "errly.capture-inbound-http-body", havingValue = "true")
     public FilterRegistrationBean<ErrlyContentCachingFilter> errlyContentCachingFilter() {
         var bean = new FilterRegistrationBean<>(new ErrlyContentCachingFilter());
@@ -58,9 +52,23 @@ public class ErrlyAutoConfiguration {
     }
 
     @Configuration
+    @ConditionalOnClass(name = {
+        "org.aspectj.lang.annotation.Aspect",
+        "org.aspectj.lang.ProceedingJoinPoint"
+    })
+    @ConditionalOnProperty(prefix = "errly", name = {"enabled", "tracked-methods-enabled"}, havingValue = "true", matchIfMissing = true)
+    static class TrackedMethodAopConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        public ErrlyTrackAspect errlyTrackAspect(TrackedMethodSender sender, ErrlyProperties props) {
+            return new ErrlyTrackAspect(sender, props);
+        }
+    }
+
+    @Configuration
     @ConditionalOnProperty(name = "errly.http-interception-enabled", matchIfMissing = true)
     static class HttpInterceptionConfiguration {
-
         @Configuration
         @ConditionalOnClass(name = "org.springframework.web.client.RestTemplate")
         static class RestTemplateConfig {
