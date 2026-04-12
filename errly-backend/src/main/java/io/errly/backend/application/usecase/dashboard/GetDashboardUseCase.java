@@ -6,9 +6,11 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TrackedMethodDocument;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
+import io.errly.backend.domain.port.TrackedMethodRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.stereotype.Component;
@@ -26,17 +28,20 @@ public class GetDashboardUseCase {
     private final ProjectRepositoryPort projectRepo;
     private final ErrorDocumentRepositoryPort errorRepo;
     private final ErrorRuleRepositoryPort errorRuleRepo;
+    private final TrackedMethodRepositoryPort trackedMethodRepo;
 
     public GetDashboardUseCase(UserRepositoryPort userRepo,
                                SubscriptionRepositoryPort subscriptionRepo,
                                ProjectRepositoryPort projectRepo,
                                ErrorDocumentRepositoryPort errorRepo,
-                               ErrorRuleRepositoryPort errorRuleRepo) {
+                               ErrorRuleRepositoryPort errorRuleRepo,
+                               TrackedMethodRepositoryPort trackedMethodRepo) {
         this.userRepo = userRepo;
         this.subscriptionRepo = subscriptionRepo;
         this.projectRepo = projectRepo;
         this.errorRepo = errorRepo;
         this.errorRuleRepo = errorRuleRepo;
+        this.trackedMethodRepo = trackedMethodRepo;
     }
 
     public record Input(String userEmail, String projectId) {}
@@ -47,6 +52,7 @@ public class GetDashboardUseCase {
             Integer usagePercent,
             List<Project> projects,
             List<ErrorDocument> errors,
+            List<TrackedMethodDocument> trackedMethods,
             String selectedProjectId
     ) {}
 
@@ -78,11 +84,13 @@ public class GetDashboardUseCase {
         }
 
         List<ErrorDocument> errors = Collections.emptyList();
+        List<TrackedMethodDocument> trackedMethods = Collections.emptyList();
         String selectedProjectId = null;
 
         if (activeProjectId != null) {
             List<ErrorDocument> all = errorRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
             List<ErrorRule> rules = errorRuleRepo.findAllByProjectId(activeProjectId);
+            trackedMethods = trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
             if (rules.isEmpty()) {
                 errors = all;
             } else {
@@ -101,6 +109,6 @@ public class GetDashboardUseCase {
             selectedProjectId = activeProjectId;
         }
 
-        return new Output(subscription, planLimit, usagePercent, projects, errors, selectedProjectId);
+        return new Output(subscription, planLimit, usagePercent, projects, errors, trackedMethods, selectedProjectId);
     }
 }

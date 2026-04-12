@@ -6,11 +6,13 @@ import io.errly.backend.domain.ErrorRuleStatus;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TrackedMethodDocument;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.TrackedMethodRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ class GetDashboardUseCaseTest {
     ProjectRepositoryPort projectRepo;
     ErrorDocumentRepositoryPort errorRepo;
     ErrorRuleRepositoryPort errorRuleRepo;
+    TrackedMethodRepositoryPort trackedMethodRepo;
     GetDashboardUseCase useCase;
 
     @BeforeEach
@@ -41,8 +44,10 @@ class GetDashboardUseCaseTest {
         projectRepo = mock(ProjectRepositoryPort.class);
         errorRepo = mock(ErrorDocumentRepositoryPort.class);
         errorRuleRepo = mock(ErrorRuleRepositoryPort.class);
+        trackedMethodRepo = mock(TrackedMethodRepositoryPort.class);
         when(errorRuleRepo.findAllByProjectId(any())).thenReturn(List.of());
-        useCase = new GetDashboardUseCase(userRepo, subscriptionRepo, projectRepo, errorRepo, errorRuleRepo);
+        when(trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(any())).thenReturn(List.of());
+        useCase = new GetDashboardUseCase(userRepo, subscriptionRepo, projectRepo, errorRepo, errorRuleRepo, trackedMethodRepo);
     }
 
     private User userWithId(String id, String email) {
@@ -104,7 +109,30 @@ class GetDashboardUseCaseTest {
         assertThat(output.usagePercent()).isEqualTo(20);
         assertThat(output.projects()).containsExactly(project);
         assertThat(output.errors()).containsExactly(error);
+        assertThat(output.trackedMethods()).isEmpty();
         assertThat(output.selectedProjectId()).isEqualTo(projectId);
+    }
+
+    @Test
+    void returnsTrackedMethodsForSelectedProject() {
+        String email = "user@example.com";
+        String userId = "user-1";
+        String projectId = "proj-1";
+
+        User user = userWithId(userId, email);
+        when(userRepo.findByEmail(email)).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId(userId)).thenReturn(Optional.empty());
+
+        Project project = projectWithId(projectId);
+        when(projectRepo.findByUserId(userId)).thenReturn(List.of(project));
+
+        TrackedMethodDocument trackedMethod = new TrackedMethodDocument();
+        trackedMethod.setProjectId(projectId);
+        when(trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(projectId)).thenReturn(List.of(trackedMethod));
+
+        GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, projectId));
+
+        assertThat(output.trackedMethods()).containsExactly(trackedMethod);
     }
 
     @Test

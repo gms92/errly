@@ -2,6 +2,7 @@ package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.Plan;
@@ -57,6 +58,9 @@ class DashboardBannerTest {
     GetErrorDetailUseCase getErrorDetailUseCase;
 
     @MockBean
+    GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
+
+    @MockBean
     io.errly.backend.domain.port.UserRepositoryPort userRepo;
 
     @MockBean
@@ -87,7 +91,7 @@ class DashboardBannerTest {
     void showsRedBannerAt100Percent() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 5000L);
         when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, 5000L, 100, Collections.emptyList(), Collections.emptyList(), null)
+            new GetDashboardUseCase.Output(sub, 5000L, 100, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
         );
 
         mockMvc.perform(get("/dashboard"))
@@ -100,7 +104,7 @@ class DashboardBannerTest {
     void showsYellowBannerAt80Percent() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 4000L);
         when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, 5000L, 80, Collections.emptyList(), Collections.emptyList(), null)
+            new GetDashboardUseCase.Output(sub, 5000L, 80, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
         );
 
         mockMvc.perform(get("/dashboard"))
@@ -113,7 +117,7 @@ class DashboardBannerTest {
     void noLimitBannerForBusiness() throws Exception {
         Subscription sub = buildSubscription(Plan.BUSINESS, 999999L);
         when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, Long.MAX_VALUE, 0, Collections.emptyList(), Collections.emptyList(), null)
+            new GetDashboardUseCase.Output(sub, Long.MAX_VALUE, 0, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
         );
 
         mockMvc.perform(get("/dashboard"))

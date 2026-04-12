@@ -2,6 +2,7 @@ package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.User;
@@ -51,6 +52,9 @@ class ErrorActionControllerTest {
 
     @MockBean
     GetErrorDetailUseCase getErrorDetailUseCase;
+
+    @MockBean
+    GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
 
     @MockBean
     UserRepositoryPort userRepo;
