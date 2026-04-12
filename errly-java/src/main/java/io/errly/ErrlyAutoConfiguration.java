@@ -21,6 +21,12 @@ public class ErrlyAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "errly", name = {"enabled", "tracked-methods-enabled"}, havingValue = "true", matchIfMissing = true)
+    public TrackedMethodSender trackedMethodSender(ErrlyProperties props) {
+        return new TrackedMethodSender(props.getTrackedMethodEndpoint(), props.getApiKey());
+    }
+
+    @Bean
     public BodyMasker bodyMasker(ErrlyProperties props) {
         return new BodyMasker(props);
     }
@@ -34,6 +40,13 @@ public class ErrlyAutoConfiguration {
     @ConditionalOnProperty(name = "errly.capture-uncaught-exceptions", matchIfMissing = true)
     public ErrlyUncaughtExceptionHandler errlyUncaughtExceptionHandler(ErrorSender sender, ErrlyProperties props) {
         return new ErrlyUncaughtExceptionHandler(sender, props);
+    }
+
+    @Bean
+    @ConditionalOnClass(name = "org.aspectj.lang.annotation.Aspect")
+    @ConditionalOnProperty(prefix = "errly", name = {"enabled", "tracked-methods-enabled"}, havingValue = "true", matchIfMissing = true)
+    public ErrlyTrackAspect errlyTrackAspect(TrackedMethodSender sender, ErrlyProperties props) {
+        return new ErrlyTrackAspect(sender, props);
     }
 
     @Bean
