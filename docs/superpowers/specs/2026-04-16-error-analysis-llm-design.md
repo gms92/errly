@@ -69,6 +69,8 @@ Implementação real de `LlmServicePort`, responsável por:
 - usar configuração por propriedades
 - devolver um resultado estruturado já validado ou uma falha controlada
 
+Na V1, o provider inicial será OpenAI usando `gpt-5.4-mini`, mas a implementação deve preservar a troca futura de provedor sem alterar `IngestErrorUseCase` ou o contrato persistido no `ErrorDocument`.
+
 O `StubLlmService` continua existindo como fallback para ambientes sem configuração, mas não deve mais ser tratado como análise real de produto.
 
 ### 2. `ErrorAnalysisPromptFactory`
@@ -222,6 +224,11 @@ A integração real deve ser controlada por propriedades, com suporte a:
 - limite de caracteres enviados
 - chave de API via ambiente seguro
 
+Na V1:
+
+- `provider = openai`
+- `model = gpt-5.4-mini`
+
 Sem configuração válida, o comportamento esperado é `analysisStatus = skipped`.
 
 ## Testes
@@ -269,6 +276,8 @@ Enviar contexto demais para o LLM pode expor dados sensíveis. Por isso a V1 dev
 
 - A análise é gerada apenas uma vez, no momento em que um erro novo é ingerido.
 - A resposta do LLM deve ser em inglês.
+- O provider inicial será OpenAI com `gpt-5.4-mini`.
+- A arquitetura deve continuar preparada para troca futura de provider.
 - O resultado é persistido em campos estruturados no `ErrorDocument`.
 - A UI renderiza a análise por seções, não por texto livre.
 - Falhas do LLM nunca impedem a ingestão do erro.
