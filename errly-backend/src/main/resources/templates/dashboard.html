@@ -964,61 +964,6 @@
             </div>
         </div>
 
-        <div th:if="${trackedMethods != null and !#lists.isEmpty(trackedMethods)}" class="section-block">
-            <div class="section-title">
-                <h2>Tracked methods</h2>
-                <p th:text="${#lists.size(trackedMethods) + ' methods'}"></p>
-            </div>
-
-            <div class="tracked-method-grid">
-                <div th:each="trackedMethod : ${trackedMethods}"
-                     class="tracked-method-card"
-                     th:with="errorRate=${trackedMethod.executionCount > 0 ? (trackedMethod.errorCount * 100.0 / trackedMethod.executionCount) : 0},
-                              minLatency=${trackedMethod.minDurationMs >= 0 ? trackedMethod.minDurationMs + ' ms' : 'n/a'}">
-
-                    <div class="tracked-method-card-head">
-                        <div class="tracked-method-title">
-                            <div class="tracked-method-name" th:text="${trackedMethod.methodName}"></div>
-                            <div class="tracked-method-group"
-                                 th:text="${trackedMethod.group != null ? trackedMethod.group : 'Ungrouped'}"></div>
-                        </div>
-                        <a th:href="@{/tracked-methods/{id}(id=${trackedMethod.id})}" class="tracked-method-link">Open →</a>
-                    </div>
-
-                    <div class="tracked-method-metrics">
-                        <div class="tracked-method-metric">
-                            <div class="tracked-method-metric-label">Executions</div>
-                            <div class="tracked-method-metric-value big accent" th:text="${trackedMethod.executionCount}"></div>
-                        </div>
-                        <div class="tracked-method-metric">
-                            <div class="tracked-method-metric-label">Errors</div>
-                            <div class="tracked-method-metric-value big warn"
-                                 th:text="${trackedMethod.errorCount}"></div>
-                        </div>
-                        <div class="tracked-method-metric">
-                            <div class="tracked-method-metric-label">Error rate</div>
-                            <div class="tracked-method-metric-value good">
-                                <span th:text="${#numbers.formatDecimal(errorRate, 1, 1)}"></span><span>%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tracked-method-footer">
-                        <div class="tracked-method-latency">
-                            <span>Latency total </span>
-                            <strong th:text="${trackedMethod.totalDurationMs + ' ms'}"></strong>
-                        </div>
-                        <div class="tracked-method-latency">
-                            <span>Min </span>
-                            <strong th:text="${minLatency}"></strong>
-                            <span> · Max </span>
-                            <strong th:text="${trackedMethod.maxDurationMs + ' ms'}"></strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <!-- Empty state -->
         <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
             <div class="empty-icon">⬡</div>

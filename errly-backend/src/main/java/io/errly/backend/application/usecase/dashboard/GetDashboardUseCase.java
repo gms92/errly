@@ -16,7 +16,9 @@ import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -90,7 +92,9 @@ public class GetDashboardUseCase {
         if (activeProjectId != null) {
             List<ErrorDocument> all = errorRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
             List<ErrorRule> rules = errorRuleRepo.findAllByProjectId(activeProjectId);
-            trackedMethods = trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId);
+            trackedMethods = deduplicateTrackedMethods(
+                    trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId)
+            );
             if (rules.isEmpty()) {
                 errors = all;
             } else {
@@ -110,5 +114,23 @@ public class GetDashboardUseCase {
         }
 
         return new Output(subscription, planLimit, usagePercent, projects, errors, trackedMethods, selectedProjectId);
+    }
+
+    private List<TrackedMethodDocument> deduplicateTrackedMethods(List<TrackedMethodDocument> trackedMethods) {
+        Map<String, TrackedMethodDocument> unique = new LinkedHashMap<>();
+        for (TrackedMethodDocument trackedMethod : trackedMethods) {
+            unique.putIfAbsent(trackedMethodKey(trackedMethod), trackedMethod);
+        }
+        return List.copyOf(unique.values());
+    }
+
+    private String trackedMethodKey(TrackedMethodDocument trackedMethod) {
+        return String.join("|",
+                safe(trackedMethod.getClassName()),
+                safe(trackedMethod.getMethodName()));
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value;
     }
 }

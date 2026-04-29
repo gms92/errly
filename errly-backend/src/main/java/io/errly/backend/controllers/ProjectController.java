@@ -5,11 +5,11 @@ import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.UserRepositoryPort;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 @Controller
 @RequestMapping("/projects")
@@ -37,9 +37,9 @@ public class ProjectController {
 
     @PostMapping
     public String createProject(@RequestParam String name,
-                                @AuthenticationPrincipal UserDetails userDetails,
+                                Principal principal,
                                 Model model) {
-        User user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
+        User user = userRepo.findByEmail(principal.getName()).orElseThrow();
         var output = createProjectUseCase.execute(new CreateProjectUseCase.Input(user, name));
         model.addAttribute("apiKey", output.plainApiKey());
         model.addAttribute("projectName", name);
@@ -48,17 +48,17 @@ public class ProjectController {
 
     @PostMapping("/{id}/delete")
     public String deleteProject(@PathVariable String id,
-                                @AuthenticationPrincipal UserDetails userDetails) {
-        User user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
+                                Principal principal) {
+        User user = userRepo.findByEmail(principal.getName()).orElseThrow();
         deleteProjectUseCase.execute(new DeleteProjectUseCase.Input(id, user.getId()));
         return "redirect:/dashboard";
     }
 
     @GetMapping("/{id}/settings")
     public String settingsPage(@PathVariable String id,
-                               @AuthenticationPrincipal UserDetails userDetails,
+                               Principal principal,
                                Model model) {
-        User user = userRepo.findByEmail(userDetails.getUsername()).orElseThrow();
+        User user = userRepo.findByEmail(principal.getName()).orElseThrow();
         var output = listProjectsUseCase.execute(new ListUserProjectsUseCase.Input(user.getId()));
         var project = output.projects().stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
         if (project == null) return "redirect:/dashboard";

@@ -3,11 +3,11 @@ package io.errly.backend.controllers;
 import io.errly.backend.application.usecase.account.DeleteAccountUseCase;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 @Controller
 @RequestMapping("/account")
@@ -22,19 +22,19 @@ public class AccountController {
     }
 
     @GetMapping("/settings")
-    public String settingsPage(@AuthenticationPrincipal UserDetails userDetails, Model model) {
-        model.addAttribute("email", userDetails.getUsername());
+    public String settingsPage(Principal principal, Model model) {
+        model.addAttribute("email", principal.getName());
         return "account/settings";
     }
 
     @PostMapping("/delete")
     public String deleteAccount(@RequestParam String confirmEmail,
-                                @AuthenticationPrincipal UserDetails userDetails,
+                                Principal principal,
                                 HttpServletRequest request) {
-        if (!confirmEmail.equalsIgnoreCase(userDetails.getUsername())) {
+        if (!confirmEmail.equalsIgnoreCase(principal.getName())) {
             return "redirect:/account/settings?error=email";
         }
-        String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
+        String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
         deleteAccountUseCase.execute(new DeleteAccountUseCase.Input(userId));
         request.getSession().invalidate();
         return "redirect:/auth/login?deleted=true";

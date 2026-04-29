@@ -136,6 +136,41 @@ class GetDashboardUseCaseTest {
     }
 
     @Test
+    void deduplicatesTrackedMethodsOnDashboardByClassAndMethod() {
+        String email = "user@example.com";
+        String userId = "user-1";
+        String projectId = "proj-1";
+
+        User user = userWithId(userId, email);
+        when(userRepo.findByEmail(email)).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId(userId)).thenReturn(Optional.empty());
+
+        Project project = projectWithId(projectId);
+        when(projectRepo.findByUserId(userId)).thenReturn(List.of(project));
+
+        TrackedMethodDocument older = new TrackedMethodDocument();
+        older.setId("tm-older");
+        older.setProjectId(projectId);
+        older.setGroup("legacy");
+        older.setClassName("io.errly.demo.CheckoutService");
+        older.setMethodName("calculateTotal");
+
+        TrackedMethodDocument newer = new TrackedMethodDocument();
+        newer.setId("tm-newer");
+        newer.setProjectId(projectId);
+        newer.setGroup("checkout");
+        newer.setClassName("io.errly.demo.CheckoutService");
+        newer.setMethodName("calculateTotal");
+
+        when(trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(projectId))
+                .thenReturn(List.of(newer, older));
+
+        GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, projectId));
+
+        assertThat(output.trackedMethods()).containsExactly(newer);
+    }
+
+    @Test
     void selectsFirstProjectWhenProjectIdNotProvided() {
         String email = "user@example.com";
         String userId = "user-1";

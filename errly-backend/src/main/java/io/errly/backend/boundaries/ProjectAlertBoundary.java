@@ -4,10 +4,10 @@ import io.errly.backend.application.usecase.project.UpdateAlertSettingsUseCase;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/projects")
@@ -25,9 +25,9 @@ public class ProjectAlertBoundary {
     public ResponseEntity<Void> updateAlertSettings(
             @PathVariable String id,
             @RequestBody @Valid UpdateAlertSettingsRequest request,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            Principal principal) {
 
-        String userId = userRepo.findByEmail(userDetails.getUsername()).orElseThrow().getId();
+        String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
         try {
             updateAlertSettingsUseCase.execute(
                 new UpdateAlertSettingsUseCase.Input(id, userId, request.isAlertEmailsEnabled(),
