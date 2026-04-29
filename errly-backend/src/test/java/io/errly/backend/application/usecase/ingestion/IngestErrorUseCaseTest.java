@@ -10,6 +10,8 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.application.usecase.alert.SendResolvedReturnedAlertUseCase;
 import io.errly.backend.domain.ErrorRule;
 import io.errly.backend.domain.ErrorRuleStatus;
+import io.errly.backend.domain.ErrorAnalysisResult;
+import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
@@ -21,6 +23,7 @@ import org.springframework.core.task.TaskExecutor;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -60,7 +63,7 @@ class IngestErrorUseCaseTest {
         when(sendNewErrorAlert.execute(any())).thenReturn(new SendNewErrorAlertUseCase.Output());
         when(sendSpikeAlert.execute(any())).thenReturn(new SendSpikeAlertUseCase.Output());
         when(errorRepo.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(llmService.analyze(any())).thenReturn("analysis result");
+        when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.skipped());
 
         bodyMaskingService = new BodyMaskingService(new ObjectMapper());
         useCase = new IngestErrorUseCase(errorRepo, llmService, bodyPort, enforceUseCase,
@@ -85,6 +88,17 @@ class IngestErrorUseCaseTest {
     void createsNewErrorDocument() {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
+        when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.completed(
+                "Null dereference while saving user",
+                "The service dereferences a null dependency or request field before validation.",
+                List.of("A repository bean may be null", "The incoming payload may be missing a required field"),
+                List.of("Top frame is Foo.bar line 10", "Exception type is NullPointerException"),
+                List.of("Add a null guard around the object used on line 10", "Log the payload field used before dereference"),
+                List.of("Validate the request before calling Foo.bar"),
+                "medium",
+                "gpt-5.4-mini",
+                Instant.parse("2026-04-16T10:15:30Z")
+        ));
 
         IngestErrorUseCase.Output output = useCase.execute(
                 new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
@@ -95,8 +109,64 @@ class IngestErrorUseCaseTest {
         assertThat(doc.getTopClass()).isEqualTo("Foo");
         assertThat(doc.getTopMethod()).isEqualTo("bar");
         assertThat(doc.getTopLine()).isEqualTo(10);
-        assertThat(doc.getAnalysis()).isEqualTo("analysis result");
+        assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
+        assertThat(doc.getAnalysisSummary()).isEqualTo("Null dereference while saving user");
+        assertThat(doc.getAnalysisProbableRootCause()).contains("null");
+        assertThat(doc.getAnalysisAlternativeHypotheses()).hasSize(2);
+        assertThat(doc.getAnalysisObservedEvidence()).contains("Top frame is Foo.bar line 10");
+        assertThat(doc.getAnalysisValidationSteps()).contains("Add a null guard around the object used on line 10");
+        assertThat(doc.getAnalysisSuggestedFix()).contains("Validate the request before calling Foo.bar");
+        assertThat(doc.getAnalysisConfidence()).isEqualTo("medium");
+        assertThat(doc.getAnalysisModel()).isEqualTo("gpt-5.4-mini");
+        assertThat(doc.getAnalysisGeneratedAt()).isEqualTo(Instant.parse("2026-04-16T10:15:30Z"));
         verify(llmService).analyze(any());
+        verify(errorRepo, times(2)).save(any());
+    }
+
+    @Test
+    void persistsSkippedAnalysisWhenProviderReturnsSkipped() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+        when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.skipped());
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
+
+        ErrorDocument doc = output.document();
+        assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.SKIPPED);
+        assertThat(doc.getAnalysisSummary()).isNull();
+        assertThat(doc.getAnalysis()).isNull();
+        verify(llmService).analyze(any());
+        verify(errorRepo, times(2)).save(any());
+    }
+
+    @Test
+    void marksAnalysisAsFailedWhenProviderThrows() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+        when(llmService.analyze(any())).thenThrow(new RuntimeException("provider timeout"));
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
+
+        ErrorDocument doc = output.document();
+        assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
+        assertThat(doc.getAnalysisSummary()).isNull();
+        verify(errorRepo, times(2)).save(any());
+    }
+
+    @Test
+    void marksAnalysisAsFailedWhenProviderReturnsNull() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+        when(llmService.analyze(any())).thenReturn(null);
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
+
+        ErrorDocument doc = output.document();
+        assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
+        assertThat(doc.getAnalysisSummary()).isNull();
         verify(errorRepo, times(2)).save(any());
     }
 
@@ -122,6 +192,7 @@ class IngestErrorUseCaseTest {
         assertThat(doc.getCount()).isEqualTo(4L);
         assertThat(doc.getLastSeenAt()).isNotNull();
         verify(errorRepo).save(existing);
+        verify(llmService, never()).analyze(any());
     }
 
     @Test

@@ -41,5 +41,15 @@ spring:
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
 
+errly:
+  llm:
+    enabled: ${ERRLY_LLM_ENABLED:false}
+    provider: ${ERRLY_LLM_PROVIDER:openai}
+    model: ${ERRLY_LLM_MODEL:gpt-5.4-mini}
+    base-url: ${ERRLY_LLM_BASE_URL:https://api.openai.com/v1}
+    api-key: ${OPENAI_API_KEY:}
+    timeout-millis: ${ERRLY_LLM_TIMEOUT_MILLIS:4000}
+    max-input-chars: ${ERRLY_LLM_MAX_INPUT_CHARS:12000}
+
 server:
   port: 8080

@@ -8,6 +8,7 @@ import io.errly.backend.application.usecase.alert.SendSpikeAlertUseCase;
 import io.errly.backend.application.usecase.subscription.EnforceSubscriptionLimitUseCase;
 import io.errly.backend.domain.ErrorRule;
 import io.errly.backend.domain.ErrorRuleStatus;
+import io.errly.backend.domain.ErrorAnalysisResult;
 import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
@@ -177,8 +178,20 @@ public class IngestErrorUseCase {
 
         ErrorDocument saved = errorRepo.save(doc);
         log.debug("INGEST new error saved: docId={} class={}", saved.getId(), saved.getExceptionClass());
-        String analysis = llmService.analyze(saved);
-        saved.setAnalysis(analysis);
+        ErrorAnalysisResult analysis;
+        try {
+            analysis = llmService.analyze(saved);
+        } catch (RuntimeException e) {
+            log.error("INGEST analysis failed: projectId={} docId={} class={}",
+                    input.projectId(), saved.getId(), saved.getExceptionClass(), e);
+            analysis = ErrorAnalysisResult.failed();
+        }
+        if (analysis == null) {
+            log.warn("INGEST analysis returned null: projectId={} docId={} class={}",
+                    input.projectId(), saved.getId(), saved.getExceptionClass());
+            analysis = ErrorAnalysisResult.failed();
+        }
+        applyAnalysis(saved, analysis);
         ErrorDocument finalSaved = errorRepo.save(saved);
 
         if (input.plan() != Plan.FREE) {
@@ -193,6 +206,19 @@ public class IngestErrorUseCase {
         }
 
         return new Output(finalSaved);
+    }
+
+    private void applyAnalysis(ErrorDocument document, ErrorAnalysisResult analysis) {
+        document.setAnalysisStatus(analysis.status());
+        document.setAnalysisSummary(analysis.summary());
+        document.setAnalysisProbableRootCause(analysis.probableRootCause());
+        document.setAnalysisAlternativeHypotheses(new ArrayList<>(analysis.alternativeHypotheses()));
+        document.setAnalysisObservedEvidence(new ArrayList<>(analysis.observedEvidence()));
+        document.setAnalysisValidationSteps(new ArrayList<>(analysis.validationSteps()));
+        document.setAnalysisSuggestedFix(new ArrayList<>(analysis.suggestedFix()));
+        document.setAnalysisConfidence(analysis.confidence());
+        document.setAnalysisModel(analysis.model());
+        document.setAnalysisGeneratedAt(analysis.generatedAt());
     }
 
     private void updateRecentHits(ErrorDocument doc) {

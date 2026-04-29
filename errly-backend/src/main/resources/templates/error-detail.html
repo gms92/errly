@@ -280,6 +280,30 @@
             background: rgba(52,211,153,0.04);
         }
 
+        .analysis-section {
+            margin-bottom: 14px;
+        }
+
+        .analysis-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .analysis-list {
+            margin-top: 0;
+            padding-left: 18px;
+            color: #cbd5e1;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .analysis-list li + li {
+            margin-top: 4px;
+        }
+
+        .analysis-unavailable {
+            color: #94a3b8;
+        }
+
         /* Stacktrace */
         .stacktrace-pre {
             font-family: var(--font-mono);
@@ -445,9 +469,54 @@
             </div>
 
             <!-- AI Analysis -->
-            <div class="card" th:if="${error.analysis != null}">
+            <div class="card" th:if="${analysisStructured}">
                 <p class="section-label">AI analysis</p>
-                <div class="analysis-box" th:text="${error.analysis}"></div>
+                <div class="analysis-section" th:if="${analysisSummary != null}">
+                    <p class="bodies-label">Summary</p>
+                    <div class="analysis-box" th:text="${analysisSummary}"></div>
+                </div>
+                <div class="analysis-section" th:if="${analysisProbableRootCause != null}">
+                    <p class="bodies-label">Probable root cause</p>
+                    <div class="analysis-box" th:text="${analysisProbableRootCause}"></div>
+                </div>
+                <div class="analysis-section" th:if="${analysisAlternativeHypotheses != null and !#lists.isEmpty(analysisAlternativeHypotheses)}">
+                    <p class="bodies-label">Alternative hypotheses</p>
+                    <ul class="analysis-list">
+                        <li th:each="item : ${analysisAlternativeHypotheses}" th:text="${item}"></li>
+                    </ul>
+                </div>
+                <div class="analysis-section" th:if="${analysisObservedEvidence != null and !#lists.isEmpty(analysisObservedEvidence)}">
+                    <p class="bodies-label">Observed evidence</p>
+                    <ul class="analysis-list">
+                        <li th:each="item : ${analysisObservedEvidence}" th:text="${item}"></li>
+                    </ul>
+                </div>
+                <div class="analysis-section" th:if="${analysisValidationSteps != null and !#lists.isEmpty(analysisValidationSteps)}">
+                    <p class="bodies-label">How to validate</p>
+                    <ul class="analysis-list">
+                        <li th:each="item : ${analysisValidationSteps}" th:text="${item}"></li>
+                    </ul>
+                </div>
+                <div class="analysis-section" th:if="${analysisSuggestedFix != null and !#lists.isEmpty(analysisSuggestedFix)}">
+                    <p class="bodies-label">Suggested fix</p>
+                    <ul class="analysis-list">
+                        <li th:each="item : ${analysisSuggestedFix}" th:text="${item}"></li>
+                    </ul>
+                </div>
+                <div class="analysis-section" th:if="${analysisConfidence != null}">
+                    <p class="bodies-label">Confidence</p>
+                    <div class="analysis-box" th:text="${analysisConfidence}"></div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${analysisLegacy}">
+                <p class="section-label">AI analysis</p>
+                <div class="analysis-box" th:text="${analysisLegacyText}"></div>
+            </div>
+
+            <div class="card" th:if="${analysisUnavailable}">
+                <p class="section-label">AI analysis</p>
+                <div class="analysis-box analysis-unavailable">Analysis unavailable.</div>
             </div>
 
             <!-- Stacktrace -->

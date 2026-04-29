@@ -1,0 +1,179 @@
+package io.errly.backend.controllers;
+
+import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
+import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
+import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
+import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
+import io.errly.backend.domain.ErrorAnalysisStatus;
+import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.UserRepositoryPort;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@WebMvcTest(controllers = DashboardController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
+@Import(ErrorDetailControllerTest.TestSecurityConfig.class)
+class ErrorDetailControllerTest {
+
+    @TestConfiguration
+    @EnableWebSecurity
+    static class TestSecurityConfig {
+        @Bean
+        SecurityFilterChain testFilterChain(HttpSecurity http) throws Exception {
+            http.csrf(csrf -> csrf.disable())
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
+            return http.build();
+        }
+    }
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockBean
+    GetDashboardUseCase getDashboardUseCase;
+
+    @MockBean
+    GetErrorDetailUseCase getErrorDetailUseCase;
+
+    @MockBean
+    GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
+
+    @MockBean
+    UserRepositoryPort userRepo;
+
+    @MockBean
+    IgnoreErrorUseCase ignoreErrorUseCase;
+
+    @MockBean
+    ResolveErrorUseCase resolveErrorUseCase;
+
+    @MockBean
+    io.errly.backend.config.RateLimitingConfig rateLimitingConfig;
+
+    private User buildUserWithId(String id) throws Exception {
+        User user = new User();
+        var field = User.class.getDeclaredField("id");
+        field.setAccessible(true);
+        field.set(user, id);
+        return user;
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void errorDetailRendersStructuredAnalysisSections() throws Exception {
+        User user = buildUserWithId("user-1");
+        ErrorDocument error = new ErrorDocument();
+        error.setId("err-1");
+        error.setProjectId("proj-1");
+        error.setExceptionClass("java.lang.NullPointerException");
+        error.setMessage("null");
+        error.setStacktrace("at Foo.bar(Foo.java:10)");
+        error.setTopClass("Foo");
+        error.setTopMethod("bar");
+        error.setTopLine(10);
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysisSummary("Null dereference while saving user");
+        error.setAnalysisProbableRootCause("A dependency was null before validation.");
+        error.setAnalysisAlternativeHypotheses(List.of("Repository bean is missing"));
+        error.setAnalysisObservedEvidence(List.of("Stacktrace shows Foo.bar line 10"));
+        error.setAnalysisValidationSteps(List.of("Check the injected dependency"));
+        error.setAnalysisSuggestedFix(List.of("Add a null guard before dereference"));
+        error.setAnalysisConfidence("medium");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
+
+        mockMvc.perform(get("/errors/err-1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error-detail"))
+                .andExpect(model().attribute("error", error))
+                .andExpect(content().string(containsString("Probable root cause")))
+                .andExpect(content().string(containsString("Alternative hypotheses")))
+                .andExpect(content().string(containsString("Observed evidence")))
+                .andExpect(content().string(containsString("How to validate")))
+                .andExpect(content().string(containsString("Suggested fix")))
+                .andExpect(content().string(containsString("Confidence")))
+                .andExpect(content().string(containsString("Null dereference while saving user")))
+                .andExpect(content().string(containsString("Repository bean is missing")))
+                .andExpect(content().string(containsString("Add a null guard before dereference")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void errorDetailFallsBackToLegacyAnalysisText() throws Exception {
+        User user = buildUserWithId("user-1");
+        ErrorDocument error = new ErrorDocument();
+        error.setId("err-legacy");
+        error.setProjectId("proj-1");
+        error.setExceptionClass("java.lang.IllegalStateException");
+        error.setMessage("legacy");
+        error.setStacktrace("at Foo.bar(Foo.java:10)");
+        error.setTopClass("Foo");
+        error.setTopMethod("bar");
+        error.setTopLine(10);
+        error.setAnalysis("Legacy free-text analysis.");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
+
+        mockMvc.perform(get("/errors/err-legacy"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error-detail"))
+                .andExpect(content().string(containsString("AI analysis")))
+                .andExpect(content().string(containsString("Legacy free-text analysis.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void errorDetailFallsBackToLegacyAnalysisWhenCompletedHasNoStructuredContent() throws Exception {
+        User user = buildUserWithId("user-1");
+        ErrorDocument error = new ErrorDocument();
+        error.setId("err-completed-legacy");
+        error.setProjectId("proj-1");
+        error.setExceptionClass("java.lang.IllegalStateException");
+        error.setMessage("legacy");
+        error.setStacktrace("at Foo.bar(Foo.java:10)");
+        error.setTopClass("Foo");
+        error.setTopMethod("bar");
+        error.setTopLine(10);
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysis("Legacy completed analysis.");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
+
+        mockMvc.perform(get("/errors/err-completed-legacy"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error-detail"))
+                .andExpect(content().string(containsString("Legacy completed analysis.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
+    }
+}
