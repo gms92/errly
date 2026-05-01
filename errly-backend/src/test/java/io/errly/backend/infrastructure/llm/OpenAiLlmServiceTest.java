@@ -72,13 +72,9 @@ class OpenAiLlmServiceTest {
     void returnsCompletedResultWhenClientReturnsValidJson() {
         when(client.createResponse(any())).thenReturn("""
                 {
-                  "summary": "Null dereference while saving user",
-                  "probableRootCause": "A dependency was null before validation",
-                  "alternativeHypotheses": ["Repository bean is missing"],
-                  "observedEvidence": ["Stacktrace shows Foo.bar"],
-                  "validationSteps": ["Check the injected bean"],
-                  "suggestedFix": ["Add a null guard"],
-                  "confidence": "medium"
+                  "category": "Backend Bug",
+                  "explanation": "The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.",
+                  "investigationPrompt": "Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference."
                 }
                 """);
 
@@ -92,13 +88,9 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
-        assertThat(result.summary()).isEqualTo("Null dereference while saving user");
-        assertThat(result.probableRootCause()).isEqualTo("A dependency was null before validation");
-        assertThat(result.alternativeHypotheses()).containsExactly("Repository bean is missing");
-        assertThat(result.observedEvidence()).containsExactly("Stacktrace shows Foo.bar");
-        assertThat(result.validationSteps()).containsExactly("Check the injected bean");
-        assertThat(result.suggestedFix()).containsExactly("Add a null guard");
-        assertThat(result.confidence()).isEqualTo("medium");
+        assertThat(result.category()).isEqualTo("Backend Bug");
+        assertThat(result.explanation()).isEqualTo("The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.");
+        assertThat(result.investigationPrompt()).isEqualTo("Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference.");
         assertThat(result.model()).isEqualTo("gpt-5.4-mini");
         assertThat(result.generatedAt()).isNotNull();
     }
@@ -117,7 +109,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.summary()).isNull();
+        assertThat(result.explanation()).isNull();
     }
 
     @Test
@@ -134,7 +126,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.summary()).isNull();
+        assertThat(result.explanation()).isNull();
     }
 
     @Test
@@ -165,7 +157,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.summary()).isNull();
+        assertThat(result.explanation()).isNull();
     }
 
     private ErrorDocument sampleError() {

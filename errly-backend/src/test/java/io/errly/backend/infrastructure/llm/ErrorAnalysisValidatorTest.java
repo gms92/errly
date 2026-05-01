@@ -16,52 +16,37 @@ class ErrorAnalysisValidatorTest {
     void parseAcceptsStrictValidJson() {
         ErrorAnalysisResult result = validator.parse("""
                 {
-                  "summary": "Null dereference while saving user",
-                  "probableRootCause": "A dependency was null before validation",
-                  "alternativeHypotheses": [" Repository bean is missing "],
-                  "observedEvidence": [" Stacktrace shows Foo.bar "],
-                  "validationSteps": [" Check the injected bean "],
-                  "suggestedFix": [" Add a null guard "],
-                  "confidence": "medium"
+                  "category": "Backend Bug",
+                  "explanation": "The error is a null dereference while saving the user. It happens because the service accesses a dependency before validating it.",
+                  "investigationPrompt": "Investigate the null path in Foo.bar, confirm which dependency is null, and adjust validation or initialization before dereferencing it."
                 }
                 """);
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
-        assertThat(result.summary()).isEqualTo("Null dereference while saving user");
-        assertThat(result.probableRootCause()).isEqualTo("A dependency was null before validation");
-        assertThat(result.alternativeHypotheses()).containsExactly("Repository bean is missing");
-        assertThat(result.observedEvidence()).containsExactly("Stacktrace shows Foo.bar");
-        assertThat(result.validationSteps()).containsExactly("Check the injected bean");
-        assertThat(result.suggestedFix()).containsExactly("Add a null guard");
-        assertThat(result.confidence()).isEqualTo("medium");
+        assertThat(result.category()).isEqualTo("Backend Bug");
+        assertThat(result.explanation()).isEqualTo("The error is a null dereference while saving the user. It happens because the service accesses a dependency before validating it.");
+        assertThat(result.investigationPrompt()).isEqualTo("Investigate the null path in Foo.bar, confirm which dependency is null, and adjust validation or initialization before dereferencing it.");
     }
 
     @Test
     void parseRejectsMissingRequiredField() {
         assertThatThrownBy(() -> validator.parse("""
                 {
-                  "summary": "x",
-                  "probableRootCause": "y",
-                  "observedEvidence": [],
-                  "validationSteps": [],
-                  "suggestedFix": [],
-                  "confidence": "medium"
+                  "category": "Backend Bug",
+                  "explanation": "x"
                 }
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("alternativeHypotheses");
+                .hasMessageContaining("investigationPrompt");
     }
 
     @Test
-    void parseRejectsInvalidConfidence() {
+    void parseRejectsUnknownField() {
         assertThatThrownBy(() -> validator.parse("""
                 {
-                  "summary": "x",
-                  "probableRootCause": "y",
-                  "alternativeHypotheses": [],
-                  "observedEvidence": [],
-                  "validationSteps": [],
-                  "suggestedFix": [],
+                  "category": "Backend Bug",
+                  "explanation": "x",
+                  "investigationPrompt": "y",
                   "confidence": "very-high"
                 }
                 """))
@@ -70,19 +55,28 @@ class ErrorAnalysisValidatorTest {
     }
 
     @Test
-    void parseRejectsBlankArrayItems() {
+    void parseRejectsBlankTextField() {
         assertThatThrownBy(() -> validator.parse("""
                 {
-                  "summary": "x",
-                  "probableRootCause": "y",
-                  "alternativeHypotheses": [" "],
-                  "observedEvidence": [],
-                  "validationSteps": [],
-                  "suggestedFix": [],
-                  "confidence": "medium"
+                  "category": "Backend Bug",
+                  "explanation": " ",
+                  "investigationPrompt": "y"
                 }
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("alternativeHypotheses");
+                .hasMessageContaining("explanation");
+    }
+
+    @Test
+    void parseRejectsUnknownCategory() {
+        assertThatThrownBy(() -> validator.parse("""
+                {
+                  "category": "Random Failure",
+                  "explanation": "x",
+                  "investigationPrompt": "y"
+                }
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("category");
     }
 }

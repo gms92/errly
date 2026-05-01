@@ -89,13 +89,9 @@ class IngestErrorUseCaseTest {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
         when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.completed(
-                "Null dereference while saving user",
-                "The service dereferences a null dependency or request field before validation.",
-                List.of("A repository bean may be null", "The incoming payload may be missing a required field"),
-                List.of("Top frame is Foo.bar line 10", "Exception type is NullPointerException"),
-                List.of("Add a null guard around the object used on line 10", "Log the payload field used before dereference"),
-                List.of("Validate the request before calling Foo.bar"),
-                "medium",
+                "Backend Bug",
+                "This error is a null dereference while saving the user. It happens because Foo.bar reaches a required dependency or request field before validating it.",
+                "Inspect Foo.bar, confirm which dependency or request field is null at the failing line, and adjust validation or initialization before the dereference.",
                 "gpt-5.4-mini",
                 Instant.parse("2026-04-16T10:15:30Z")
         ));
@@ -110,13 +106,9 @@ class IngestErrorUseCaseTest {
         assertThat(doc.getTopMethod()).isEqualTo("bar");
         assertThat(doc.getTopLine()).isEqualTo(10);
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
-        assertThat(doc.getAnalysisSummary()).isEqualTo("Null dereference while saving user");
-        assertThat(doc.getAnalysisProbableRootCause()).contains("null");
-        assertThat(doc.getAnalysisAlternativeHypotheses()).hasSize(2);
-        assertThat(doc.getAnalysisObservedEvidence()).contains("Top frame is Foo.bar line 10");
-        assertThat(doc.getAnalysisValidationSteps()).contains("Add a null guard around the object used on line 10");
-        assertThat(doc.getAnalysisSuggestedFix()).contains("Validate the request before calling Foo.bar");
-        assertThat(doc.getAnalysisConfidence()).isEqualTo("medium");
+        assertThat(doc.getAnalysisCategory()).isEqualTo("Backend Bug");
+        assertThat(doc.getAnalysisExplanation()).isEqualTo("This error is a null dereference while saving the user. It happens because Foo.bar reaches a required dependency or request field before validating it.");
+        assertThat(doc.getAnalysisInvestigationPrompt()).isEqualTo("Inspect Foo.bar, confirm which dependency or request field is null at the failing line, and adjust validation or initialization before the dereference.");
         assertThat(doc.getAnalysisModel()).isEqualTo("gpt-5.4-mini");
         assertThat(doc.getAnalysisGeneratedAt()).isEqualTo(Instant.parse("2026-04-16T10:15:30Z"));
         verify(llmService).analyze(any());
@@ -134,7 +126,7 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.SKIPPED);
-        assertThat(doc.getAnalysisSummary()).isNull();
+        assertThat(doc.getAnalysisExplanation()).isNull();
         assertThat(doc.getAnalysis()).isNull();
         verify(llmService).analyze(any());
         verify(errorRepo, times(2)).save(any());
@@ -151,7 +143,7 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(doc.getAnalysisSummary()).isNull();
+        assertThat(doc.getAnalysisExplanation()).isNull();
         verify(errorRepo, times(2)).save(any());
     }
 
@@ -166,7 +158,7 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(doc.getAnalysisSummary()).isNull();
+        assertThat(doc.getAnalysisExplanation()).isNull();
         verify(errorRepo, times(2)).save(any());
     }
 

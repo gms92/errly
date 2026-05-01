@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.lang.reflect.Method;
 import java.security.Principal;
-import java.util.Collection;
 
 @Controller
 public class DashboardController {
@@ -93,62 +92,36 @@ public class DashboardController {
 
     private void addAnalysisAttributes(Model model, Object error) {
         String analysisStatus = stringProperty(error, "analysisStatus");
-        String summary = stringProperty(error, "analysisSummary");
-        String probableRootCause = stringProperty(error, "analysisProbableRootCause");
-        Collection<?> alternativeHypotheses = collectionProperty(error, "analysisAlternativeHypotheses");
-        Collection<?> observedEvidence = collectionProperty(error, "analysisObservedEvidence");
-        Collection<?> validationSteps = collectionProperty(error, "analysisValidationSteps");
-        Collection<?> suggestedFix = collectionProperty(error, "analysisSuggestedFix");
-        String confidence = stringProperty(error, "analysisConfidence");
+        String category = stringProperty(error, "analysisCategory");
+        String explanation = stringProperty(error, "analysisExplanation");
+        String investigationPrompt = stringProperty(error, "analysisInvestigationPrompt");
         String legacyAnalysis = stringProperty(error, "analysis");
 
-        boolean structuredAvailable = hasStructuredAnalysis(analysisStatus, summary, probableRootCause,
-                alternativeHypotheses, observedEvidence, validationSteps, suggestedFix, confidence);
+        boolean structuredAvailable = hasStructuredAnalysis(analysisStatus, explanation, investigationPrompt);
         boolean legacyAvailable = !structuredAvailable && hasText(legacyAnalysis);
 
         model.addAttribute("analysisStructured", structuredAvailable);
         model.addAttribute("analysisLegacy", legacyAvailable);
         model.addAttribute("analysisUnavailable", !structuredAvailable && !legacyAvailable);
-        model.addAttribute("analysisSummary", summary);
-        model.addAttribute("analysisProbableRootCause", probableRootCause);
-        model.addAttribute("analysisAlternativeHypotheses", alternativeHypotheses);
-        model.addAttribute("analysisObservedEvidence", observedEvidence);
-        model.addAttribute("analysisValidationSteps", validationSteps);
-        model.addAttribute("analysisSuggestedFix", suggestedFix);
-        model.addAttribute("analysisConfidence", confidence);
+        model.addAttribute("analysisCategory", category);
+        model.addAttribute("analysisExplanation", explanation);
+        model.addAttribute("analysisInvestigationPrompt", investigationPrompt);
         model.addAttribute("analysisLegacyText", legacyAnalysis);
     }
 
     private boolean hasStructuredAnalysis(String analysisStatus,
-                                          String summary,
-                                          String probableRootCause,
-                                          Collection<?> alternativeHypotheses,
-                                          Collection<?> observedEvidence,
-                                          Collection<?> validationSteps,
-                                          Collection<?> suggestedFix,
-                                          String confidence) {
+                                          String explanation,
+                                          String investigationPrompt) {
         if ("FAILED".equals(analysisStatus) || "SKIPPED".equals(analysisStatus)) {
             return false;
         }
-        return hasText(summary)
-                || hasText(probableRootCause)
-                || hasText(confidence)
-                || hasItems(alternativeHypotheses)
-                || hasItems(observedEvidence)
-                || hasItems(validationSteps)
-                || hasItems(suggestedFix);
+        return hasText(explanation) || hasText(investigationPrompt);
     }
 
     private String stringProperty(Object target, String propertyName) {
         Object value = propertyValue(target, propertyName);
         return value != null ? value.toString() : null;
     }
-
-    private Collection<?> collectionProperty(Object target, String propertyName) {
-        Object value = propertyValue(target, propertyName);
-        return value instanceof Collection<?> collection ? collection : null;
-    }
-
     private Object propertyValue(Object target, String propertyName) {
         if (target == null) return null;
         String suffix = Character.toUpperCase(propertyName.charAt(0)) + propertyName.substring(1);
@@ -164,11 +137,6 @@ public class DashboardController {
             }
         }
     }
-
-    private boolean hasItems(Collection<?> values) {
-        return values != null && !values.isEmpty();
-    }
-
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
     }

@@ -24,13 +24,9 @@ public class ErrorDocument {
     private int topLine;
     private String analysis;
     private ErrorAnalysisStatus analysisStatus;
-    private String analysisSummary;
-    private String analysisProbableRootCause;
-    private List<String> analysisAlternativeHypotheses = new ArrayList<>();
-    private List<String> analysisObservedEvidence = new ArrayList<>();
-    private List<String> analysisValidationSteps = new ArrayList<>();
-    private List<String> analysisSuggestedFix = new ArrayList<>();
-    private String analysisConfidence;
+    private String analysisCategory;
+    private String analysisExplanation;
+    private String analysisInvestigationPrompt;
     private String analysisModel;
     private Instant analysisGeneratedAt;
     private long count = 1;
@@ -63,35 +59,24 @@ public class ErrorDocument {
     public void setTopMethod(String topMethod) { this.topMethod = topMethod; }
     public int getTopLine() { return topLine; }
     public void setTopLine(int topLine) { this.topLine = topLine; }
-    public String getAnalysis() { return analysisSummary != null ? analysisSummary : analysis; }
+    public String getAnalysis() {
+        if (analysisExplanation != null) {
+            return analysisExplanation;
+        }
+        return analysis;
+    }
     public void setAnalysis(String analysis) { this.analysis = analysis; }
     public ErrorAnalysisStatus getAnalysisStatus() { return analysisStatus; }
     public void setAnalysisStatus(ErrorAnalysisStatus analysisStatus) { this.analysisStatus = analysisStatus; }
-    public String getAnalysisSummary() { return analysisSummary; }
-    public void setAnalysisSummary(String analysisSummary) {
-        this.analysisSummary = analysisSummary;
-        this.analysis = analysisSummary;
+    public String getAnalysisCategory() { return analysisCategory; }
+    public void setAnalysisCategory(String analysisCategory) { this.analysisCategory = analysisCategory; }
+    public String getAnalysisExplanation() { return analysisExplanation; }
+    public void setAnalysisExplanation(String analysisExplanation) {
+        this.analysisExplanation = analysisExplanation;
+        this.analysis = analysisExplanation;
     }
-    public String getAnalysisProbableRootCause() { return analysisProbableRootCause; }
-    public void setAnalysisProbableRootCause(String analysisProbableRootCause) { this.analysisProbableRootCause = analysisProbableRootCause; }
-    public List<String> getAnalysisAlternativeHypotheses() {
-        return analysisAlternativeHypotheses != null ? analysisAlternativeHypotheses : Collections.emptyList();
-    }
-    public void setAnalysisAlternativeHypotheses(List<String> analysisAlternativeHypotheses) { this.analysisAlternativeHypotheses = analysisAlternativeHypotheses; }
-    public List<String> getAnalysisObservedEvidence() {
-        return analysisObservedEvidence != null ? analysisObservedEvidence : Collections.emptyList();
-    }
-    public void setAnalysisObservedEvidence(List<String> analysisObservedEvidence) { this.analysisObservedEvidence = analysisObservedEvidence; }
-    public List<String> getAnalysisValidationSteps() {
-        return analysisValidationSteps != null ? analysisValidationSteps : Collections.emptyList();
-    }
-    public void setAnalysisValidationSteps(List<String> analysisValidationSteps) { this.analysisValidationSteps = analysisValidationSteps; }
-    public List<String> getAnalysisSuggestedFix() {
-        return analysisSuggestedFix != null ? analysisSuggestedFix : Collections.emptyList();
-    }
-    public void setAnalysisSuggestedFix(List<String> analysisSuggestedFix) { this.analysisSuggestedFix = analysisSuggestedFix; }
-    public String getAnalysisConfidence() { return analysisConfidence; }
-    public void setAnalysisConfidence(String analysisConfidence) { this.analysisConfidence = analysisConfidence; }
+    public String getAnalysisInvestigationPrompt() { return analysisInvestigationPrompt; }
+    public void setAnalysisInvestigationPrompt(String analysisInvestigationPrompt) { this.analysisInvestigationPrompt = analysisInvestigationPrompt; }
     public String getAnalysisModel() { return analysisModel; }
     public void setAnalysisModel(String analysisModel) { this.analysisModel = analysisModel; }
     public Instant getAnalysisGeneratedAt() { return analysisGeneratedAt; }

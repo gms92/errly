@@ -698,6 +698,129 @@
             white-space: pre;
         }
 
+        .ai-analysis {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(148,163,184,0.12);
+        }
+
+        .ai-analysis-title {
+            margin: 0 0 10px;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: #94a3b8;
+        }
+
+        .ai-analysis-section + .ai-analysis-section {
+            margin-top: 10px;
+        }
+
+        .ai-analysis-category {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .ai-analysis-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .ai-analysis-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: rgba(0,229,255,0.08);
+            border: 1px solid rgba(0,229,255,0.18);
+            color: #c7f9ff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .ai-analysis-panel {
+            border: 1px solid rgba(148,163,184,0.12);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.02);
+            overflow: hidden;
+        }
+
+        .ai-analysis-toggle {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 14px;
+            background: transparent;
+            border: 0;
+            color: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .ai-analysis-toggle-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        .ai-analysis-text {
+            display: block;
+            overflow: hidden;
+            font-size: 12px;
+            color: #9ca3af;
+            line-height: 1.4;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            width: 100%;
+            max-height: 1.4em;
+            transition: max-height .24s ease;
+        }
+
+        .ai-analysis-text.mono,
+        .ai-analysis-value.mono {
+            font-family: var(--font-mono);
+            color: #cbd5e1;
+        }
+
+        .ai-analysis-chevron {
+            flex-shrink: 0;
+            color: #94a3b8;
+            transition: transform .18s ease;
+        }
+
+        .ai-analysis-panel.is-open .ai-analysis-chevron {
+            transform: rotate(180deg);
+        }
+
+        .ai-analysis-panel.is-open .ai-analysis-text {
+            max-height: 220px;
+            white-space: pre-wrap;
+            text-overflow: clip;
+        }
+
+        .ai-analysis-value {
+            font-size: 12px;
+            color: var(--text);
+            word-break: break-word;
+            line-height: 1.7;
+            text-align: left;
+        }
+
         /* Empty state */
         .empty {
             text-align: center;
@@ -857,6 +980,19 @@
         <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="error-list">
             <div th:each="error : ${errors}"
                  class="error-card"
+                 th:with="
+                    analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
+                    analysisCategory=${error.analysisCategory},
+                    analysisExplanation=${error.analysisExplanation},
+                    analysisPrompt=${error.analysisInvestigationPrompt},
+                    legacyAnalysis=${error.analysis},
+                    explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                    promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                    categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
+                    legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
+                    structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                    legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                    analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                  th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
                 <!-- Hits -->
@@ -945,6 +1081,47 @@
                                  th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
                                 <pre th:text="${body}"></pre>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="ai-analysis">
+                        <div class="ai-analysis-title">AI analysis</div>
+
+                        <div th:if="${structuredAvailable}">
+                            <div class="ai-analysis-category" th:if="${categoryAvailable}">
+                                <span class="ai-analysis-label">Category of your error</span>
+                                <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
+                            </div>
+                            <div class="ai-analysis-section ai-analysis-panel"
+                                 data-ai-expandable="explanation"
+                                 th:if="${explanationAvailable}">
+                                <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                    <span class="ai-analysis-toggle-copy">
+                                        <span class="ai-analysis-label">What this error is and why it happens</span>
+                                        <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                    </span>
+                                    <span class="ai-analysis-chevron">▼</span>
+                                </button>
+                            </div>
+                            <div class="ai-analysis-section ai-analysis-panel"
+                                 data-ai-expandable="prompt"
+                                 th:if="${promptAvailable}">
+                                <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                    <span class="ai-analysis-toggle-copy">
+                                        <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                        <span class="ai-analysis-value ai-analysis-text mono" th:text="${analysisPrompt}"></span>
+                                    </span>
+                                    <span class="ai-analysis-chevron">▼</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div th:if="${legacyAvailable}" class="ai-analysis-section">
+                            <div class="ai-analysis-value" th:text="${legacyAnalysis}"></div>
+                        </div>
+
+                        <div th:if="${analysisUnavailable}" class="ai-analysis-section">
+                            <div class="ai-analysis-value">Analysis unavailable.</div>
                         </div>
                     </div>
 
@@ -1063,6 +1240,13 @@
         document.querySelectorAll('.bodies-pane pre').forEach(function(pre) {
             try { pre.textContent = JSON.stringify(JSON.parse(pre.textContent), null, 2); } catch(e) {}
         });
+
+        function toggleAiPanel(button) {
+            var panel = button.closest('.ai-analysis-panel');
+            if (!panel) return;
+            var isOpen = panel.classList.toggle('is-open');
+            button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
 
         function toggleBodies(errorId) {
             var toggle  = document.querySelector('[data-error-id="' + errorId + '"] .bodies-toggle');

@@ -9,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 public class OpenAiResponsesClient {
@@ -61,37 +60,14 @@ public class OpenAiResponsesClient {
                                 "type", "object",
                                 "additionalProperties", false,
                                 "properties", Map.of(
-                                        "summary", Map.of("type", "string"),
-                                        "probableRootCause", Map.of("type", "string"),
-                                        "alternativeHypotheses", Map.of(
-                                                "type", "array",
-                                                "items", Map.of("type", "string")
-                                        ),
-                                        "observedEvidence", Map.of(
-                                                "type", "array",
-                                                "items", Map.of("type", "string")
-                                        ),
-                                        "validationSteps", Map.of(
-                                                "type", "array",
-                                                "items", Map.of("type", "string")
-                                        ),
-                                        "suggestedFix", Map.of(
-                                                "type", "array",
-                                                "items", Map.of("type", "string")
-                                        ),
-                                        "confidence", Map.of(
-                                                "type", "string",
-                                                "enum", List.of("high", "medium", "low")
-                                        )
+                                        "category", Map.of("type", "string"),
+                                        "explanation", Map.of("type", "string"),
+                                        "investigationPrompt", Map.of("type", "string")
                                 ),
-                                "required", List.of(
-                                        "summary",
-                                        "probableRootCause",
-                                        "alternativeHypotheses",
-                                        "observedEvidence",
-                                        "validationSteps",
-                                        "suggestedFix",
-                                        "confidence"
+                                "required", java.util.List.of(
+                                        "category",
+                                        "explanation",
+                                        "investigationPrompt"
                                 )
                         )
                 )

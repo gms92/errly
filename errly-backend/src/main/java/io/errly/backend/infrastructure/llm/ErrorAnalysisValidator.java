@@ -2,26 +2,20 @@ package io.errly.backend.infrastructure.llm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.errly.backend.domain.ErrorAnalysisCategories;
 import io.errly.backend.domain.ErrorAnalysisResult;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class ErrorAnalysisValidator {
 
     private static final Set<String> ALLOWED_FIELDS = Set.of(
-            "summary",
-            "probableRootCause",
-            "alternativeHypotheses",
-            "observedEvidence",
-            "validationSteps",
-            "suggestedFix",
-            "confidence"
+            "category",
+            "explanation",
+            "investigationPrompt"
     );
-    private static final Set<String> ALLOWED_CONFIDENCE = Set.of("high", "medium", "low");
 
     private final ObjectMapper objectMapper;
 
@@ -34,22 +28,14 @@ public class ErrorAnalysisValidator {
         requireObject(root);
         rejectUnknownFields(root);
 
-        String summary = requireText(root, "summary");
-        String probableRootCause = requireText(root, "probableRootCause");
-        List<String> alternativeHypotheses = requireStringArray(root, "alternativeHypotheses");
-        List<String> observedEvidence = requireStringArray(root, "observedEvidence");
-        List<String> validationSteps = requireStringArray(root, "validationSteps");
-        List<String> suggestedFix = requireStringArray(root, "suggestedFix");
-        String confidence = requireConfidence(root, "confidence");
+        String category = requireCategory(root, "category");
+        String explanation = requireText(root, "explanation");
+        String investigationPrompt = requireText(root, "investigationPrompt");
 
         return ErrorAnalysisResult.completed(
-                summary,
-                probableRootCause,
-                alternativeHypotheses,
-                observedEvidence,
-                validationSteps,
-                suggestedFix,
-                confidence,
+                category,
+                explanation,
+                investigationPrompt,
                 null,
                 null
         );
@@ -89,31 +75,11 @@ public class ErrorAnalysisValidator {
         return node.asText();
     }
 
-    private List<String> requireStringArray(JsonNode root, String field) {
-        JsonNode node = root.get(field);
-        if (node == null || node.isNull() || !node.isArray()) {
-            throw new IllegalArgumentException("LLM response is missing or invalid field: " + field);
+    private String requireCategory(JsonNode root, String field) {
+        String category = requireText(root, field);
+        if (!ErrorAnalysisCategories.ALL.contains(category)) {
+            throw new IllegalArgumentException("LLM response has invalid category: " + category);
         }
-
-        List<String> values = new ArrayList<>(node.size());
-        for (JsonNode item : node) {
-            if (item == null || !item.isTextual()) {
-                throw new IllegalArgumentException("LLM response field must contain only strings: " + field);
-            }
-            String trimmed = item.asText().trim();
-            if (trimmed.isEmpty()) {
-                throw new IllegalArgumentException("LLM response field must not contain blank strings: " + field);
-            }
-            values.add(trimmed);
-        }
-        return values;
-    }
-
-    private String requireConfidence(JsonNode root, String field) {
-        String confidence = requireText(root, field);
-        if (!ALLOWED_CONFIDENCE.contains(confidence)) {
-            throw new IllegalArgumentException("LLM response has invalid confidence: " + confidence);
-        }
-        return confidence;
+        return category;
     }
 }

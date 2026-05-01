@@ -210,13 +210,9 @@ public class IngestErrorUseCase {
 
     private void applyAnalysis(ErrorDocument document, ErrorAnalysisResult analysis) {
         document.setAnalysisStatus(analysis.status());
-        document.setAnalysisSummary(analysis.summary());
-        document.setAnalysisProbableRootCause(analysis.probableRootCause());
-        document.setAnalysisAlternativeHypotheses(new ArrayList<>(analysis.alternativeHypotheses()));
-        document.setAnalysisObservedEvidence(new ArrayList<>(analysis.observedEvidence()));
-        document.setAnalysisValidationSteps(new ArrayList<>(analysis.validationSteps()));
-        document.setAnalysisSuggestedFix(new ArrayList<>(analysis.suggestedFix()));
-        document.setAnalysisConfidence(analysis.confidence());
+        document.setAnalysisCategory(analysis.category());
+        document.setAnalysisExplanation(analysis.explanation());
+        document.setAnalysisInvestigationPrompt(analysis.investigationPrompt());
         document.setAnalysisModel(analysis.model());
         document.setAnalysisGeneratedAt(analysis.generatedAt());
     }

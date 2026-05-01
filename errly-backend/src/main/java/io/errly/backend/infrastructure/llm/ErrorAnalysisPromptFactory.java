@@ -16,9 +16,11 @@ public class ErrorAnalysisPromptFactory {
     private static final String CONTEXT_PREFIX = "\n\nContext:\n";
 
     private final LlmProperties properties;
+    private final ErrorAnalysisCategoryGuesser categoryGuesser;
 
     public ErrorAnalysisPromptFactory(LlmProperties properties) {
         this.properties = properties;
+        this.categoryGuesser = new ErrorAnalysisCategoryGuesser();
     }
 
     public String build(ErrorDocument error) {
@@ -43,8 +45,16 @@ public class ErrorAnalysisPromptFactory {
                 Use only the provided evidence.
                 Do not invent logs, code, database state, configuration, or runtime facts.
                 Return strict JSON with exactly these keys:
-                summary, probableRootCause, alternativeHypotheses, observedEvidence, validationSteps, suggestedFix, confidence.
-                confidence must be one of: high, medium, low.
+                category, explanation, investigationPrompt.
+                category must be exactly one of:
+                Client Input Error, Backend Bug, External Dependency Error, Configuration / Environment Error, Unknown / Needs Investigation.
+                explanation must clearly state what the error is and why it happens based only on the provided evidence.
+                investigationPrompt must be a strong prompt the developer can copy into another LLM to investigate and fix the error.
+                If category is Client Input Error, focus the prompt on request contract, payload shape, validation rules, client-side serialization, and whether the API returns the correct client-error status.
+                If category is Backend Bug, focus the prompt on internal server-side logic, state handling, and the minimal code fix.
+                If category is External Dependency Error, focus the prompt on upstream/downstream integration behavior, timeouts, retries, dependency contracts, and fallback handling.
+                If category is Configuration / Environment Error, focus the prompt on credentials, environment variables, network access, database/service connectivity, and runtime configuration.
+                If category is Unknown / Needs Investigation, keep the prompt evidence-driven and focused on narrowing the cause safely.
                 """;
     }
 
@@ -89,6 +99,7 @@ public class ErrorAnalysisPromptFactory {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("exceptionClass", sanitizeText(error.getExceptionClass(), budget));
         context.put("message", sanitizeText(error.getMessage(), budget));
+        context.put("likelyCategory", categoryGuesser.guess(error));
         context.put("topClass", sanitizeText(error.getTopClass(), budget));
         context.put("topMethod", sanitizeText(error.getTopMethod(), budget));
         context.put("topLine", error.getTopLine());

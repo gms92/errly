@@ -35,6 +35,8 @@ class ErrorAnalysisPromptFactoryTest {
         String prompt = factory.build(error);
 
         assertThat(prompt).containsIgnoringCase("always respond in English");
+        assertThat(prompt).contains("category, explanation, investigationPrompt");
+        assertThat(prompt).doesNotContain("summary, probableRootCause");
         assertThat(prompt).contains("\"exceptionClass\":\"java.lang.NullPointerException\"");
         assertThat(prompt).contains("\"topLine\":10");
         assertThat(prompt).contains("\"request\"");
@@ -48,6 +50,25 @@ class ErrorAnalysisPromptFactoryTest {
         assertThat(prompt).doesNotContain("OUTBOUND-".repeat(400));
         assertThat(prompt).doesNotContain("INBOUND-".repeat(400));
         assertThat(prompt.length()).isLessThanOrEqualTo(3000);
+    }
+
+    @Test
+    void buildIncludesLikelyCategoryGuidanceForValidationErrors() {
+        ErrorDocument error = new ErrorDocument();
+        error.setExceptionClass("org.springframework.web.bind.MethodArgumentNotValidException");
+        error.setMessage("Validation failed for argument [0] on field body");
+        error.setTopClass("io.spring.api.ArticlesApi");
+        error.setTopMethod("createArticle");
+        error.setTopLine(42);
+
+        LlmProperties properties = new LlmProperties(true, "openai", "gpt-5.4-mini", "https://api.openai.com/v1", "test-key", 4000, 3000);
+        ErrorAnalysisPromptFactory factory = new ErrorAnalysisPromptFactory(properties);
+
+        String prompt = factory.build(error);
+
+        assertThat(prompt).contains("Client Input Error");
+        assertThat(prompt).contains("request contract");
+        assertThat(prompt).contains("\"likelyCategory\":\"Client Input Error\"");
     }
 
     @Test

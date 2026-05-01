@@ -471,41 +471,17 @@
             <!-- AI Analysis -->
             <div class="card" th:if="${analysisStructured}">
                 <p class="section-label">AI analysis</p>
-                <div class="analysis-section" th:if="${analysisSummary != null}">
-                    <p class="bodies-label">Summary</p>
-                    <div class="analysis-box" th:text="${analysisSummary}"></div>
+                <div class="analysis-section" th:if="${analysisCategory != null}">
+                    <p class="bodies-label">Category of your error</p>
+                    <div class="analysis-box" th:text="${analysisCategory}"></div>
                 </div>
-                <div class="analysis-section" th:if="${analysisProbableRootCause != null}">
-                    <p class="bodies-label">Probable root cause</p>
-                    <div class="analysis-box" th:text="${analysisProbableRootCause}"></div>
+                <div class="analysis-section" th:if="${analysisExplanation != null}">
+                    <p class="bodies-label">What this error is and why it happens</p>
+                    <div class="analysis-box" th:text="${analysisExplanation}"></div>
                 </div>
-                <div class="analysis-section" th:if="${analysisAlternativeHypotheses != null and !#lists.isEmpty(analysisAlternativeHypotheses)}">
-                    <p class="bodies-label">Alternative hypotheses</p>
-                    <ul class="analysis-list">
-                        <li th:each="item : ${analysisAlternativeHypotheses}" th:text="${item}"></li>
-                    </ul>
-                </div>
-                <div class="analysis-section" th:if="${analysisObservedEvidence != null and !#lists.isEmpty(analysisObservedEvidence)}">
-                    <p class="bodies-label">Observed evidence</p>
-                    <ul class="analysis-list">
-                        <li th:each="item : ${analysisObservedEvidence}" th:text="${item}"></li>
-                    </ul>
-                </div>
-                <div class="analysis-section" th:if="${analysisValidationSteps != null and !#lists.isEmpty(analysisValidationSteps)}">
-                    <p class="bodies-label">How to validate</p>
-                    <ul class="analysis-list">
-                        <li th:each="item : ${analysisValidationSteps}" th:text="${item}"></li>
-                    </ul>
-                </div>
-                <div class="analysis-section" th:if="${analysisSuggestedFix != null and !#lists.isEmpty(analysisSuggestedFix)}">
-                    <p class="bodies-label">Suggested fix</p>
-                    <ul class="analysis-list">
-                        <li th:each="item : ${analysisSuggestedFix}" th:text="${item}"></li>
-                    </ul>
-                </div>
-                <div class="analysis-section" th:if="${analysisConfidence != null}">
-                    <p class="bodies-label">Confidence</p>
-                    <div class="analysis-box" th:text="${analysisConfidence}"></div>
+                <div class="analysis-section" th:if="${analysisInvestigationPrompt != null}">
+                    <p class="bodies-label">Use this prompt in your AI agent to investigate and fix the error.</p>
+                    <div class="analysis-box" th:text="${analysisInvestigationPrompt}"></div>
                 </div>
             </div>
 

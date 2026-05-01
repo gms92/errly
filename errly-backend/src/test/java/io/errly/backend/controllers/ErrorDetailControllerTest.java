@@ -96,13 +96,9 @@ class ErrorDetailControllerTest {
         error.setTopMethod("bar");
         error.setTopLine(10);
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
-        error.setAnalysisSummary("Null dereference while saving user");
-        error.setAnalysisProbableRootCause("A dependency was null before validation.");
-        error.setAnalysisAlternativeHypotheses(List.of("Repository bean is missing"));
-        error.setAnalysisObservedEvidence(List.of("Stacktrace shows Foo.bar line 10"));
-        error.setAnalysisValidationSteps(List.of("Check the injected dependency"));
-        error.setAnalysisSuggestedFix(List.of("Add a null guard before dereference"));
-        error.setAnalysisConfidence("medium");
+        error.setAnalysisCategory("Backend Bug");
+        error.setAnalysisExplanation("This error is a null dereference during user save. It happens because the code reaches Foo.bar before validating a required dependency.");
+        error.setAnalysisInvestigationPrompt("Investigate Foo.bar and the upstream request mapping, identify which object is null at the failing line, and adjust validation or initialization so the dereference only happens with valid state.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
@@ -111,15 +107,14 @@ class ErrorDetailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("error-detail"))
                 .andExpect(model().attribute("error", error))
-                .andExpect(content().string(containsString("Probable root cause")))
-                .andExpect(content().string(containsString("Alternative hypotheses")))
-                .andExpect(content().string(containsString("Observed evidence")))
-                .andExpect(content().string(containsString("How to validate")))
-                .andExpect(content().string(containsString("Suggested fix")))
-                .andExpect(content().string(containsString("Confidence")))
-                .andExpect(content().string(containsString("Null dereference while saving user")))
-                .andExpect(content().string(containsString("Repository bean is missing")))
-                .andExpect(content().string(containsString("Add a null guard before dereference")))
+                .andExpect(content().string(containsString("Category of your error")))
+                .andExpect(content().string(containsString("Backend Bug")))
+                .andExpect(content().string(containsString("What this error is and why it happens")))
+                .andExpect(content().string(containsString("Use this prompt in your AI agent to investigate and fix the error.")))
+                .andExpect(content().string(containsString("This error is a null dereference during user save.")))
+                .andExpect(content().string(containsString("Investigate Foo.bar and the upstream request mapping")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Alternative hypotheses"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
 
@@ -146,7 +141,8 @@ class ErrorDetailControllerTest {
                 .andExpect(view().name("error-detail"))
                 .andExpect(content().string(containsString("AI analysis")))
                 .andExpect(content().string(containsString("Legacy free-text analysis.")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Category of your error"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
 
@@ -173,7 +169,7 @@ class ErrorDetailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("error-detail"))
                 .andExpect(content().string(containsString("Legacy completed analysis.")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
 }
