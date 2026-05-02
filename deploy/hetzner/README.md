@@ -1,0 +1,49 @@
+# Deploy na Hetzner
+
+Este fluxo testa o `errly-backend`, gera o `jar`, monta o `.env` a partir dos GitHub Secrets e so depois publica em `/opt/errly` no servidor, reiniciando a aplicacao com `docker compose`.
+
+## Secrets do GitHub
+
+Configure estes secrets no environment `production`:
+
+- `HETZNER_HOST`
+- `HETZNER_USERNAME`
+- `HETZNER_PASSWORD`
+- `DB_URL`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `MONGO_URI`
+- `APP_BASE_URL`
+- `SESSION_COOKIE_SECURE`
+- `JPA_DDL_AUTO`
+- `MAIL_HOST`
+- `MAIL_PORT`
+- `MAIL_USERNAME`
+- `MAIL_PASSWORD`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GITHUB_CLIENT_ID`
+- `GITHUB_CLIENT_SECRET`
+- `ERRLY_LLM_ENABLED`
+- `ERRLY_LLM_PROVIDER`
+- `ERRLY_LLM_MODEL`
+- `ERRLY_LLM_BASE_URL`
+- `OPENAI_API_KEY`
+- `ERRLY_LLM_TIMEOUT_MILLIS`
+- `ERRLY_LLM_MAX_INPUT_CHARS`
+
+## Pre requisitos no servidor
+
+O servidor precisa ter:
+
+- `docker`
+- plugin `docker compose`
+- diretorio `/opt/errly`
+
+## Como funciona
+
+1. O GitHub Actions executa `mvn test` em `errly-backend`.
+2. Se os testes passarem, o workflow gera o `jar` com Maven.
+3. O workflow gera o arquivo `.env` usando os secrets do environment `production`.
+4. O workflow envia `app.jar`, `Dockerfile`, `docker-compose.yml` e `.env` para `/opt/errly`.
+5. O servidor executa `docker compose up -d --build --remove-orphans`.

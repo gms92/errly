@@ -1,4 +1,6 @@
 .env
+.env.prod
+.env.prod.local
 errly-backend/.env.local
 target/
 *.class
@@ -7,3 +9,5 @@ target/
 *.iml
 .DS_Store
 .worktrees/
+errly-test/**/target/
+errly-test/report-output/
