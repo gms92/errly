@@ -138,11 +138,7 @@ jobs:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USERNAME }}
           password: ${{ secrets.HETZNER_PASSWORD }}
-          source: |
-            deploy-bundle/app.jar
-            deploy-bundle/Dockerfile
-            deploy-bundle/docker-compose.yml
-            deploy-bundle/.env
+          source: "deploy-bundle/app.jar,deploy-bundle/Dockerfile,deploy-bundle/docker-compose.yml,deploy-bundle/.env"
           target: "/opt/errly"
           strip_components: 1
 
