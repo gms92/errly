@@ -30,8 +30,8 @@ spring:
             client-secret: ${GOOGLE_CLIENT_SECRET:disabled}
             scope: email, profile
           github:
-            client-id: ${GITHUB_CLIENT_ID:disabled}
-            client-secret: ${GITHUB_CLIENT_SECRET:disabled}
+            client-id: ${GH_CLIENT_ID:disabled}
+            client-secret: ${GH_CLIENT_SECRET:disabled}
             scope: user:email
   servlet:
     session:
