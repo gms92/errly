@@ -17,7 +17,10 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.test.EmbeddedKafkaBroker;
+import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -61,6 +64,12 @@ class Boot3KafkaCoverageTest {
     @Autowired
     KafkaTemplate<String, String> kafkaTemplate;
 
+    @Autowired
+    KafkaListenerEndpointRegistry kafkaListenerEndpointRegistry;
+
+    @Autowired
+    EmbeddedKafkaBroker embeddedKafkaBroker;
+
     @AfterAll
     static void closeCollector() {
         COLLECTOR.close();
@@ -70,7 +79,11 @@ class Boot3KafkaCoverageTest {
     void kafkaConsumerErrorIsCaptured() throws Exception {
         COLLECTOR.reset();
         ScenarioDefinition scenario = new ScenarioDefinition(
-                "kafka_consumer", "spring-boot3", CaptureChannel.KAFKA_CONSUMER, 1, Duration.ofSeconds(10));
+                "kafka_consumer", "spring-boot3", CaptureChannel.KAFKA_CONSUMER, 1, Duration.ofSeconds(20));
+
+        kafkaListenerEndpointRegistry.getListenerContainers()
+                .forEach(container -> ContainerTestUtils.waitForAssignment(
+                        container, embeddedKafkaBroker.getPartitionsPerTopic()));
 
         kafkaTemplate.send(TOPIC, MARKER).get(5, TimeUnit.SECONDS);
 
