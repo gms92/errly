@@ -1,0 +1,277 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0001-initial-schema
+      author: codex
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password_hash
+                  type: VARCHAR(255)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: email
+            constraintName: uq_users_email
+
+        - createTable:
+            tableName: projects
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+              - column:
+                  name: alert_emails_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tracked_method_alert_emails_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: projects
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_projects_user
+
+        - createTable:
+            tableName: project_alert_emails
+            columns:
+              - column:
+                  name: project_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+
+        - addForeignKeyConstraint:
+            baseTableName: project_alert_emails
+            baseColumnNames: project_id
+            referencedTableName: projects
+            referencedColumnNames: id
+            constraintName: fk_project_alert_emails_project
+
+        - createTable:
+            tableName: api_keys
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: key_hash
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: key_prefix
+                  type: VARCHAR(8)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: project_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+
+        - addUniqueConstraint:
+            tableName: api_keys
+            columnNames: key_hash
+            constraintName: uq_api_keys_key_hash
+
+        - addUniqueConstraint:
+            tableName: api_keys
+            columnNames: key_prefix
+            constraintName: uq_api_keys_key_prefix
+
+        - addForeignKeyConstraint:
+            baseTableName: api_keys
+            baseColumnNames: project_id
+            referencedTableName: projects
+            referencedColumnNames: id
+            constraintName: fk_api_keys_project
+
+        - createTable:
+            tableName: subscriptions
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: plan
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: billing_anchor_day
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_period_start
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_period_end
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_count_current_period
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warning_email_sent
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: limit_email_sent
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment_provider
+                  type: VARCHAR(255)
+              - column:
+                  name: external_subscription_id
+                  type: VARCHAR(255)
+
+        - addUniqueConstraint:
+            tableName: subscriptions
+            columnNames: user_id
+            constraintName: uq_subscriptions_user_id
+
+        - createTable:
+            tableName: error_rules
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: project_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: exception_class
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_uri
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+
+        - addUniqueConstraint:
+            tableName: error_rules
+            columnNames: project_id, exception_class, request_uri
+            constraintName: uq_error_rules_project_exception_uri
+
+        - createTable:
+            tableName: oauth_accounts
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: oauth_accounts
+            columnNames: provider, provider_id
+            constraintName: uq_oauth_provider
+
+        - addForeignKeyConstraint:
+            baseTableName: oauth_accounts
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_oauth_accounts_user

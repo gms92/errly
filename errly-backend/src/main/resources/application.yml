@@ -3,6 +3,8 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/errly}
     username: ${DB_USERNAME:errly}
     password: ${DB_PASSWORD:errly}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:validate}
