@@ -36,10 +36,6 @@ jobs:
   test-errly-test:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: errly-test
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,7 +47,12 @@ jobs:
           java-version: "17"
           cache: maven
 
+      - name: Install errly-java snapshots for errly-test
+        working-directory: errly-java
+        run: mvn -B install -DskipTests
+
       - name: Run errly-test tests
+        working-directory: errly-test
         run: mvn -B test
 
   package:

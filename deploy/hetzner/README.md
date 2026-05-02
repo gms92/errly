@@ -42,7 +42,7 @@ O servidor precisa ter:
 
 ## Como funciona
 
-1. O GitHub Actions executa `mvn test` em `errly-backend` e `errly-test` em paralelo.
+1. O GitHub Actions executa `mvn test` em `errly-backend` e, em paralelo, instala os snapshots de `errly-java` antes de rodar `mvn test` em `errly-test`.
 2. Se os dois jobs de teste passarem, o workflow gera o `jar` com Maven.
 3. O workflow gera o arquivo `.env` usando os secrets do environment `production`.
 4. O workflow envia `app.jar`, `Dockerfile`, `docker-compose.yml` e `.env` para `/opt/errly`.
