@@ -5,13 +5,9 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.port.LlmServicePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
-import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
-@Service("realLlmService")
-@ConditionalOnExpression("('${errly.llm.provider:}' == 'openai') and ('${errly.llm.enabled:false}' == 'true')")
 public class OpenAiLlmService implements LlmServicePort {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAiLlmService.class);

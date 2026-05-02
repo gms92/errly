@@ -3,13 +3,9 @@ package io.errly.backend.infrastructure.llm;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.ErrorAnalysisResult;
 import io.errly.backend.domain.port.LlmServicePort;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-@Service
-@ConditionalOnMissingBean(LlmServicePort.class)
 public class StubLlmService implements LlmServicePort {
 
     @Override

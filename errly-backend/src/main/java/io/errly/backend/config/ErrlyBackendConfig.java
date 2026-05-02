@@ -1,9 +1,12 @@
 package io.errly.backend.config;
 
+import io.errly.backend.domain.port.LlmServicePort;
 import io.errly.backend.infrastructure.llm.LlmProperties;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisPromptFactory;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisValidator;
+import io.errly.backend.infrastructure.llm.OpenAiLlmService;
 import io.errly.backend.infrastructure.llm.OpenAiResponsesClient;
+import io.errly.backend.infrastructure.llm.StubLlmService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -69,6 +72,19 @@ public class ErrlyBackendConfig implements WebMvcConfigurer {
             ObjectMapper objectMapper
     ) {
         return new OpenAiResponsesClient(restTemplate, properties, objectMapper);
+    }
+
+    @Bean
+    public LlmServicePort llmService(
+            LlmProperties properties,
+            ErrorAnalysisPromptFactory promptFactory,
+            ErrorAnalysisValidator validator,
+            OpenAiResponsesClient responsesClient
+    ) {
+        if ("openai".equalsIgnoreCase(properties.provider()) && properties.enabled()) {
+            return new OpenAiLlmService(properties, promptFactory, validator, responsesClient);
+        }
+        return new StubLlmService();
     }
 
     @Override
