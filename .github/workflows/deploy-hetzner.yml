@@ -141,6 +141,7 @@ jobs:
           source: "deploy-bundle/app.jar,deploy-bundle/Dockerfile,deploy-bundle/docker-compose.yml,deploy-bundle/.env"
           target: "/opt/errly"
           strip_components: 1
+          overwrite: true
 
       - name: Restart application
         uses: appleboy/ssh-action@v1.2.0
