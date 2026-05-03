@@ -13,6 +13,9 @@
     <artifactId>errly-spring-boot2</artifactId>
     <packaging>jar</packaging>
 
+    <name>Errly Spring Boot 2</name>
+    <description>Spring Boot 2 auto-configuration for the Errly Java SDK.</description>
+
     <dependencies>
         <dependency>
             <groupId>io.github.gms92</groupId>

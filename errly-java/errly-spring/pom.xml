@@ -13,6 +13,9 @@
     <artifactId>errly-spring</artifactId>
     <packaging>jar</packaging>
 
+    <name>Errly Spring</name>
+    <description>Spring integration primitives for the Errly Java SDK.</description>
+
     <dependencies>
         <dependency>
             <groupId>io.github.gms92</groupId>

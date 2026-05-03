@@ -13,6 +13,9 @@
     <artifactId>errly-core</artifactId>
     <packaging>jar</packaging>
 
+    <name>Errly Core</name>
+    <description>Core transport and payload primitives for the Errly Java SDK.</description>
+
     <dependencies>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
