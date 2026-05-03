@@ -23,6 +23,7 @@
         <junit.version>5.10.1</junit.version>
         <assertj.version>3.24.2</assertj.version>
         <jackson.version>2.16.1</jackson.version>
+        <errly.java.version>0.1.0</errly.java.version>
     </properties>
 
     <dependencyManagement>
