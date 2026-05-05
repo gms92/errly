@@ -20,6 +20,9 @@ public class ErrlyLogbackAppender extends AppenderBase<ILoggingEvent> {
         }
         if (event.getThrowableProxy() instanceof ThrowableProxy) {
             Throwable throwable = ((ThrowableProxy) event.getThrowableProxy()).getThrowable();
+            if (ErrorCaptureDeduplicator.isCaptured(throwable)) {
+                return;
+            }
             errorSender.sendAsync(ErrorPayload.from(throwable));
         }
     }

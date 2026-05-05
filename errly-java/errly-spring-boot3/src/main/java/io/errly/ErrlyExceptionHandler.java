@@ -49,6 +49,7 @@ public class ErrlyExceptionHandler {
             }
             payload.setRequest(ctx);
         }
+        ErrorCaptureDeduplicator.markCaptured(ex);
         sender.sendAsync(payload);
         if (ex instanceof RuntimeException re) throw re;
         throw new RuntimeException(ex);
