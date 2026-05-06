@@ -40,14 +40,14 @@ class SendResolvedReturnedAlertUseCaseTest {
     void envia_email_quando_projeto_tem_alertas_configurados() {
         Project project = projectWithAlerts("proj1", true, List.of("dev@app.com"));
         ErrorDocument error = new ErrorDocument();
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", error));
         verify(notifier).notifyResolvedReturned(project, error);
     }
 
     @Test
     void nao_envia_quando_projeto_nao_encontrado() {
-        when(projectRepo.findById("nope")).thenReturn(Optional.empty());
+        when(projectRepo.findByIdWithAlertEmails("nope")).thenReturn(Optional.empty());
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("nope", new ErrorDocument()));
         verifyNoInteractions(notifier);
     }
@@ -55,7 +55,7 @@ class SendResolvedReturnedAlertUseCaseTest {
     @Test
     void nao_envia_quando_alertas_desabilitados() {
         Project project = projectWithAlerts("proj1", false, List.of("dev@app.com"));
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", new ErrorDocument()));
         verifyNoInteractions(notifier);
     }
@@ -63,7 +63,7 @@ class SendResolvedReturnedAlertUseCaseTest {
     @Test
     void nao_envia_quando_lista_de_emails_vazia() {
         Project project = projectWithAlerts("proj1", true, List.of());
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", new ErrorDocument()));
         verifyNoInteractions(notifier);
     }

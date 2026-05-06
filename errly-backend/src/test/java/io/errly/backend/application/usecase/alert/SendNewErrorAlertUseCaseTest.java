@@ -33,7 +33,7 @@ class SendNewErrorAlertUseCaseTest {
         Project project = mock(Project.class);
         when(project.isAlertEmailsEnabled()).thenReturn(true);
         when(project.getAlertEmails()).thenReturn(List.of("dev@example.com"));
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         when(rateLimiter.tryAcquire("proj1")).thenReturn(true);
 
         ErrorDocument error = new ErrorDocument();
@@ -45,7 +45,7 @@ class SendNewErrorAlertUseCaseTest {
 
     @Test
     void doesNothingWhenProjectNotFound() {
-        when(projectRepo.findById("proj1")).thenReturn(Optional.empty());
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.empty());
 
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
@@ -58,7 +58,7 @@ class SendNewErrorAlertUseCaseTest {
     void doesNothingWhenAlertsDisabled() {
         Project project = mock(Project.class);
         when(project.isAlertEmailsEnabled()).thenReturn(false);
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
 
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
@@ -72,7 +72,7 @@ class SendNewErrorAlertUseCaseTest {
         Project project = mock(Project.class);
         when(project.isAlertEmailsEnabled()).thenReturn(true);
         when(project.getAlertEmails()).thenReturn(List.of());
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
 
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
@@ -86,7 +86,7 @@ class SendNewErrorAlertUseCaseTest {
         Project project = mock(Project.class);
         when(project.isAlertEmailsEnabled()).thenReturn(true);
         when(project.getAlertEmails()).thenReturn(List.of("dev@example.com"));
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         when(rateLimiter.tryAcquire("proj1")).thenReturn(false);
 
         ErrorDocument error = new ErrorDocument();

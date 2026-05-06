@@ -33,6 +33,11 @@ public class JpaProjectRepository implements ProjectRepositoryPort {
     }
 
     @Override
+    public Optional<Project> findByIdWithAlertEmails(String id) {
+        return springRepo.findByIdWithAlertEmails(id);
+    }
+
+    @Override
     @Transactional
     public void deleteById(String id) {
         springRepo.deleteById(id);

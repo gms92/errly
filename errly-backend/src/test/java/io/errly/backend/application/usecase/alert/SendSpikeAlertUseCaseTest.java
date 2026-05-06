@@ -43,7 +43,7 @@ class SendSpikeAlertUseCaseTest {
     @Test
     void sendsAlertWhenConditionsMet() {
         Project project = projectWithAlertsEnabled();
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         when(rateLimiter.tryAcquire("proj1")).thenReturn(true);
 
         ErrorDocument error = new ErrorDocument();
@@ -58,7 +58,7 @@ class SendSpikeAlertUseCaseTest {
 
     @Test
     void doesNothingWhenProjectNotFound() {
-        when(projectRepo.findById("proj1")).thenReturn(Optional.empty());
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.empty());
 
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
@@ -71,7 +71,7 @@ class SendSpikeAlertUseCaseTest {
     @Test
     void doesNothingWhenCooldownNotElapsed() {
         Project project = projectWithAlertsEnabled();
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
 
         ErrorDocument error = new ErrorDocument();
         error.setLastSpikeAlertAt(Instant.now().minusSeconds(10 * 60)); // 10 minutes ago
@@ -86,7 +86,7 @@ class SendSpikeAlertUseCaseTest {
     @Test
     void sendsWhenCooldownElapsed() {
         Project project = projectWithAlertsEnabled();
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         when(rateLimiter.tryAcquire("proj1")).thenReturn(true);
 
         ErrorDocument error = new ErrorDocument();
@@ -101,7 +101,7 @@ class SendSpikeAlertUseCaseTest {
     @Test
     void doesNothingWhenRateLimited() {
         Project project = projectWithAlertsEnabled();
-        when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
         when(rateLimiter.tryAcquire("proj1")).thenReturn(false);
 
         ErrorDocument error = new ErrorDocument();

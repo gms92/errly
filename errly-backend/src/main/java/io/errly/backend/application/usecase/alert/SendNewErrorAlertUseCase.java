@@ -31,7 +31,7 @@ public class SendNewErrorAlertUseCase {
     public record Output() {}
 
     public Output execute(Input input) {
-        Optional<Project> projectOpt = projectRepo.findById(input.projectId());
+        Optional<Project> projectOpt = projectRepo.findByIdWithAlertEmails(input.projectId());
         if (projectOpt.isEmpty()) {
             log.debug("ALERT new-error skipped: project not found projectId={}", input.projectId());
             return new Output();
