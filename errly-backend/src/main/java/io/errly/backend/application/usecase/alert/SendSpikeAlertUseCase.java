@@ -2,7 +2,6 @@ package io.errly.backend.application.usecase.alert;
 
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
-import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.infrastructure.alert.AlertRateLimiter;
@@ -23,16 +22,16 @@ public class SendSpikeAlertUseCase {
 
     private final ProjectRepositoryPort projectRepo;
     private final ErrorDocumentRepositoryPort errorRepo;
-    private final EmailNotificationPort emailService;
+    private final ProjectAlertNotifier notifier;
     private final AlertRateLimiter rateLimiter;
 
     public SendSpikeAlertUseCase(ProjectRepositoryPort projectRepo,
                                  ErrorDocumentRepositoryPort errorRepo,
-                                 EmailNotificationPort emailService,
+                                 ProjectAlertNotifier notifier,
                                  AlertRateLimiter rateLimiter) {
         this.projectRepo = projectRepo;
         this.errorRepo = errorRepo;
-        this.emailService = emailService;
+        this.notifier = notifier;
         this.rateLimiter = rateLimiter;
     }
 
@@ -47,8 +46,8 @@ public class SendSpikeAlertUseCase {
         }
 
         Project project = projectOpt.get();
-        if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) {
-            log.debug("ALERT spike skipped: alerts disabled or no emails configured projectId={}", input.projectId());
+        if (!hasAnyDestination(project)) {
+            log.debug("ALERT spike skipped: no configured destinations projectId={}", input.projectId());
             return new Output();
         }
 
@@ -64,9 +63,14 @@ public class SendSpikeAlertUseCase {
         }
 
         log.debug("ALERT spike sent: projectId={} docId={}", input.projectId(), input.error().getId());
-        emailService.sendSpikeAlert(project, input.error());
+        notifier.notifySpike(project, input.error());
         input.error().setLastSpikeAlertAt(Instant.now());
         errorRepo.save(input.error());
         return new Output();
+    }
+
+    private boolean hasAnyDestination(Project project) {
+        return (project.isAlertEmailsEnabled() && !project.getAlertEmails().isEmpty())
+                || (project.isSlackAlertsEnabled() && project.getSlackChannelId() != null && !project.getSlackChannelId().isBlank());
     }
 }

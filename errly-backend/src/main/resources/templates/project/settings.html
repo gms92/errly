@@ -307,6 +307,72 @@
             box-shadow: 0 0 16px rgba(224,52,52,0.3);
         }
 
+        .stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .status-box {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.03);
+            margin-bottom: 16px;
+        }
+
+        .status-box strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .status-box span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .slack-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .secondary-btn {
+            padding: 8px 12px;
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .secondary-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .slack-select {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 10px 14px;
+            color: var(--text);
+            margin-bottom: 16px;
+        }
+
+        .paid-note {
+            border: 1px dashed rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
         .danger-zone {
             margin-top: 24px;
             background: var(--surface);
@@ -370,6 +436,7 @@
 
         <div class="alert-success" th:if="${param.saved != null}">Settings saved successfully.</div>
 
+        <div class="stack">
         <div class="card">
             <p class="section-label">Email alerts</p>
 
@@ -385,18 +452,7 @@
                     </label>
                 </div>
 
-                <div class="toggle-row">
-                    <div class="toggle-info">
-                        <div class="toggle-label">Receive tracked-method anomaly emails</div>
-                        <div class="toggle-desc">Use the same recipient list for tracked-method execution errors</div>
-                    </div>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="tracked-method-alerts-toggle" th:checked="${project.trackedMethodAlertEmailsEnabled}">
-                        <span class="toggle-slider"></span>
-                    </label>
-                </div>
-
-                <div id="email-fields" th:classappend="${project.alertEmailsEnabled or project.trackedMethodAlertEmailsEnabled} ? 'visible' : ''">
+                <div id="email-fields" th:classappend="${project.alertEmailsEnabled} ? 'visible' : ''">
                     <div class="email-chips" id="email-chips">
                         <span class="email-chip" th:each="email : ${project.alertEmails}">
                             <span th:text="${email}"></span>
@@ -409,6 +465,51 @@
 
                 <button type="submit" class="save-btn">Save settings</button>
             </form>
+        </div>
+        <div class="card">
+            <p class="section-label">Slack alerts</p>
+
+            <div class="status-box">
+                <strong>Plan</strong>
+                <span th:text="${plan}"></span>
+            </div>
+
+            <div th:if="${plan.name() == 'FREE'}" class="paid-note">
+                Slack alerts are available only on paid plans. Upgrade to connect a workspace and choose a channel for this project.
+            </div>
+
+            <div th:if="${plan.name() != 'FREE'}">
+                <div class="status-box" id="slack-workspace-status">
+                    <strong>Workspace</strong>
+                    <span th:text="${slackWorkspace != null ? slackWorkspace.teamName() : 'No workspace connected'}"></span>
+                </div>
+
+                <div class="slack-actions">
+                    <a href="/slack/connect" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
+                    <button type="button" id="disconnect-slack-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Disconnect workspace</button>
+                    <button type="button" id="refresh-channels-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Refresh channels</button>
+                </div>
+
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Send Slack alerts for this project</div>
+                        <div class="toggle-desc">Use one Slack channel for new errors, spikes and returned errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="slack-alerts-toggle" th:checked="${project.slackAlertsEnabled}" th:disabled="${slackWorkspace == null}">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <select id="slack-channel-select" class="slack-select" th:disabled="${slackWorkspace == null}">
+                    <option value="">Select a Slack channel</option>
+                    <option th:if="${project.slackChannelId != null}"
+                            th:value="${project.slackChannelId}"
+                            th:selected="true"
+                            th:text="${project.slackChannelName != null ? project.slackChannelName : project.slackChannelId}"></option>
+                </select>
+            </div>
+        </div>
         </div>
         <div class="danger-zone">
             <p class="section-label">Danger zone</p>
@@ -427,16 +528,20 @@
 
     <script th:inline="javascript">
         const projectId = /*[[${project.id}]]*/ '';
+        const plan = /*[[${plan.name()}]]*/ 'FREE';
+        const hasSlackWorkspace = /*[[${slackWorkspace != null}]]*/ false;
         const alertsToggle = document.getElementById('alerts-toggle');
-        const trackedMethodAlertsToggle = document.getElementById('tracked-method-alerts-toggle');
+        const slackToggle = document.getElementById('slack-alerts-toggle');
+        const slackChannelSelect = document.getElementById('slack-channel-select');
+        const disconnectSlackBtn = document.getElementById('disconnect-slack-btn');
+        const refreshChannelsBtn = document.getElementById('refresh-channels-btn');
         const emailFields = document.getElementById('email-fields');
 
         function updateEmailFieldsVisibility() {
-            emailFields.classList.toggle('visible', alertsToggle.checked || trackedMethodAlertsToggle.checked);
+            emailFields.classList.toggle('visible', alertsToggle.checked);
         }
 
         alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
-        trackedMethodAlertsToggle.addEventListener('change', updateEmailFieldsVisibility);
 
         updateEmailFieldsVisibility();
 
@@ -462,10 +567,18 @@
             const newEmails = Array.from(document.querySelectorAll('#new-email-list .email-input'))
                 .map(i => i.value.trim()).filter(Boolean);
             const emails = [...savedEmails, ...newEmails];
+            if (plan !== 'FREE' && slackToggle && slackToggle.checked && !slackChannelSelect.value) {
+                alert('Select a Slack channel before enabling Slack alerts.');
+                return;
+            }
             const body = {
                 alertEmailsEnabled: alertsToggle.checked,
-                trackedMethodAlertEmailsEnabled: trackedMethodAlertsToggle.checked,
-                alertEmails: emails
+                alertEmails: emails,
+                slackAlertsEnabled: slackToggle ? slackToggle.checked : false,
+                slackChannelId: slackChannelSelect ? (slackChannelSelect.value || null) : null,
+                slackChannelName: slackChannelSelect && slackChannelSelect.selectedOptions.length > 0
+                    ? slackChannelSelect.selectedOptions[0].textContent.trim()
+                    : null
             };
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
@@ -478,6 +591,49 @@
                 alert('Failed to save settings.');
             }
         });
+
+        async function loadSlackChannels() {
+            if (!slackChannelSelect || !hasSlackWorkspace) return;
+            const currentValue = slackChannelSelect.value;
+            const res = await fetch('/slack/channels');
+            if (!res.ok) return;
+            const channels = await res.json();
+            const placeholder = '<option value="">Select a Slack channel</option>';
+            slackChannelSelect.innerHTML = placeholder;
+            channels.forEach(channel => {
+                const option = document.createElement('option');
+                option.value = channel.id;
+                option.textContent = channel.name;
+                if (channel.id === currentValue) option.selected = true;
+                slackChannelSelect.appendChild(option);
+            });
+            if (currentValue && !Array.from(slackChannelSelect.options).some(option => option.value === currentValue)) {
+                const option = document.createElement('option');
+                option.value = currentValue;
+                option.textContent = currentValue;
+                option.selected = true;
+                slackChannelSelect.appendChild(option);
+            }
+        }
+
+        if (refreshChannelsBtn) {
+            refreshChannelsBtn.addEventListener('click', () => {
+                loadSlackChannels();
+            });
+        }
+
+        if (disconnectSlackBtn) {
+            disconnectSlackBtn.addEventListener('click', async () => {
+                const res = await fetch('/slack/workspace', { method: 'DELETE' });
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to disconnect Slack workspace.');
+                }
+            });
+        }
+
+        loadSlackChannels();
     </script>
 
 </body>

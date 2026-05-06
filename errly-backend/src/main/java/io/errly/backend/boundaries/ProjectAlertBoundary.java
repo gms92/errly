@@ -3,6 +3,7 @@ package io.errly.backend.boundaries;
 import io.errly.backend.application.usecase.project.UpdateAlertSettingsUseCase;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,13 +32,22 @@ public class ProjectAlertBoundary {
         try {
             updateAlertSettingsUseCase.execute(
                 new UpdateAlertSettingsUseCase.Input(id, userId, request.isAlertEmailsEnabled(),
-                    request.isTrackedMethodAlertEmailsEnabled(),
-                    request.getAlertEmails() != null ? request.getAlertEmails() : List.of())
+                    request.getAlertEmails() != null ? request.getAlertEmails() : List.of(),
+                    request.isSlackAlertsEnabled(),
+                    request.getSlackChannelId(),
+                    request.getSlackChannelName())
             );
             return ResponseEntity.ok().build();
-        } catch (IllegalArgumentException | SecurityException e) {
+        } catch (SecurityException e) {
             // retornar 404 em ambos os casos — não revelar existência de projetos alheios
             return ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("Project not found")) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.badRequest().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
     }
 }

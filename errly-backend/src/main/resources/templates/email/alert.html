@@ -9,10 +9,16 @@
         .header h1 { color: #fff; margin: 0; font-size: 18px; }
         .badge { display: inline-block; background: rgba(255,255,255,0.2); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
         .body { padding: 24px; }
+        .notice { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 4px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; color: #991b1b; }
         .label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
         .value { font-size: 14px; color: #1a1a1a; margin-bottom: 16px; }
         .location { font-family: monospace; font-size: 13px; background: #f8f8f8; border: 1px solid #ebebeb; border-radius: 4px; padding: 10px 14px; margin-bottom: 16px; }
         .message { font-family: monospace; font-size: 12px; color: #444; background: #fafafa; border-left: 2px solid #e0e0e0; padding: 8px 12px; margin-bottom: 20px; }
+        .analysis-card { background: #fafafa; border: 1px solid #ebebeb; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+        .analysis-section + .analysis-section { margin-top: 14px; }
+        .analysis-value { font-size: 13px; color: #333; line-height: 1.6; white-space: pre-wrap; }
+        .analysis-value.mono { font-family: monospace; font-size: 12px; }
+        .analysis-unavailable { color: #777; font-style: italic; }
         .btn { display: inline-block; background: #cc0000; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 4px; font-size: 14px; font-weight: 600; }
         .footer { padding: 16px 24px; background: #f8f8f8; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; }
     </style>
@@ -24,6 +30,10 @@
         <span class="badge" th:text="${alertType == 'spike'} ? 'Spike detectado' : 'Novo erro'">Novo erro</span>
     </div>
     <div class="body">
+        <div class="notice" th:text="${alertType == 'spike'} ? 'O mesmo erro disparou novamente em um curto intervalo. Vale conferir se o volume de falhas aumentou.' : 'Um novo erro foi detectado na aplicacao. Confira os detalhes abaixo para investigar a causa.'">
+            Um novo erro foi detectado na aplicacao. Confira os detalhes abaixo para investigar a causa.
+        </div>
+
         <div class="label">Exceção</div>
         <div class="value" th:text="${error.exceptionClass}">com.example.MyException</div>
 
@@ -43,10 +53,48 @@
         <div class="label">Mensagem</div>
         <div class="message" th:text="${error.message}">Error message here</div>
 
-        <a th:href="${errorUrl}" class="btn">Ver detalhes →</a>
+        <div class="analysis-card" th:with="
+            analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
+            analysisCategory=${error.analysisCategory},
+            analysisExplanation=${error.analysisExplanation},
+            analysisPrompt=${error.analysisInvestigationPrompt},
+            legacyAnalysis=${error.analysis},
+            explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+            promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+            categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
+            structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+            legacyAvailable=${!structuredAvailable and legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
+            analysisUnavailable=${!structuredAvailable and !legacyAvailable}">
+            <div class="label">AI analysis</div>
+
+            <div class="analysis-section" th:if="${structuredAvailable and categoryAvailable}">
+                <div class="label">Category of your error</div>
+                <div class="analysis-value" th:text="${analysisCategory}">Database timeout</div>
+            </div>
+
+            <div class="analysis-section" th:if="${structuredAvailable and explanationAvailable}">
+                <div class="label">What this error is and why it happens</div>
+                <div class="analysis-value" th:text="${analysisExplanation}">The application is timing out while waiting for a downstream service.</div>
+            </div>
+
+            <div class="analysis-section" th:if="${structuredAvailable and promptAvailable}">
+                <div class="label">Use this prompt in your AI agent to investigate and fix the error.</div>
+                <div class="analysis-value mono" th:text="${analysisPrompt}">Investigate the timeout path...</div>
+            </div>
+
+            <div class="analysis-section" th:if="${legacyAvailable}">
+                <div class="analysis-value" th:text="${legacyAnalysis}">Legacy analysis text</div>
+            </div>
+
+            <div class="analysis-section" th:if="${analysisUnavailable}">
+                <div class="analysis-value analysis-unavailable">Analysis unavailable.</div>
+            </div>
+        </div>
+
+        <a th:href="${errorUrl}" class="btn">Ver no dashboard →</a>
     </div>
     <div class="footer">
-        Error Tracker · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span>
+        Errly · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span>
     </div>
 </div>
 </body>

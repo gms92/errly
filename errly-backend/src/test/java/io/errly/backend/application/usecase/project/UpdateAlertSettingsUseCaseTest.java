@@ -1,11 +1,17 @@
 package io.errly.backend.application.usecase.project;
 
+import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
+import io.errly.backend.domain.SlackWorkspaceConnection;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
+import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +23,8 @@ import static org.mockito.Mockito.*;
 class UpdateAlertSettingsUseCaseTest {
 
     ProjectRepositoryPort projectRepo;
+    SubscriptionRepositoryPort subscriptionRepo;
+    SlackWorkspaceConnectionRepositoryPort slackRepo;
     UpdateAlertSettingsUseCase useCase;
 
     // helper to create a User with a known id using reflection
@@ -36,8 +44,30 @@ class UpdateAlertSettingsUseCaseTest {
     @BeforeEach
     void setUp() {
         projectRepo = mock(ProjectRepositoryPort.class);
-        useCase = new UpdateAlertSettingsUseCase(projectRepo);
+        subscriptionRepo = mock(SubscriptionRepositoryPort.class);
+        slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
+        useCase = new UpdateAlertSettingsUseCase(projectRepo, subscriptionRepo, slackRepo);
         when(projectRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+    }
+
+    private Subscription subscription(Plan plan) {
+        Subscription subscription = new Subscription();
+        subscription.setUserId("user-1");
+        subscription.setPlan(plan);
+        subscription.setBillingAnchorDay(1);
+        subscription.setCurrentPeriodStart(LocalDate.now());
+        subscription.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+        return subscription;
+    }
+
+    private SlackWorkspaceConnection slackConnection(String userId, String teamId) {
+        SlackWorkspaceConnection connection = new SlackWorkspaceConnection();
+        connection.setUserId(userId);
+        connection.setSlackTeamId(teamId);
+        connection.setSlackTeamName("Errly Workspace");
+        connection.setBotAccessToken("xoxb-token");
+        connection.setBotUserId("B1");
+        return connection;
     }
 
     @Test
@@ -48,14 +78,68 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, true, List.of("alert@test.com")
+                "proj-1", "user-1", true, List.of("alert@test.com"), false, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
                 p.isAlertEmailsEnabled()
-                        && p.isTrackedMethodAlertEmailsEnabled()
                         && p.getAlertEmails().contains("alert@test.com")
         ));
+    }
+
+    @Test
+    void updatesSlackSettingsWhenOwnerAndPaidPlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection("user-1", "T1")));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1",
+                "user-1",
+                true,
+                List.of("alert@test.com"),
+                true,
+                "C123",
+                "backend-alerts"
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isSlackAlertsEnabled()
+                        && "C123".equals(p.getSlackChannelId())
+                        && "backend-alerts".equals(p.getSlackChannelName())
+        ));
+    }
+
+    @Test
+    void rejectsSlackSettingsForFreePlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts"
+        ))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("paid plan");
+    }
+
+    @Test
+    void rejectsSlackEnablementWithoutWorkspaceConnection() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts"
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("workspace");
     }
 
     @Test
@@ -66,7 +150,7 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, false, List.of()
+                "proj-1", "user-1", true, List.of(), false, null, null
         ))).isInstanceOf(SecurityException.class);
     }
 
@@ -75,7 +159,7 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, false, List.of()
+                "proj-1", "user-1", true, List.of(), false, null, null
         ))).isInstanceOf(IllegalArgumentException.class);
     }
 }

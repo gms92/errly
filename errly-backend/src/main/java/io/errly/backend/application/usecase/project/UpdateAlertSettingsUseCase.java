@@ -1,7 +1,10 @@
 package io.errly.backend.application.usecase.project;
 
+import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
+import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -10,13 +13,20 @@ import java.util.List;
 public class UpdateAlertSettingsUseCase {
 
     private final ProjectRepositoryPort projectRepository;
+    private final SubscriptionRepositoryPort subscriptionRepository;
+    private final SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepository;
 
-    public UpdateAlertSettingsUseCase(ProjectRepositoryPort projectRepository) {
+    public UpdateAlertSettingsUseCase(ProjectRepositoryPort projectRepository,
+                                      SubscriptionRepositoryPort subscriptionRepository,
+                                      SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepository) {
         this.projectRepository = projectRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.slackWorkspaceRepository = slackWorkspaceRepository;
     }
 
     public record Input(String projectId, String requestingUserId, boolean alertsEnabled,
-                        boolean trackedMethodAlertsEnabled, List<String> alertEmails) {}
+                        List<String> alertEmails,
+                        boolean slackAlertsEnabled, String slackChannelId, String slackChannelName) {}
 
     public void execute(Input input) {
         Project project = projectRepository.findById(input.projectId())
@@ -26,9 +36,47 @@ public class UpdateAlertSettingsUseCase {
             throw new SecurityException("User does not own this project");
         }
 
+        validateSlackSettings(input);
+
         project.setAlertEmailsEnabled(input.alertsEnabled());
-        project.setTrackedMethodAlertEmailsEnabled(input.trackedMethodAlertsEnabled());
         project.setAlertEmails(input.alertEmails());
+        project.setSlackAlertsEnabled(input.slackAlertsEnabled());
+        project.setSlackChannelId(trimToNull(input.slackChannelId()));
+        project.setSlackChannelName(trimToNull(input.slackChannelName()));
         projectRepository.save(project);
+    }
+
+    private void validateSlackSettings(Input input) {
+        boolean requestedSlackConfiguration = input.slackAlertsEnabled()
+                || trimToNull(input.slackChannelId()) != null
+                || trimToNull(input.slackChannelName()) != null;
+
+        if (!requestedSlackConfiguration) {
+            return;
+        }
+
+        Plan plan = subscriptionRepository.findByUserId(input.requestingUserId())
+                .orElseThrow(() -> new IllegalStateException("Subscription not found"))
+                .getPlan();
+
+        if (plan == Plan.FREE) {
+            throw new IllegalStateException("Slack alerts require a paid plan");
+        }
+
+        if (slackWorkspaceRepository.findByUserId(input.requestingUserId()).isEmpty()) {
+            throw new IllegalArgumentException("Slack workspace not connected");
+        }
+
+        if (input.slackAlertsEnabled() && trimToNull(input.slackChannelId()) == null) {
+            throw new IllegalArgumentException("Slack channel is required");
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

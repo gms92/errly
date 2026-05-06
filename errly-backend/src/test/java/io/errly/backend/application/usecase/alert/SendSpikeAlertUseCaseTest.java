@@ -2,7 +2,6 @@ package io.errly.backend.application.usecase.alert;
 
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
-import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.infrastructure.alert.AlertRateLimiter;
@@ -21,7 +20,7 @@ class SendSpikeAlertUseCaseTest {
 
     ProjectRepositoryPort projectRepo;
     ErrorDocumentRepositoryPort errorRepo;
-    EmailNotificationPort emailService;
+    ProjectAlertNotifier notifier;
     AlertRateLimiter rateLimiter;
     SendSpikeAlertUseCase useCase;
 
@@ -29,9 +28,9 @@ class SendSpikeAlertUseCaseTest {
     void setUp() {
         projectRepo = mock(ProjectRepositoryPort.class);
         errorRepo = mock(ErrorDocumentRepositoryPort.class);
-        emailService = mock(EmailNotificationPort.class);
+        notifier = mock(ProjectAlertNotifier.class);
         rateLimiter = mock(AlertRateLimiter.class);
-        useCase = new SendSpikeAlertUseCase(projectRepo, errorRepo, emailService, rateLimiter);
+        useCase = new SendSpikeAlertUseCase(projectRepo, errorRepo, notifier, rateLimiter);
     }
 
     private Project projectWithAlertsEnabled() {
@@ -53,7 +52,7 @@ class SendSpikeAlertUseCaseTest {
         SendSpikeAlertUseCase.Output output = useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
 
         assertThat(output).isNotNull();
-        verify(emailService).sendSpikeAlert(project, error);
+        verify(notifier).notifySpike(project, error);
         verify(errorRepo).save(argThat(e -> e.getLastSpikeAlertAt() != null));
     }
 
@@ -64,7 +63,7 @@ class SendSpikeAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(errorRepo);
         verifyNoInteractions(rateLimiter);
     }
@@ -79,7 +78,7 @@ class SendSpikeAlertUseCaseTest {
 
         useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(errorRepo);
         verifyNoInteractions(rateLimiter);
     }
@@ -95,7 +94,7 @@ class SendSpikeAlertUseCaseTest {
 
         useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
 
-        verify(emailService).sendSpikeAlert(project, error);
+        verify(notifier).notifySpike(project, error);
         verify(errorRepo).save(argThat(e -> e.getLastSpikeAlertAt() != null));
     }
 
@@ -109,7 +108,7 @@ class SendSpikeAlertUseCaseTest {
 
         useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(errorRepo);
     }
 }

@@ -2,7 +2,6 @@ package io.errly.backend.application.usecase.alert;
 
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
-import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.infrastructure.alert.AlertRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,16 +16,16 @@ import static org.mockito.Mockito.*;
 class SendNewErrorAlertUseCaseTest {
 
     ProjectRepositoryPort projectRepo;
-    EmailNotificationPort emailService;
+    ProjectAlertNotifier notifier;
     AlertRateLimiter rateLimiter;
     SendNewErrorAlertUseCase useCase;
 
     @BeforeEach
     void setUp() {
         projectRepo = mock(ProjectRepositoryPort.class);
-        emailService = mock(EmailNotificationPort.class);
+        notifier = mock(ProjectAlertNotifier.class);
         rateLimiter = mock(AlertRateLimiter.class);
-        useCase = new SendNewErrorAlertUseCase(projectRepo, emailService, rateLimiter);
+        useCase = new SendNewErrorAlertUseCase(projectRepo, notifier, rateLimiter);
     }
 
     @Test
@@ -41,7 +40,7 @@ class SendNewErrorAlertUseCaseTest {
         SendNewErrorAlertUseCase.Output output = useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
 
         assertThat(output).isNotNull();
-        verify(emailService).sendNewErrorAlert(project, error);
+        verify(notifier).notifyNewError(project, error);
     }
 
     @Test
@@ -51,7 +50,7 @@ class SendNewErrorAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(rateLimiter);
     }
 
@@ -64,7 +63,7 @@ class SendNewErrorAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(rateLimiter);
     }
 
@@ -78,7 +77,7 @@ class SendNewErrorAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
         verifyNoInteractions(rateLimiter);
     }
 
@@ -93,6 +92,6 @@ class SendNewErrorAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         useCase.execute(new SendNewErrorAlertUseCase.Input("proj1", error));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notifier);
     }
 }

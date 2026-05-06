@@ -22,7 +22,9 @@ public class Project {
     private Instant createdAt = Instant.now();
 
     private boolean alertEmailsEnabled = false;
-    private boolean trackedMethodAlertEmailsEnabled = false;
+    private boolean slackAlertsEnabled = false;
+    private String slackChannelId;
+    private String slackChannelName;
 
     @ElementCollection
     @CollectionTable(name = "project_alert_emails", joinColumns = @JoinColumn(name = "project_id"))
@@ -37,8 +39,12 @@ public class Project {
     public Instant getCreatedAt() { return createdAt; }
     public boolean isAlertEmailsEnabled() { return alertEmailsEnabled; }
     public void setAlertEmailsEnabled(boolean alertEmailsEnabled) { this.alertEmailsEnabled = alertEmailsEnabled; }
-    public boolean isTrackedMethodAlertEmailsEnabled() { return trackedMethodAlertEmailsEnabled; }
-    public void setTrackedMethodAlertEmailsEnabled(boolean trackedMethodAlertEmailsEnabled) { this.trackedMethodAlertEmailsEnabled = trackedMethodAlertEmailsEnabled; }
+    public boolean isSlackAlertsEnabled() { return slackAlertsEnabled; }
+    public void setSlackAlertsEnabled(boolean slackAlertsEnabled) { this.slackAlertsEnabled = slackAlertsEnabled; }
+    public String getSlackChannelId() { return slackChannelId; }
+    public void setSlackChannelId(String slackChannelId) { this.slackChannelId = slackChannelId; }
+    public String getSlackChannelName() { return slackChannelName; }
+    public void setSlackChannelName(String slackChannelName) { this.slackChannelName = slackChannelName; }
     public List<String> getAlertEmails() { return alertEmails; }
     public void setAlertEmails(List<String> alertEmails) { this.alertEmails = alertEmails; }
 }

@@ -3,7 +3,11 @@ package io.errly.backend.controllers;
 import io.errly.backend.application.usecase.project.CreateProjectUseCase;
 import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
+import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,15 +23,21 @@ public class ProjectController {
     private final ListUserProjectsUseCase listProjectsUseCase;
     private final DeleteProjectUseCase deleteProjectUseCase;
     private final UserRepositoryPort userRepo;
+    private final SubscriptionRepositoryPort subscriptionRepo;
+    private final GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
 
     public ProjectController(CreateProjectUseCase createProjectUseCase,
                              ListUserProjectsUseCase listProjectsUseCase,
                              DeleteProjectUseCase deleteProjectUseCase,
-                             UserRepositoryPort userRepo) {
+                             UserRepositoryPort userRepo,
+                             SubscriptionRepositoryPort subscriptionRepo,
+                             GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase) {
         this.createProjectUseCase = createProjectUseCase;
         this.listProjectsUseCase = listProjectsUseCase;
         this.deleteProjectUseCase = deleteProjectUseCase;
         this.userRepo = userRepo;
+        this.subscriptionRepo = subscriptionRepo;
+        this.getSlackWorkspaceSummaryUseCase = getSlackWorkspaceSummaryUseCase;
     }
 
     @GetMapping("/new")
@@ -62,7 +72,14 @@ public class ProjectController {
         var output = listProjectsUseCase.execute(new ListUserProjectsUseCase.Input(user.getId()));
         var project = output.projects().stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
         if (project == null) return "redirect:/dashboard";
+        Subscription subscription = subscriptionRepo.findByUserId(user.getId()).orElse(null);
+        Plan plan = subscription != null ? subscription.getPlan() : Plan.FREE;
+        GetSlackWorkspaceSummaryUseCase.Output slackWorkspace = getSlackWorkspaceSummaryUseCase.execute(
+                new GetSlackWorkspaceSummaryUseCase.Input(principal.getName())
+        );
         model.addAttribute("project", project);
+        model.addAttribute("plan", plan);
+        model.addAttribute("slackWorkspace", slackWorkspace);
         return "project/settings";
     }
 }

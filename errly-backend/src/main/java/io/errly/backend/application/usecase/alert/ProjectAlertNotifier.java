@@ -1,0 +1,91 @@
+package io.errly.backend.application.usecase.alert;
+
+import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Project;
+import io.errly.backend.domain.SlackWorkspaceConnection;
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.port.EmailNotificationPort;
+import io.errly.backend.domain.port.SlackNotificationPort;
+import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ProjectAlertNotifier {
+
+    private static final Logger log = LoggerFactory.getLogger(ProjectAlertNotifier.class);
+
+    private final EmailNotificationPort emailPort;
+    private final SlackNotificationPort slackPort;
+    private final SubscriptionRepositoryPort subscriptionRepo;
+    private final SlackWorkspaceConnectionRepositoryPort slackRepo;
+
+    public ProjectAlertNotifier(EmailNotificationPort emailPort,
+                                SlackNotificationPort slackPort,
+                                SubscriptionRepositoryPort subscriptionRepo,
+                                SlackWorkspaceConnectionRepositoryPort slackRepo) {
+        this.emailPort = emailPort;
+        this.slackPort = slackPort;
+        this.subscriptionRepo = subscriptionRepo;
+        this.slackRepo = slackRepo;
+    }
+
+    public void notifyNewError(Project project, ErrorDocument error) {
+        if (canSendErrorEmail(project)) {
+            emailPort.sendNewErrorAlert(project, error);
+        }
+        withSlackConnection(project, connection -> slackPort.sendNewErrorAlert(project, error, connection));
+    }
+
+    public void notifySpike(Project project, ErrorDocument error) {
+        if (canSendErrorEmail(project)) {
+            emailPort.sendSpikeAlert(project, error);
+        }
+        withSlackConnection(project, connection -> slackPort.sendSpikeAlert(project, error, connection));
+    }
+
+    public void notifyResolvedReturned(Project project, ErrorDocument error) {
+        if (canSendErrorEmail(project)) {
+            emailPort.sendResolvedReturnedAlert(project, error);
+        }
+        withSlackConnection(project, connection -> slackPort.sendResolvedReturnedAlert(project, error, connection));
+    }
+
+    private boolean canSendErrorEmail(Project project) {
+        return project.isAlertEmailsEnabled() && !project.getAlertEmails().isEmpty();
+    }
+
+    private void withSlackConnection(Project project, SlackSendOperation operation) {
+        if (!project.isSlackAlertsEnabled() || isBlank(project.getSlackChannelId()) || project.getUser() == null) {
+            return;
+        }
+
+        Subscription subscription = subscriptionRepo.findByUserId(project.getUser().getId()).orElse(null);
+        if (subscription == null || subscription.getPlan() == Plan.FREE) {
+            return;
+        }
+
+        SlackWorkspaceConnection connection = slackRepo.findByUserId(project.getUser().getId()).orElse(null);
+        if (connection == null) {
+            return;
+        }
+
+        try {
+            operation.send(connection);
+        } catch (RuntimeException ex) {
+            log.warn("Slack notification failed projectId={} channelId={}", project.getId(), project.getSlackChannelId(), ex);
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    @FunctionalInterface
+    private interface SlackSendOperation {
+        void send(SlackWorkspaceConnection connection);
+    }
+}

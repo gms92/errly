@@ -1,0 +1,74 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0002-slack-alerts
+      author: codex
+      changes:
+        - addColumn:
+            tableName: projects
+            columns:
+              - column:
+                  name: slack_alerts_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+              - column:
+                  name: slack_channel_id
+                  type: VARCHAR(255)
+              - column:
+                  name: slack_channel_name
+                  type: VARCHAR(255)
+        - addNotNullConstraint:
+            tableName: projects
+            columnName: slack_alerts_enabled
+            columnDataType: BOOLEAN
+        - createTable:
+            tableName: slack_workspace_connections
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slack_team_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slack_team_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bot_access_token
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bot_user_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: installed_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: slack_workspace_connections
+            columnNames: user_id
+            constraintName: uq_slack_workspace_connections_user_id
+        - addUniqueConstraint:
+            tableName: slack_workspace_connections
+            columnNames: slack_team_id
+            constraintName: uq_slack_workspace_connections_team_id

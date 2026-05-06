@@ -2,7 +2,6 @@ package io.errly.backend.application.usecase.alert;
 
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
-import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,14 +14,14 @@ import static org.mockito.Mockito.*;
 class SendResolvedReturnedAlertUseCaseTest {
 
     ProjectRepositoryPort projectRepo;
-    EmailNotificationPort emailService;
+    ProjectAlertNotifier notifier;
     SendResolvedReturnedAlertUseCase useCase;
 
     @BeforeEach
     void setUp() {
         projectRepo = mock(ProjectRepositoryPort.class);
-        emailService = mock(EmailNotificationPort.class);
-        useCase = new SendResolvedReturnedAlertUseCase(projectRepo, emailService);
+        notifier = mock(ProjectAlertNotifier.class);
+        useCase = new SendResolvedReturnedAlertUseCase(projectRepo, notifier);
     }
 
     private Project projectWithAlerts(String id, boolean alertsEnabled, List<String> emails) {
@@ -43,14 +42,14 @@ class SendResolvedReturnedAlertUseCaseTest {
         ErrorDocument error = new ErrorDocument();
         when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", error));
-        verify(emailService).sendResolvedReturnedAlert(project, error);
+        verify(notifier).notifyResolvedReturned(project, error);
     }
 
     @Test
     void nao_envia_quando_projeto_nao_encontrado() {
         when(projectRepo.findById("nope")).thenReturn(Optional.empty());
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("nope", new ErrorDocument()));
-        verify(emailService, never()).sendResolvedReturnedAlert(any(), any());
+        verifyNoInteractions(notifier);
     }
 
     @Test
@@ -58,7 +57,7 @@ class SendResolvedReturnedAlertUseCaseTest {
         Project project = projectWithAlerts("proj1", false, List.of("dev@app.com"));
         when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", new ErrorDocument()));
-        verify(emailService, never()).sendResolvedReturnedAlert(any(), any());
+        verifyNoInteractions(notifier);
     }
 
     @Test
@@ -66,6 +65,6 @@ class SendResolvedReturnedAlertUseCaseTest {
         Project project = projectWithAlerts("proj1", true, List.of());
         when(projectRepo.findById("proj1")).thenReturn(Optional.of(project));
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", new ErrorDocument()));
-        verify(emailService, never()).sendResolvedReturnedAlert(any(), any());
+        verifyNoInteractions(notifier);
     }
 }

@@ -1,0 +1,134 @@
+package io.errly.backend.controllers;
+
+import io.errly.backend.application.usecase.project.CreateProjectUseCase;
+import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
+import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
+import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
+import io.errly.backend.config.RateLimitingConfig;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Project;
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.UserRepositoryPort;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@WebMvcTest(controllers = ProjectController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
+@Import(ProjectControllerTest.TestSecurityConfig.class)
+class ProjectControllerTest {
+
+    @TestConfiguration
+    @EnableWebSecurity
+    static class TestSecurityConfig {
+        @Bean
+        SecurityFilterChain testFilterChain(HttpSecurity http) throws Exception {
+            http.csrf(csrf -> csrf.disable())
+                    .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+            return http.build();
+        }
+    }
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockBean
+    CreateProjectUseCase createProjectUseCase;
+
+    @MockBean
+    ListUserProjectsUseCase listProjectsUseCase;
+
+    @MockBean
+    DeleteProjectUseCase deleteProjectUseCase;
+
+    @MockBean
+    UserRepositoryPort userRepo;
+
+    @MockBean
+    SubscriptionRepositoryPort subscriptionRepo;
+
+    @MockBean
+    GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
+
+    @MockBean
+    RateLimitingConfig rateLimitingConfig;
+
+    @Test
+    void settingsPageExposesPlanAndSlackWorkspace() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.PRO, "user-1");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project/settings"))
+                .andExpect(model().attribute("project", project))
+                .andExpect(model().attribute("plan", Plan.PRO))
+                .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")));
+    }
+
+    private User buildUser(String id, String email) {
+        User user = new User();
+        user.setEmail(email);
+        try {
+            var field = User.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(user, id);
+            return user;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Project project(String id, User user) {
+        Project project = new Project();
+        project.setName("Checkout API");
+        project.setUser(user);
+        try {
+            var field = Project.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(project, id);
+            return project;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Subscription subscription(Plan plan, String userId) {
+        Subscription subscription = new Subscription();
+        subscription.setUserId(userId);
+        subscription.setPlan(plan);
+        subscription.setBillingAnchorDay(1);
+        subscription.setCurrentPeriodStart(LocalDate.now());
+        subscription.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+        return subscription;
+    }
+}

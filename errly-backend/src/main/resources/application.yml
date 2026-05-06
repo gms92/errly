@@ -60,6 +60,13 @@ errly:
       error-dlq: ${ERRLY_INGESTION_RABBIT_ERROR_DLQ:errly.ingestion.error.dlq}
       error-routing-key: ${ERRLY_INGESTION_RABBIT_ERROR_ROUTING_KEY:ingestion.error}
       publish-confirm-timeout: ${ERRLY_INGESTION_RABBIT_PUBLISH_CONFIRM_TIMEOUT:2s}
+  slack:
+    enabled: ${ERRLY_SLACK_ENABLED:false}
+    client-id: ${SLACK_CLIENT_ID:disabled}
+    client-secret: ${SLACK_CLIENT_SECRET:disabled}
+    redirect-uri: ${SLACK_REDIRECT_URI:http://localhost:8080/slack/oauth/callback}
+    scopes: ${SLACK_SCOPES:channels:read,chat:write}
+    base-url: ${SLACK_BASE_URL:https://slack.com/api}
   llm:
     enabled: ${ERRLY_LLM_ENABLED:false}
     provider: ${ERRLY_LLM_PROVIDER:openai}

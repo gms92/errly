@@ -2,6 +2,7 @@ package io.errly.backend.config;
 
 import io.errly.backend.domain.port.LlmServicePort;
 import io.errly.backend.infrastructure.llm.LlmProperties;
+import io.errly.backend.infrastructure.slack.SlackProperties;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisPromptFactory;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisValidator;
 import io.errly.backend.infrastructure.llm.OpenAiLlmService;
@@ -22,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-@EnableConfigurationProperties(LlmProperties.class)
+@EnableConfigurationProperties({LlmProperties.class, SlackProperties.class})
 public class ErrlyBackendConfig implements WebMvcConfigurer {
 
     @Autowired

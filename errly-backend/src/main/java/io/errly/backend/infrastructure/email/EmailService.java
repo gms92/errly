@@ -4,8 +4,6 @@ import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
-import io.errly.backend.domain.TrackedMethodDocument;
-import io.errly.backend.domain.TrackedMethodRecentError;
 import io.errly.backend.domain.port.EmailNotificationPort;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -111,34 +109,6 @@ public class EmailService implements EmailNotificationPort {
             mailSender.send(message);
         } catch (MessagingException e) {
             throw new RuntimeException("Failed to send resolved-returned email", e);
-        }
-    }
-
-    @Override
-    public void sendTrackedMethodAlert(Project project, TrackedMethodDocument trackedMethod) {
-        if (!project.isTrackedMethodAlertEmailsEnabled() || project.getAlertEmails().isEmpty()) return;
-        try {
-            Context ctx = new Context();
-            ctx.setVariable("project", project);
-            ctx.setVariable("trackedMethod", trackedMethod);
-            ctx.setVariable("trackedMethodUrl", baseUrl + "/tracked-methods/" + trackedMethod.getId());
-            TrackedMethodRecentError latestError = trackedMethod.getRecentErrors().isEmpty()
-                    ? null
-                    : trackedMethod.getRecentErrors().get(0);
-            ctx.setVariable("latestError", latestError);
-
-            String html = templateEngine.process("email/tracked-method-alert", ctx);
-            String subject = "[Errly] Anomalia em metodo monitorado em " + project.getName();
-
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(from);
-            helper.setTo(project.getAlertEmails().toArray(new String[0]));
-            helper.setSubject(subject);
-            helper.setText(html, true);
-            mailSender.send(message);
-        } catch (MessagingException e) {
-            throw new RuntimeException("Failed to send tracked-method alert email", e);
         }
     }
 
