@@ -105,6 +105,12 @@ jobs:
           GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
           GH_CLIENT_ID=${{ secrets.GH_CLIENT_ID }}
           GH_CLIENT_SECRET=${{ secrets.GH_CLIENT_SECRET }}
+          ERRLY_SLACK_ENABLED=${{ secrets.ERRLY_SLACK_ENABLED }}
+          SLACK_CLIENT_ID=${{ secrets.SLACK_CLIENT_ID }}
+          SLACK_CLIENT_SECRET=${{ secrets.SLACK_CLIENT_SECRET }}
+          SLACK_REDIRECT_URI=${{ secrets.SLACK_REDIRECT_URI }}
+          SLACK_SCOPES=${{ secrets.SLACK_SCOPES }}
+          SLACK_BASE_URL=${{ secrets.SLACK_BASE_URL }}
           ERRLY_LLM_ENABLED=${{ secrets.ERRLY_LLM_ENABLED }}
           ERRLY_LLM_PROVIDER=${{ secrets.ERRLY_LLM_PROVIDER }}
           ERRLY_LLM_MODEL=${{ secrets.ERRLY_LLM_MODEL }}
