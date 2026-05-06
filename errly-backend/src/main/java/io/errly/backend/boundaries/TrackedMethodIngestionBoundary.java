@@ -1,5 +1,7 @@
 package io.errly.backend.boundaries;
 
+import io.errly.backend.application.ingestion.IngestionCommandPublisher;
+import io.errly.backend.application.ingestion.IngestionUnavailableException;
 import io.errly.backend.application.usecase.trackedmethod.IngestTrackedMethodUseCase;
 import io.errly.backend.config.RateLimitingConfig;
 import io.errly.backend.domain.Plan;
@@ -30,18 +32,18 @@ public class TrackedMethodIngestionBoundary {
     private static final Logger log = LoggerFactory.getLogger(TrackedMethodIngestionBoundary.class);
 
     private final ApiKeyRepositoryPort apiKeyRepo;
-    private final IngestTrackedMethodUseCase ingestUseCase;
+    private final IngestionCommandPublisher commandPublisher;
     private final PasswordEncoderPort encoder;
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final RateLimitingConfig rateLimitingConfig;
 
     public TrackedMethodIngestionBoundary(ApiKeyRepositoryPort apiKeyRepo,
-                                          IngestTrackedMethodUseCase ingestUseCase,
+                                          IngestionCommandPublisher commandPublisher,
                                           PasswordEncoderPort encoder,
                                           SubscriptionRepositoryPort subscriptionRepo,
                                           RateLimitingConfig rateLimitingConfig) {
         this.apiKeyRepo = apiKeyRepo;
-        this.ingestUseCase = ingestUseCase;
+        this.commandPublisher = commandPublisher;
         this.encoder = encoder;
         this.subscriptionRepo = subscriptionRepo;
         this.rateLimitingConfig = rateLimitingConfig;
@@ -80,7 +82,7 @@ public class TrackedMethodIngestionBoundary {
 
         log.debug("TRACKED_METHODS accepted: projectId={} userId={} plan={}", projectId, userId, plan);
         log.info("TRACKED_METHODS projectId={} class={} method={}", projectId, payload.className(), payload.methodName());
-        ingestUseCase.execute(new IngestTrackedMethodUseCase.Input(projectId, userId, plan, payload));
+        commandPublisher.publishTrackedMethod(new IngestTrackedMethodUseCase.Input(projectId, userId, plan, payload));
         return ResponseEntity.accepted().build();
     }
 
@@ -101,5 +103,10 @@ public class TrackedMethodIngestionBoundary {
                 .findFirst()
                 .orElse("invalid request");
         return ResponseEntity.badRequest().body(Map.of("error", msg));
+    }
+
+    @ExceptionHandler(IngestionUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleIngestionUnavailable(IngestionUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", "ingestion_unavailable"));
     }
 }

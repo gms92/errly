@@ -1,5 +1,6 @@
 package io.errly.backend.controllers;
 
+import io.errly.backend.application.ingestion.IngestionCommandPublisher;
 import io.errly.backend.application.usecase.trackedmethod.IngestTrackedMethodUseCase;
 import io.errly.backend.boundaries.IngestTrackedMethodRequest;
 import io.errly.backend.boundaries.TrackedMethodIngestionBoundary;
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -62,7 +64,7 @@ class TrackedMethodBoundaryTest {
     ApiKeyRepositoryPort apiKeyRepo;
 
     @MockBean
-    IngestTrackedMethodUseCase ingestUseCase;
+    IngestionCommandPublisher commandPublisher;
 
     @MockBean
     PasswordEncoderPort encoder;
@@ -113,7 +115,7 @@ class TrackedMethodBoundaryTest {
     }
 
     @Test
-    void acceptsValidPayloadAndDispatchesToUseCase() throws Exception {
+    void acceptsValidPayloadAndPublishesTrackedMethodCommand() throws Exception {
         User user = buildUserWithId("user-1");
         Project project = buildProjectWithId("project-1", user);
         ApiKey key = buildApiKey("abcd1234", "hash", project);
@@ -141,7 +143,7 @@ class TrackedMethodBoundaryTest {
             .andExpect(status().isAccepted());
 
         var captor = forClass(IngestTrackedMethodUseCase.Input.class);
-        verify(ingestUseCase).execute(captor.capture());
+        verify(commandPublisher).publishTrackedMethod(captor.capture());
 
         IngestTrackedMethodUseCase.Input captured = captor.getValue();
         assertEquals("project-1", captured.projectId());
@@ -170,6 +172,8 @@ class TrackedMethodBoundaryTest {
                     }
                     """))
             .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(commandPublisher);
     }
 
     @Test

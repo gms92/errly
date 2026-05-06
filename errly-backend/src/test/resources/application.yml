@@ -3,6 +3,11 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
       - org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -13,3 +18,12 @@ spring:
 
 app:
   base-url: http://localhost:8080
+
+errly:
+  ingestion:
+    rabbit:
+      exchange: errly.ingestion
+      error-queue: errly.ingestion.error
+      error-dlq: errly.ingestion.error.dlq
+      error-routing-key: ingestion.error
+      publish-confirm-timeout: 2s

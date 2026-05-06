@@ -1,5 +1,7 @@
 package io.errly.backend.boundaries;
 
+import io.errly.backend.application.ingestion.IngestionCommandPublisher;
+import io.errly.backend.application.ingestion.IngestionUnavailableException;
 import io.errly.backend.application.usecase.ingestion.IngestErrorUseCase;
 import io.errly.backend.config.RateLimitingConfig;
 import io.errly.backend.domain.Plan;
@@ -25,18 +27,18 @@ public class ErrorIngestionBoundary {
     private static final Logger log = LoggerFactory.getLogger(ErrorIngestionBoundary.class);
 
     private final ApiKeyRepositoryPort apiKeyRepo;
-    private final IngestErrorUseCase ingestUseCase;
+    private final IngestionCommandPublisher commandPublisher;
     private final PasswordEncoderPort encoder;
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final RateLimitingConfig rateLimitingConfig;
 
     public ErrorIngestionBoundary(ApiKeyRepositoryPort apiKeyRepo,
-                                  IngestErrorUseCase ingestUseCase,
+                                  IngestionCommandPublisher commandPublisher,
                                   PasswordEncoderPort encoder,
                                   SubscriptionRepositoryPort subscriptionRepo,
                                   RateLimitingConfig rateLimitingConfig) {
         this.apiKeyRepo = apiKeyRepo;
-        this.ingestUseCase = ingestUseCase;
+        this.commandPublisher = commandPublisher;
         this.encoder = encoder;
         this.subscriptionRepo = subscriptionRepo;
         this.rateLimitingConfig = rateLimitingConfig;
@@ -79,7 +81,7 @@ public class ErrorIngestionBoundary {
 
         log.debug("INGEST accepted: projectId={} userId={} plan={}", projectId, userId, plan);
         log.info("INGEST projectId={} class={} method={}", projectId, payload.topClass(), payload.topMethod());
-        ingestUseCase.execute(new IngestErrorUseCase.Input(projectId, userId, plan, payload));
+        commandPublisher.publishError(new IngestErrorUseCase.Input(projectId, userId, plan, payload));
         return ResponseEntity.accepted().build();
     }
 
@@ -99,5 +101,10 @@ public class ErrorIngestionBoundary {
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .findFirst().orElse("invalid request");
         return ResponseEntity.badRequest().body(Map.of("error", msg));
+    }
+
+    @ExceptionHandler(IngestionUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleIngestionUnavailable(IngestionUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", "ingestion_unavailable"));
     }
 }

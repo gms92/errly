@@ -1,11 +1,26 @@
 services:
+  rabbitmq:
+    container_name: errly-rabbitmq
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
   errly-backend:
     container_name: errly-backend
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    depends_on:
+      - rabbitmq
     env_file:
       - .env
     ports:
       - "8080:8080"
+
+volumes:
+  rabbitmq_data:

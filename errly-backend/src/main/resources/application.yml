@@ -13,6 +13,15 @@ spring:
     mongodb:
       uri: ${MONGO_URI:mongodb://localhost:27017/errly}
       auto-index-creation: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    listener:
+      simple:
+        default-requeue-rejected: false
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
@@ -44,6 +53,13 @@ app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
 
 errly:
+  ingestion:
+    rabbit:
+      exchange: ${ERRLY_INGESTION_RABBIT_EXCHANGE:errly.ingestion}
+      error-queue: ${ERRLY_INGESTION_RABBIT_ERROR_QUEUE:errly.ingestion.error}
+      error-dlq: ${ERRLY_INGESTION_RABBIT_ERROR_DLQ:errly.ingestion.error.dlq}
+      error-routing-key: ${ERRLY_INGESTION_RABBIT_ERROR_ROUTING_KEY:ingestion.error}
+      publish-confirm-timeout: ${ERRLY_INGESTION_RABBIT_PUBLISH_CONFIRM_TIMEOUT:2s}
   llm:
     enabled: ${ERRLY_LLM_ENABLED:false}
     provider: ${ERRLY_LLM_PROVIDER:openai}
