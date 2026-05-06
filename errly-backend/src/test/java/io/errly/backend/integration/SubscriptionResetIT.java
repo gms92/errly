@@ -27,6 +27,8 @@ class SubscriptionResetIT extends IntegrationTestBase {
         sub.setErrorCountCurrentPeriod(errorCount);
         sub.setWarningEmailSent(true);
         sub.setLimitEmailSent(true);
+        sub.setEmailAlertCountCurrentPeriod(9L);
+        sub.setAiAnalysisCountCurrentPeriod(4L);
         return subscriptionRepository.save(sub);
     }
 
@@ -41,6 +43,8 @@ class SubscriptionResetIT extends IntegrationTestBase {
         assertThat(updated.getErrorCountCurrentPeriod()).isZero();
         assertThat(updated.isWarningEmailSent()).isFalse();
         assertThat(updated.isLimitEmailSent()).isFalse();
+        assertThat(updated.getEmailAlertCountCurrentPeriod()).isZero();
+        assertThat(updated.getAiAnalysisCountCurrentPeriod()).isZero();
         assertThat(updated.getCurrentPeriodStart()).isEqualTo(yesterday);
         assertThat(updated.getCurrentPeriodEnd()).isEqualTo(yesterday.plusMonths(1).withDayOfMonth(yesterday.getDayOfMonth()));
     }

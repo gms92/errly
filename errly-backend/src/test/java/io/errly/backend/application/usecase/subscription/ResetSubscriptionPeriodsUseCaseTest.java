@@ -33,6 +33,8 @@ class ResetSubscriptionPeriodsUseCaseTest {
         sub.setErrorCountCurrentPeriod(42L);
         sub.setWarningEmailSent(true);
         sub.setLimitEmailSent(true);
+        sub.setEmailAlertCountCurrentPeriod(7L);
+        sub.setAiAnalysisCountCurrentPeriod(3L);
         when(subscriptionRepo.save(sub)).thenReturn(sub);
         return sub;
     }
@@ -48,10 +50,14 @@ class ResetSubscriptionPeriodsUseCaseTest {
         assertThat(sub1.getErrorCountCurrentPeriod()).isZero();
         assertThat(sub1.isWarningEmailSent()).isFalse();
         assertThat(sub1.isLimitEmailSent()).isFalse();
+        assertThat(sub1.getEmailAlertCountCurrentPeriod()).isZero();
+        assertThat(sub1.getAiAnalysisCountCurrentPeriod()).isZero();
 
         assertThat(sub2.getErrorCountCurrentPeriod()).isZero();
         assertThat(sub2.isWarningEmailSent()).isFalse();
         assertThat(sub2.isLimitEmailSent()).isFalse();
+        assertThat(sub2.getEmailAlertCountCurrentPeriod()).isZero();
+        assertThat(sub2.getAiAnalysisCountCurrentPeriod()).isZero();
 
         verify(subscriptionRepo, times(2)).save(any(Subscription.class));
     }

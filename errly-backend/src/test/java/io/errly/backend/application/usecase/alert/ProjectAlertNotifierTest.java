@@ -84,6 +84,32 @@ class ProjectAlertNotifierTest {
         verify(slackPort).sendNewErrorAlert(project, error, connection);
     }
 
+    @Test
+    void sendsFreeNewErrorEmailWhileQuotaIsAvailable() {
+        Project project = freeProjectWithEmail();
+        ErrorDocument error = error("err-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
+
+        notifier.notifyNewError(project, error);
+
+        verify(emailPort).sendNewErrorAlert(project, error);
+        verifyNoInteractions(slackPort);
+    }
+
+    @Test
+    void skipsFreeEmailAlertWhenMonthlyQuotaIsReached() {
+        Project project = freeProjectWithEmail();
+        ErrorDocument error = error("err-1");
+        Subscription subscription = subscription(Plan.FREE);
+        subscription.setEmailAlertCountCurrentPeriod(50);
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+
+        notifier.notifyNewError(project, error);
+
+        verifyNoInteractions(emailPort);
+        verifyNoInteractions(slackPort);
+    }
+
     private Project paidProjectWithSlackAndEmail() {
         Project project = paidProjectBase();
         project.setAlertEmailsEnabled(true);
@@ -101,6 +127,14 @@ class ProjectAlertNotifierTest {
         project.setSlackAlertsEnabled(true);
         project.setSlackChannelId("C123");
         project.setSlackChannelName("backend-alerts");
+        return project;
+    }
+
+    private Project freeProjectWithEmail() {
+        Project project = paidProjectBase();
+        project.setAlertEmailsEnabled(true);
+        project.setAlertEmails(List.of("dev@example.com"));
+        project.setSlackAlertsEnabled(false);
         return project;
     }
 

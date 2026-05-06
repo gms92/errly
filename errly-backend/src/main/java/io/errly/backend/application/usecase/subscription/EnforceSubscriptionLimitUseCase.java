@@ -47,10 +47,6 @@ public class EnforceSubscriptionLimitUseCase {
         long count = sub.getErrorCountCurrentPeriod();
         log.debug("SUBSCRIPTION enforce: userId={} plan={} count={}", input.userId(), plan, count);
 
-        if (plan == Plan.BUSINESS) {
-            return new Output();
-        }
-
         long limit = PlanLimits.forPlan(plan);
         long warningThreshold = PlanLimits.warningThreshold(limit);
 

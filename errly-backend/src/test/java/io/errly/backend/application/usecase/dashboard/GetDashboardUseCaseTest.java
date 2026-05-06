@@ -267,23 +267,6 @@ class GetDashboardUseCaseTest {
     }
 
     @Test
-    void businessPlanUsagePercentIsZero() {
-        String email = "user@example.com";
-        String userId = "user-1";
-
-        User user = userWithId(userId, email);
-        when(userRepo.findByEmail(email)).thenReturn(Optional.of(user));
-
-        Subscription sub = subscriptionWithPlanAndCount(userId, Plan.BUSINESS, 999_999L);
-        when(subscriptionRepo.findByUserId(userId)).thenReturn(Optional.of(sub));
-        when(projectRepo.findByUserId(userId)).thenReturn(List.of());
-
-        GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, null));
-
-        assertThat(output.usagePercent()).isEqualTo(0);
-    }
-
-    @Test
     void filtra_erros_com_regra_IGNORED() {
         User user = userWithId("u1", "user@test.com");
         Project project = projectWithId("proj1");

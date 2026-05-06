@@ -13,9 +13,11 @@ import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.LlmServicePort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -48,6 +50,7 @@ public class IngestErrorUseCase {
     private final BodyMaskingService bodyMaskingService;
     private final ErrorRuleRepositoryPort errorRuleRepo;
     private final SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert;
+    private final SubscriptionRepositoryPort subscriptionRepo;
 
     public IngestErrorUseCase(ErrorDocumentRepositoryPort errorRepo,
                               LlmServicePort llmService,
@@ -58,7 +61,8 @@ public class IngestErrorUseCase {
                               @Qualifier("errlyTaskExecutor") TaskExecutor taskExecutor,
                               BodyMaskingService bodyMaskingService,
                               ErrorRuleRepositoryPort errorRuleRepo,
-                              SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert) {
+                              SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert,
+                              SubscriptionRepositoryPort subscriptionRepo) {
         this.errorRepo = errorRepo;
         this.llmService = llmService;
         this.bodyPort = bodyPort;
@@ -69,6 +73,7 @@ public class IngestErrorUseCase {
         this.bodyMaskingService = bodyMaskingService;
         this.errorRuleRepo = errorRuleRepo;
         this.sendResolvedReturnedAlert = sendResolvedReturnedAlert;
+        this.subscriptionRepo = subscriptionRepo;
     }
 
     public record Input(String projectId, String userId, Plan plan, IngestErrorRequest payload) {}
@@ -137,7 +142,7 @@ public class IngestErrorUseCase {
                 triggerBodyPatternAnalysisIfNeeded(doc.getId(), doc);
             }
 
-            if (resolvedReturned) {
+            if (resolvedReturned && input.plan() != Plan.FREE) {
                 sendResolvedReturnedAlert.execute(new SendResolvedReturnedAlertUseCase.Input(input.projectId(), doc));
             }
 
@@ -179,29 +184,14 @@ public class IngestErrorUseCase {
         ErrorDocument saved = errorRepo.save(doc);
         log.debug("INGEST new error saved: docId={} class={}", saved.getId(), saved.getExceptionClass());
         ErrorAnalysisResult analysis;
-        try {
-            analysis = llmService.analyze(saved);
-        } catch (RuntimeException e) {
-            log.error("INGEST analysis failed: projectId={} docId={} class={}",
-                    input.projectId(), saved.getId(), saved.getExceptionClass(), e);
-            analysis = ErrorAnalysisResult.failed();
-        }
-        if (analysis == null) {
-            log.warn("INGEST analysis returned null: projectId={} docId={} class={}",
-                    input.projectId(), saved.getId(), saved.getExceptionClass());
-            analysis = ErrorAnalysisResult.failed();
-        }
+        analysis = analyzeWithPlanQuota(input, saved);
         applyAnalysis(saved, analysis);
         ErrorDocument finalSaved = errorRepo.save(saved);
 
-        if (input.plan() != Plan.FREE) {
-            log.debug("INGEST new error alert triggered: docId={} plan={}", finalSaved.getId(), input.plan());
-            sendNewErrorAlert.execute(new SendNewErrorAlertUseCase.Input(input.projectId(), finalSaved));
-        } else {
-            log.debug("INGEST new error alert skipped: plan=FREE");
-        }
+        log.debug("INGEST new error alert triggered: docId={} plan={}", finalSaved.getId(), input.plan());
+        sendNewErrorAlert.execute(new SendNewErrorAlertUseCase.Input(input.projectId(), finalSaved));
 
-        if (resolvedReturned) {
+        if (resolvedReturned && input.plan() != Plan.FREE) {
             sendResolvedReturnedAlert.execute(new SendResolvedReturnedAlertUseCase.Input(input.projectId(), finalSaved));
         }
 
@@ -215,6 +205,40 @@ public class IngestErrorUseCase {
         document.setAnalysisInvestigationPrompt(analysis.investigationPrompt());
         document.setAnalysisModel(analysis.model());
         document.setAnalysisGeneratedAt(analysis.generatedAt());
+    }
+
+    private ErrorAnalysisResult analyzeWithPlanQuota(Input input, ErrorDocument saved) {
+        Subscription subscription = subscriptionRepo.findByUserId(input.userId()).orElse(null);
+        if (subscription == null) {
+            log.warn("INGEST analysis skipped: missing subscription userId={}", input.userId());
+            return ErrorAnalysisResult.skipped();
+        }
+
+        long analysisLimit = PlanLimits.aiAnalysisLimitPerPeriodForPlan(subscription.getPlan());
+        if (subscription.getAiAnalysisCountCurrentPeriod() >= analysisLimit) {
+            log.debug("INGEST analysis skipped: quota reached userId={} plan={} count={} limit={}",
+                    input.userId(), subscription.getPlan(),
+                    subscription.getAiAnalysisCountCurrentPeriod(), analysisLimit);
+            return ErrorAnalysisResult.skipped();
+        }
+
+        subscription.setAiAnalysisCountCurrentPeriod(subscription.getAiAnalysisCountCurrentPeriod() + 1);
+        subscriptionRepo.save(subscription);
+
+        ErrorAnalysisResult analysis;
+        try {
+            analysis = llmService.analyze(saved);
+        } catch (RuntimeException e) {
+            log.error("INGEST analysis failed: projectId={} docId={} class={}",
+                    input.projectId(), saved.getId(), saved.getExceptionClass(), e);
+            return ErrorAnalysisResult.failed();
+        }
+        if (analysis == null) {
+            log.warn("INGEST analysis returned null: projectId={} docId={} class={}",
+                    input.projectId(), saved.getId(), saved.getExceptionClass());
+            return ErrorAnalysisResult.failed();
+        }
+        return analysis;
     }
 
     private void updateRecentHits(ErrorDocument doc) {

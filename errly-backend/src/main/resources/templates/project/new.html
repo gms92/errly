@@ -137,6 +137,16 @@
             padding: 28px;
         }
 
+        .error-box {
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(224,52,52,0.28);
+            background: var(--red-dim);
+            color: #ffb8b8;
+            font-size: 13px;
+        }
+
         .field {
             margin-bottom: 20px;
         }
@@ -225,10 +235,11 @@
 
             <div class="card">
                 <form th:action="@{/projects}" method="post">
+                    <div class="error-box" th:if="${error != null}" th:text="${error}">Project limit reached for current plan</div>
                     <div class="field">
                         <label for="name">Project name</label>
                         <input type="text" id="name" name="name"
-                               placeholder="e.g. my-spring-api" required />
+                               placeholder="e.g. my-spring-api" th:value="${projectName}" required />
                         <p class="field-hint">Use a name that identifies your application.</p>
                     </div>
                     <button type="submit" class="btn-primary">Create project</button>

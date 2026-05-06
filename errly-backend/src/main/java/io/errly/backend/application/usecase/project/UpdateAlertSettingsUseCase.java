@@ -1,7 +1,9 @@
 package io.errly.backend.application.usecase.project;
 
 import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
@@ -36,7 +38,10 @@ public class UpdateAlertSettingsUseCase {
             throw new SecurityException("User does not own this project");
         }
 
-        validateSlackSettings(input);
+        Subscription subscription = subscriptionRepository.findByUserId(input.requestingUserId())
+                .orElseThrow(() -> new IllegalStateException("Subscription not found"));
+        validateEmailSettings(input, subscription.getPlan());
+        validateSlackSettings(input, subscription.getPlan());
 
         project.setAlertEmailsEnabled(input.alertsEnabled());
         project.setAlertEmails(input.alertEmails());
@@ -46,7 +51,14 @@ public class UpdateAlertSettingsUseCase {
         projectRepository.save(project);
     }
 
-    private void validateSlackSettings(Input input) {
+    private void validateEmailSettings(Input input, Plan plan) {
+        int alertEmailLimit = PlanLimits.alertEmailRecipientLimitForPlan(plan);
+        if (input.alertEmails().size() > alertEmailLimit) {
+            throw new IllegalStateException("Alert email recipient limit reached for current plan");
+        }
+    }
+
+    private void validateSlackSettings(Input input, Plan plan) {
         boolean requestedSlackConfiguration = input.slackAlertsEnabled()
                 || trimToNull(input.slackChannelId()) != null
                 || trimToNull(input.slackChannelName()) != null;
@@ -54,10 +66,6 @@ public class UpdateAlertSettingsUseCase {
         if (!requestedSlackConfiguration) {
             return;
         }
-
-        Plan plan = subscriptionRepository.findByUserId(input.requestingUserId())
-                .orElseThrow(() -> new IllegalStateException("Subscription not found"))
-                .getPlan();
 
         if (plan == Plan.FREE) {
             throw new IllegalStateException("Slack alerts require a paid plan");

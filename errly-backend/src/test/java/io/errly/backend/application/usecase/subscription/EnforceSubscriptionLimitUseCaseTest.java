@@ -63,18 +63,6 @@ class EnforceSubscriptionLimitUseCaseTest {
     }
 
     @Test
-    void businessPlanSkipsAllChecks() {
-        Subscription sub = buildSubscription(Plan.BUSINESS, 999_999L, false, false);
-        when(subscriptionRepo.findByUserId(USER_ID)).thenReturn(Optional.of(sub));
-        when(subscriptionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        assertThatCode(() -> useCase.execute(new EnforceSubscriptionLimitUseCase.Input(USER_ID)))
-                .doesNotThrowAnyException();
-
-        verify(taskExecutor, never()).execute(any());
-    }
-
-    @Test
     void throwsWhenLimitExceeded() {
         long limit = PlanLimits.FREE_LIMIT;
         Subscription sub = buildSubscription(Plan.FREE, limit, false, false);

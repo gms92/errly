@@ -76,6 +76,7 @@ class UpdateAlertSettingsUseCaseTest {
         Project project = new Project();
         project.setUser(owner);
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), false, null, null
@@ -125,6 +126,20 @@ class UpdateAlertSettingsUseCaseTest {
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts"
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("paid plan");
+    }
+
+    @Test
+    void rejectsMoreThanOneAlertEmailForFreePlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), false, null, null
+        ))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("recipient limit");
     }
 
     @Test

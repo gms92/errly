@@ -68,9 +68,7 @@ public class GetDashboardUseCase {
         if (subscription != null) {
             Plan plan = subscription.getPlan();
             planLimit = PlanLimits.forPlan(plan);
-            usagePercent = plan == Plan.BUSINESS
-                    ? 0
-                    : (int) Math.min(100L, (subscription.getErrorCountCurrentPeriod() * 100L) / planLimit);
+            usagePercent = (int) Math.min(100L, (subscription.getErrorCountCurrentPeriod() * 100L) / planLimit);
         }
 
         List<Project> projects = projectRepo.findByUserId(userId);

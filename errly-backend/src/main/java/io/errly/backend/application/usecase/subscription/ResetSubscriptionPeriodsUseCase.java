@@ -29,6 +29,8 @@ public class ResetSubscriptionPeriodsUseCase {
             sub.setErrorCountCurrentPeriod(0L);
             sub.setWarningEmailSent(false);
             sub.setLimitEmailSent(false);
+            sub.setEmailAlertCountCurrentPeriod(0L);
+            sub.setAiAnalysisCountCurrentPeriod(0L);
             subscriptionRepo.save(sub);
             resetCount++;
         }

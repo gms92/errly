@@ -13,16 +13,19 @@ import io.errly.backend.domain.ErrorRuleStatus;
 import io.errly.backend.domain.ErrorAnalysisResult;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.port.ErrorDocumentBodyPort;
 import io.errly.backend.domain.port.ErrorDocumentRepositoryPort;
 import io.errly.backend.domain.port.ErrorRuleRepositoryPort;
 import io.errly.backend.domain.port.LlmServicePort;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +46,7 @@ class IngestErrorUseCaseTest {
     BodyMaskingService bodyMaskingService;
     ErrorRuleRepositoryPort errorRuleRepo;
     SendResolvedReturnedAlertUseCase sendResolvedReturnedAlert;
+    SubscriptionRepositoryPort subscriptionRepo;
     IngestErrorUseCase useCase;
 
     @BeforeEach
@@ -56,6 +60,7 @@ class IngestErrorUseCaseTest {
         taskExecutor = mock(TaskExecutor.class);
         errorRuleRepo = mock(ErrorRuleRepositoryPort.class);
         sendResolvedReturnedAlert = mock(SendResolvedReturnedAlertUseCase.class);
+        subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         when(errorRuleRepo.findBySignature(any(), any(), any())).thenReturn(Optional.empty());
         when(sendResolvedReturnedAlert.execute(any())).thenReturn(new SendResolvedReturnedAlertUseCase.Output());
 
@@ -64,11 +69,13 @@ class IngestErrorUseCaseTest {
         when(sendSpikeAlert.execute(any())).thenReturn(new SendSpikeAlertUseCase.Output());
         when(errorRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.skipped());
+        when(subscriptionRepo.findByUserId("user1")).thenReturn(Optional.of(subscription("user1", Plan.PRO)));
+        when(subscriptionRepo.findByUserId("user42")).thenReturn(Optional.of(subscription("user42", Plan.FREE)));
 
         bodyMaskingService = new BodyMaskingService(new ObjectMapper());
         useCase = new IngestErrorUseCase(errorRepo, llmService, bodyPort, enforceUseCase,
                 sendNewErrorAlert, sendSpikeAlert, taskExecutor, bodyMaskingService,
-                errorRuleRepo, sendResolvedReturnedAlert);
+                errorRuleRepo, sendResolvedReturnedAlert, subscriptionRepo);
     }
 
     private IngestErrorRequest basicPayload() {
@@ -198,7 +205,7 @@ class IngestErrorUseCaseTest {
     }
 
     @Test
-    void sendsNewErrorAlertForNonFreePlan() {
+    void sendsNewErrorAlertForPaidPlan() {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
 
@@ -208,13 +215,40 @@ class IngestErrorUseCaseTest {
     }
 
     @Test
-    void doesNotSendNewErrorAlertForFreePlan() {
+    void sendsNewErrorAlertForFreePlanToo() {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
 
-        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
+        useCase.execute(new IngestErrorUseCase.Input("proj1", "user42", Plan.FREE, basicPayload()));
 
-        verify(sendNewErrorAlert, never()).execute(any());
+        verify(sendNewErrorAlert).execute(any(SendNewErrorAlertUseCase.Input.class));
+    }
+
+    @Test
+    void skipsAiAnalysisForFreePlan() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user42", Plan.FREE, basicPayload()));
+
+        assertThat(output.document().getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.SKIPPED);
+        verify(llmService, never()).analyze(any());
+    }
+
+    @Test
+    void skipsAiAnalysisWhenMonthlyQuotaIsReached() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+        Subscription subscription = subscription("user1", Plan.PRO);
+        subscription.setAiAnalysisCountCurrentPeriod(500);
+        when(subscriptionRepo.findByUserId("user1")).thenReturn(Optional.of(subscription));
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
+
+        assertThat(output.document().getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.SKIPPED);
+        verify(llmService, never()).analyze(any());
     }
 
     @Test
@@ -236,6 +270,16 @@ class IngestErrorUseCaseTest {
 
         // After updateRecentHits, recentHits becomes 5 — spike threshold met
         verify(sendSpikeAlert).execute(any(SendSpikeAlertUseCase.Input.class));
+    }
+
+    private Subscription subscription(String userId, Plan plan) {
+        Subscription subscription = new Subscription();
+        subscription.setUserId(userId);
+        subscription.setPlan(plan);
+        subscription.setBillingAnchorDay(1);
+        subscription.setCurrentPeriodStart(LocalDate.now());
+        subscription.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+        return subscription;
     }
 
     @Test
@@ -277,7 +321,7 @@ class IngestErrorUseCaseTest {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine("proj1", "Foo", "bar", 10))
                 .thenReturn(Optional.of(existing));
 
-        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
+        useCase.execute(new IngestErrorUseCase.Input("proj1", "user42", Plan.FREE, basicPayload()));
 
         verify(sendSpikeAlert, never()).execute(any());
     }
@@ -384,7 +428,7 @@ class IngestErrorUseCaseTest {
         when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
             .thenReturn(Optional.empty());
 
-        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.FREE, basicPayload()));
+        useCase.execute(new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
 
         verify(errorRuleRepo).deleteById("rule-id-1");
         verify(sendResolvedReturnedAlert).execute(any());

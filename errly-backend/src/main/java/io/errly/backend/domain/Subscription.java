@@ -36,6 +36,12 @@ public class Subscription {
     @Column(name = "limit_email_sent", nullable = false)
     private boolean limitEmailSent;
 
+    @Column(name = "email_alert_count_current_period", nullable = false)
+    private long emailAlertCountCurrentPeriod;
+
+    @Column(name = "ai_analysis_count_current_period", nullable = false)
+    private long aiAnalysisCountCurrentPeriod;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SubscriptionStatus status;
@@ -74,6 +80,12 @@ public class Subscription {
 
     public boolean isLimitEmailSent() { return limitEmailSent; }
     public void setLimitEmailSent(boolean limitEmailSent) { this.limitEmailSent = limitEmailSent; }
+
+    public long getEmailAlertCountCurrentPeriod() { return emailAlertCountCurrentPeriod; }
+    public void setEmailAlertCountCurrentPeriod(long emailAlertCountCurrentPeriod) { this.emailAlertCountCurrentPeriod = emailAlertCountCurrentPeriod; }
+
+    public long getAiAnalysisCountCurrentPeriod() { return aiAnalysisCountCurrentPeriod; }
+    public void setAiAnalysisCountCurrentPeriod(long aiAnalysisCountCurrentPeriod) { this.aiAnalysisCountCurrentPeriod = aiAnalysisCountCurrentPeriod; }
 
     public SubscriptionStatus getStatus() { return status; }
     public void setStatus(SubscriptionStatus status) { this.status = status; }

@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0003-subscription-quotas
+      author: codex
+      changes:
+        - addColumn:
+            tableName: subscriptions
+            columns:
+              - column:
+                  name: email_alert_count_current_period
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ai_analysis_count_current_period
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false

@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -93,6 +94,21 @@ class ProjectControllerTest {
                 .andExpect(model().attribute("project", project))
                 .andExpect(model().attribute("plan", Plan.PRO))
                 .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")));
+    }
+
+    @Test
+    void createProjectReturnsNewPageWithErrorWhenPlanLimitIsReached() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(createProjectUseCase.execute(any())).thenThrow(new IllegalStateException("Project limit reached for current plan"));
+
+        mockMvc.perform(post("/projects")
+                        .with(user("user@example.com"))
+                        .param("name", "Checkout API"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project/new"))
+                .andExpect(model().attribute("error", "Project limit reached for current plan"))
+                .andExpect(model().attribute("projectName", "Checkout API"));
     }
 
     private User buildUser(String id, String email) {

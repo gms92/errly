@@ -968,8 +968,7 @@
     <div th:if="${usagePercent != null and usagePercent >= 80 and usagePercent < 100}" class="banner banner-warning">
         <span>You've used
             <strong th:text="${subscription.errorCountCurrentPeriod}"></strong> of
-            <span th:if="${subscription.plan.name() != 'BUSINESS'}" th:text="${planLimit}"></span>
-            <span th:if="${subscription.plan.name() == 'BUSINESS'}">Unlimited</span>
+            <span th:text="${planLimit}"></span>
             monthly errors.
         </span>
     </div>

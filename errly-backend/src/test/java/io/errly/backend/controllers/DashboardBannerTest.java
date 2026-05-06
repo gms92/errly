@@ -141,20 +141,6 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
-    void noLimitBannerForBusiness() throws Exception {
-        Subscription sub = buildSubscription(Plan.BUSINESS, 999999L);
-        when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, Long.MAX_VALUE, 0, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
-        );
-
-        mockMvc.perform(get("/dashboard"))
-            .andExpect(status().isOk())
-            .andExpect(content().string(not(containsString("Monthly error limit reached"))))
-            .andExpect(content().string(not(containsString("You've used"))));
-    }
-
-    @Test
-    @WithMockUser(username = "user@example.com")
     void doesNotRenderTrackedMethodsOnDashboard() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 123L);
         TrackedMethodDocument trackedMethod = new TrackedMethodDocument();

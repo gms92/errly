@@ -50,7 +50,14 @@ public class ProjectController {
                                 Principal principal,
                                 Model model) {
         User user = userRepo.findByEmail(principal.getName()).orElseThrow();
-        var output = createProjectUseCase.execute(new CreateProjectUseCase.Input(user, name));
+        CreateProjectUseCase.Output output;
+        try {
+            output = createProjectUseCase.execute(new CreateProjectUseCase.Input(user, name));
+        } catch (IllegalStateException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("projectName", name);
+            return "project/new";
+        }
         model.addAttribute("apiKey", output.plainApiKey());
         model.addAttribute("projectName", name);
         return "project/created";
