@@ -14,10 +14,10 @@ spring:
       uri: ${MONGO_URI:mongodb://localhost:27017/errly}
       auto-index-creation: true
   rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
+    host: ${RABBITMQ_HOST:rabbitmq}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
+    username: ${RABBITMQ_USERNAME:errly}
+    password: ${RABBITMQ_PASSWORD:}
     publisher-confirm-type: correlated
     listener:
       simple:

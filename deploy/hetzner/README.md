@@ -16,9 +16,6 @@ Configure estes secrets no environment `production`:
 - `APP_BASE_URL`
 - `SESSION_COOKIE_SECURE`
 - `JPA_DDL_AUTO`
-- `RABBITMQ_HOST`
-- `RABBITMQ_PORT`
-- `RABBITMQ_USERNAME`
 - `RABBITMQ_PASSWORD`
 - `MAIL_HOST`
 - `MAIL_PORT`
@@ -44,7 +41,7 @@ O servidor precisa ter:
 - plugin `docker compose`
 - diretorio `/opt/errly`
 
-O compose de producao agora sobe um `RabbitMQ` persistente no mesmo host para o fluxo de ingestao de erros. A porta AMQP nao precisa ficar exposta publicamente; o backend conversa com o broker pela rede interna do compose usando `RABBITMQ_HOST=rabbitmq`.
+O compose de producao agora sobe um `RabbitMQ` persistente no mesmo host para o fluxo de ingestao de erros. A porta AMQP nao precisa ficar exposta publicamente; o backend conversa com o broker pela rede interna do compose usando os defaults `RABBITMQ_HOST=rabbitmq`, `RABBITMQ_PORT=5672` e `RABBITMQ_USERNAME=errly`. Em producao, voce precisa configurar como secret apenas `RABBITMQ_PASSWORD`.
 
 ## Como funciona
 

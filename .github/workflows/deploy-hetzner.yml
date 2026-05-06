@@ -96,6 +96,7 @@ jobs:
           APP_BASE_URL=${{ secrets.APP_BASE_URL }}
           SESSION_COOKIE_SECURE=${{ secrets.SESSION_COOKIE_SECURE }}
           JPA_DDL_AUTO=${{ secrets.JPA_DDL_AUTO }}
+          RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
           MAIL_HOST=${{ secrets.MAIL_HOST }}
           MAIL_PORT=${{ secrets.MAIL_PORT }}
           MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
