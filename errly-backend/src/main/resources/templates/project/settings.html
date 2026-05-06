@@ -571,14 +571,16 @@
                 alert('Select a Slack channel before enabling Slack alerts.');
                 return;
             }
+            const slackChannelId = slackChannelSelect ? (slackChannelSelect.value || null) : null;
+            const slackChannelName = slackChannelId && slackChannelSelect.selectedOptions.length > 0
+                ? slackChannelSelect.selectedOptions[0].textContent.trim()
+                : null;
             const body = {
                 alertEmailsEnabled: alertsToggle.checked,
                 alertEmails: emails,
                 slackAlertsEnabled: slackToggle ? slackToggle.checked : false,
-                slackChannelId: slackChannelSelect ? (slackChannelSelect.value || null) : null,
-                slackChannelName: slackChannelSelect && slackChannelSelect.selectedOptions.length > 0
-                    ? slackChannelSelect.selectedOptions[0].textContent.trim()
-                    : null
+                slackChannelId: slackChannelId,
+                slackChannelName: slackChannelName
             };
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
