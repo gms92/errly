@@ -2,9 +2,11 @@ package io.errly.backend.application.usecase.project;
 
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
+import io.errly.backend.domain.DiscordConnection;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
@@ -25,6 +27,7 @@ class UpdateAlertSettingsUseCaseTest {
     ProjectRepositoryPort projectRepo;
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
+    DiscordConnectionRepositoryPort discordRepo;
     UpdateAlertSettingsUseCase useCase;
 
     // helper to create a User with a known id using reflection
@@ -46,7 +49,8 @@ class UpdateAlertSettingsUseCaseTest {
         projectRepo = mock(ProjectRepositoryPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
-        useCase = new UpdateAlertSettingsUseCase(projectRepo, subscriptionRepo, slackRepo);
+        discordRepo = mock(DiscordConnectionRepositoryPort.class);
+        useCase = new UpdateAlertSettingsUseCase(projectRepo, subscriptionRepo, slackRepo, discordRepo);
         when(projectRepo.save(any())).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -70,6 +74,17 @@ class UpdateAlertSettingsUseCaseTest {
         return connection;
     }
 
+    private DiscordConnection discordConnection(String userId, String discordUserId) {
+        DiscordConnection connection = new DiscordConnection();
+        connection.setUserId(userId);
+        connection.setDiscordUserId(discordUserId);
+        connection.setAccessToken("discord-access-token");
+        connection.setRefreshToken("discord-refresh-token");
+        connection.setTokenType("Bearer");
+        connection.setScope("identify guilds");
+        return connection;
+    }
+
     @Test
     void updatesAlertSettingsWhenOwner() {
         User owner = userWithId("user-1");
@@ -79,7 +94,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("alert@test.com"), false, null, null
+                "proj-1", "user-1", true, List.of("alert@test.com"), false, null, null,
+                false, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -104,7 +120,8 @@ class UpdateAlertSettingsUseCaseTest {
                 List.of("alert@test.com"),
                 true,
                 "C123",
-                "backend-alerts"
+                "backend-alerts",
+                false, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -123,7 +140,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts"
+                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
+                false, null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("paid plan");
     }
@@ -137,7 +155,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), false, null, null
+                "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), false, null, null,
+                false, null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("recipient limit");
     }
@@ -152,9 +171,77 @@ class UpdateAlertSettingsUseCaseTest {
         when(slackRepo.findByUserId("user-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts"
+                "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
+                false, null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("workspace");
+    }
+
+    @Test
+    void updatesDiscordSettingsWhenOwnerAndPaidPlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection("user-1", "discord-user-1")));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1",
+                "user-1",
+                true,
+                List.of("alert@test.com"),
+                false,
+                null,
+                null,
+                true,
+                "G123",
+                "Errly Guild",
+                "D456",
+                "prod-errors"
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isDiscordAlertsEnabled()
+                        && "G123".equals(p.getDiscordGuildId())
+                        && "Errly Guild".equals(p.getDiscordGuildName())
+                        && "D456".equals(p.getDiscordChannelId())
+                        && "prod-errors".equals(p.getDiscordChannelName())
+        ));
+    }
+
+    @Test
+    void rejectsDiscordEnablementWithoutConnection() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                false, null, null,
+                true, "G123", "Errly Guild", "D456", "prod-errors"
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Discord connection");
+    }
+
+    @Test
+    void rejectsDiscordEnablementWithoutChannel() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection("user-1", "discord-user-1")));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                false, null, null,
+                true, "G123", "Errly Guild", null, null
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Discord channel");
     }
 
     @Test
@@ -165,7 +252,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of(), false, null, null
+                "proj-1", "user-1", true, List.of(), false, null, null,
+                false, null, null, null, null
         ))).isInstanceOf(SecurityException.class);
     }
 
@@ -174,7 +262,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of(), false, null, null
+                "proj-1", "user-1", true, List.of(), false, null, null,
+                false, null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class);
     }
 }

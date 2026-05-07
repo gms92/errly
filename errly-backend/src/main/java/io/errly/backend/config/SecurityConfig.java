@@ -22,7 +22,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/errors", "/api/tracked-methods", "/projects/*/alerts", "/slack/workspace")
+                .ignoringRequestMatchers("/api/errors", "/api/tracked-methods", "/projects/*/alerts", "/slack/workspace", "/discord/connection")
             )
             .headers(headers -> headers
                 .contentSecurityPolicy(csp ->

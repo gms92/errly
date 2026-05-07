@@ -67,6 +67,15 @@ errly:
     redirect-uri: ${SLACK_REDIRECT_URI:http://localhost:8080/slack/oauth/callback}
     scopes: ${SLACK_SCOPES:channels:read,chat:write}
     base-url: ${SLACK_BASE_URL:https://slack.com/api}
+  discord:
+    enabled: ${ERRLY_DISCORD_ENABLED:false}
+    client-id: ${ERRLY_DISCORD_CLIENT_ID:disabled}
+    client-secret: ${ERRLY_DISCORD_CLIENT_SECRET:disabled}
+    redirect-uri: ${ERRLY_DISCORD_REDIRECT_URI:http://localhost:8080/discord/oauth/callback}
+    scopes: ${ERRLY_DISCORD_SCOPES:identify guilds}
+    permissions: 2048
+    bot-token: ${ERRLY_DISCORD_BOT_TOKEN:}
+    base-url: https://discord.com/api/v10
   llm:
     enabled: ${ERRLY_LLM_ENABLED:false}
     provider: ${ERRLY_LLM_PROVIDER:openai}

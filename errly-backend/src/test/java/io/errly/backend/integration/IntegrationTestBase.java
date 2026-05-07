@@ -14,6 +14,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import io.errly.backend.repository.SubscriptionRepository;
+import io.errly.backend.repository.ProjectRepository;
 import io.errly.backend.repository.UserRepository;
 
 @Testcontainers
@@ -46,10 +47,14 @@ public abstract class IntegrationTestBase {
     protected SubscriptionRepository subscriptionRepository;
 
     @Autowired
+    protected ProjectRepository projectRepository;
+
+    @Autowired
     protected UserRepository userRepository;
 
     @BeforeEach
     void cleanDatabase() {
+        projectRepository.deleteAll();
         subscriptionRepository.deleteAll();
         userRepository.deleteAll();
     }

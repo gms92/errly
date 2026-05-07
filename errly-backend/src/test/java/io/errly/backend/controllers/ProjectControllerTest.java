@@ -3,6 +3,7 @@ package io.errly.backend.controllers;
 import io.errly.backend.application.usecase.project.CreateProjectUseCase;
 import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
+import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
 import io.errly.backend.config.RateLimitingConfig;
 import io.errly.backend.domain.Plan;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -74,10 +76,13 @@ class ProjectControllerTest {
     GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
 
     @MockBean
+    GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
+
+    @MockBean
     RateLimitingConfig rateLimitingConfig;
 
     @Test
-    void settingsPageExposesPlanAndSlackWorkspace() throws Exception {
+    void settingsPageExposesPlanSlackWorkspaceAndDiscordConnection() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         Project project = project("proj-1", user);
         Subscription subscription = subscription(Plan.PRO, "user-1");
@@ -87,13 +92,19 @@ class ProjectControllerTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
         when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("project/settings"))
                 .andExpect(model().attribute("project", project))
                 .andExpect(model().attribute("plan", Plan.PRO))
-                .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")));
+                .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")))
+                .andExpect(model().attribute("discordConnection", new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")));
     }
 
     @Test

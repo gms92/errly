@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/0002-slack-alerts.yaml
   - include:
       file: db/changelog/changes/0003-subscription-quotas.yaml
+  - include:
+      file: db/changelog/changes/0004-discord-alerts.yaml

@@ -3,6 +3,7 @@ package io.errly.backend.controllers;
 import io.errly.backend.application.usecase.project.CreateProjectUseCase;
 import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
+import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Subscription;
@@ -25,19 +26,22 @@ public class ProjectController {
     private final UserRepositoryPort userRepo;
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
+    private final GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
 
     public ProjectController(CreateProjectUseCase createProjectUseCase,
                              ListUserProjectsUseCase listProjectsUseCase,
                              DeleteProjectUseCase deleteProjectUseCase,
                              UserRepositoryPort userRepo,
                              SubscriptionRepositoryPort subscriptionRepo,
-                             GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase) {
+                             GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase,
+                             GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase) {
         this.createProjectUseCase = createProjectUseCase;
         this.listProjectsUseCase = listProjectsUseCase;
         this.deleteProjectUseCase = deleteProjectUseCase;
         this.userRepo = userRepo;
         this.subscriptionRepo = subscriptionRepo;
         this.getSlackWorkspaceSummaryUseCase = getSlackWorkspaceSummaryUseCase;
+        this.getDiscordConnectionSummaryUseCase = getDiscordConnectionSummaryUseCase;
     }
 
     @GetMapping("/new")
@@ -84,9 +88,13 @@ public class ProjectController {
         GetSlackWorkspaceSummaryUseCase.Output slackWorkspace = getSlackWorkspaceSummaryUseCase.execute(
                 new GetSlackWorkspaceSummaryUseCase.Input(principal.getName())
         );
+        GetDiscordConnectionSummaryUseCase.Output discordConnection = getDiscordConnectionSummaryUseCase.execute(
+                new GetDiscordConnectionSummaryUseCase.Input(principal.getName())
+        );
         model.addAttribute("project", project);
         model.addAttribute("plan", plan);
         model.addAttribute("slackWorkspace", slackWorkspace);
+        model.addAttribute("discordConnection", discordConnection);
         return "project/settings";
     }
 }

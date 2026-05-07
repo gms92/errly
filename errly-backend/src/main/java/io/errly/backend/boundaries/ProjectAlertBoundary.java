@@ -35,7 +35,12 @@ public class ProjectAlertBoundary {
                     request.getAlertEmails() != null ? request.getAlertEmails() : List.of(),
                     request.isSlackAlertsEnabled(),
                     request.getSlackChannelId(),
-                    request.getSlackChannelName())
+                    request.getSlackChannelName(),
+                    request.isDiscordAlertsEnabled(),
+                    request.getDiscordGuildId(),
+                    request.getDiscordGuildName(),
+                    request.getDiscordChannelId(),
+                    request.getDiscordChannelName())
             );
             return ResponseEntity.ok().build();
         } catch (SecurityException e) {

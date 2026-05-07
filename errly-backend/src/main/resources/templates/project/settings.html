@@ -510,6 +510,58 @@
                 </select>
             </div>
         </div>
+        <div class="card">
+            <p class="section-label">Discord alerts</p>
+
+            <div class="status-box">
+                <strong>Plan</strong>
+                <span th:text="${plan}"></span>
+            </div>
+
+            <div th:if="${plan.name() == 'FREE'}" class="paid-note">
+                Discord alerts are available only on paid plans. Upgrade to connect Discord and choose a server and channel for this project.
+            </div>
+
+            <div th:if="${plan.name() != 'FREE'}">
+                <div class="status-box" id="discord-connection-status">
+                    <strong>Connection</strong>
+                    <span th:text="${discordConnection != null ? discordConnection.username() : 'No Discord account connected'}"></span>
+                </div>
+
+                <div class="slack-actions">
+                    <a href="/discord/connect" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
+                    <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
+                    <button type="button" id="refresh-discord-guilds-btn" class="secondary-btn" th:if="${discordConnection != null}">Refresh servers</button>
+                </div>
+
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Send Discord alerts for this project</div>
+                        <div class="toggle-desc">Use one Discord channel for new errors, spikes and returned errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="discord-alerts-toggle" th:checked="${project.discordAlertsEnabled}" th:disabled="${discordConnection == null}">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <select id="discord-guild-select" class="slack-select" th:disabled="${discordConnection == null}">
+                    <option value="">Select a Discord server</option>
+                    <option th:if="${project.discordGuildId != null}"
+                            th:value="${project.discordGuildId}"
+                            th:selected="true"
+                            th:text="${project.discordGuildName != null ? project.discordGuildName : project.discordGuildId}"></option>
+                </select>
+
+                <select id="discord-channel-select" class="slack-select" th:disabled="${discordConnection == null}">
+                    <option value="">Select a Discord channel</option>
+                    <option th:if="${project.discordChannelId != null}"
+                            th:value="${project.discordChannelId}"
+                            th:selected="true"
+                            th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
+                </select>
+            </div>
+        </div>
         </div>
         <div class="danger-zone">
             <p class="section-label">Danger zone</p>
@@ -530,11 +582,17 @@
         const projectId = /*[[${project.id}]]*/ '';
         const plan = /*[[${plan.name()}]]*/ 'FREE';
         const hasSlackWorkspace = /*[[${slackWorkspace != null}]]*/ false;
+        const hasDiscordConnection = /*[[${discordConnection != null}]]*/ false;
         const alertsToggle = document.getElementById('alerts-toggle');
         const slackToggle = document.getElementById('slack-alerts-toggle');
         const slackChannelSelect = document.getElementById('slack-channel-select');
         const disconnectSlackBtn = document.getElementById('disconnect-slack-btn');
         const refreshChannelsBtn = document.getElementById('refresh-channels-btn');
+        const discordToggle = document.getElementById('discord-alerts-toggle');
+        const discordGuildSelect = document.getElementById('discord-guild-select');
+        const discordChannelSelect = document.getElementById('discord-channel-select');
+        const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
+        const refreshDiscordGuildsBtn = document.getElementById('refresh-discord-guilds-btn');
         const emailFields = document.getElementById('email-fields');
 
         function updateEmailFieldsVisibility() {
@@ -571,16 +629,37 @@
                 alert('Select a Slack channel before enabling Slack alerts.');
                 return;
             }
+            if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordGuildSelect.value) {
+                alert('Select a Discord server before enabling Discord alerts.');
+                return;
+            }
+            if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordChannelSelect.value) {
+                alert('Select a Discord channel before enabling Discord alerts.');
+                return;
+            }
             const slackChannelId = slackChannelSelect ? (slackChannelSelect.value || null) : null;
             const slackChannelName = slackChannelId && slackChannelSelect.selectedOptions.length > 0
                 ? slackChannelSelect.selectedOptions[0].textContent.trim()
+                : null;
+            const discordGuildId = discordGuildSelect ? (discordGuildSelect.value || null) : null;
+            const discordGuildName = discordGuildId && discordGuildSelect.selectedOptions.length > 0
+                ? discordGuildSelect.selectedOptions[0].textContent.trim()
+                : null;
+            const discordChannelId = discordChannelSelect ? (discordChannelSelect.value || null) : null;
+            const discordChannelName = discordChannelId && discordChannelSelect.selectedOptions.length > 0
+                ? discordChannelSelect.selectedOptions[0].textContent.trim()
                 : null;
             const body = {
                 alertEmailsEnabled: alertsToggle.checked,
                 alertEmails: emails,
                 slackAlertsEnabled: slackToggle ? slackToggle.checked : false,
                 slackChannelId: slackChannelId,
-                slackChannelName: slackChannelName
+                slackChannelName: slackChannelName,
+                discordAlertsEnabled: discordToggle ? discordToggle.checked : false,
+                discordGuildId: discordGuildId,
+                discordGuildName: discordGuildName,
+                discordChannelId: discordChannelId,
+                discordChannelName: discordChannelName
             };
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
@@ -618,6 +697,54 @@
             }
         }
 
+        async function loadDiscordGuilds() {
+            if (!discordGuildSelect || !hasDiscordConnection) return;
+            const currentValue = discordGuildSelect.value;
+            const res = await fetch('/discord/guilds');
+            if (!res.ok) return;
+            const guilds = await res.json();
+            const placeholder = '<option value="">Select a Discord server</option>';
+            discordGuildSelect.innerHTML = placeholder;
+            guilds.forEach(guild => {
+                const option = document.createElement('option');
+                option.value = guild.id;
+                option.textContent = guild.name;
+                if (guild.id === currentValue) option.selected = true;
+                discordGuildSelect.appendChild(option);
+            });
+            if (currentValue && !Array.from(discordGuildSelect.options).some(option => option.value === currentValue)) {
+                const option = document.createElement('option');
+                option.value = currentValue;
+                option.textContent = currentValue;
+                option.selected = true;
+                discordGuildSelect.appendChild(option);
+            }
+        }
+
+        async function loadDiscordChannels() {
+            if (!discordChannelSelect || !hasDiscordConnection || !discordGuildSelect || !discordGuildSelect.value) return;
+            const currentValue = discordChannelSelect.value;
+            const res = await fetch(`/discord/channels?guildId=${encodeURIComponent(discordGuildSelect.value)}`);
+            if (!res.ok) return;
+            const channels = await res.json();
+            const placeholder = '<option value="">Select a Discord channel</option>';
+            discordChannelSelect.innerHTML = placeholder;
+            channels.forEach(channel => {
+                const option = document.createElement('option');
+                option.value = channel.id;
+                option.textContent = channel.name;
+                if (channel.id === currentValue) option.selected = true;
+                discordChannelSelect.appendChild(option);
+            });
+            if (currentValue && !Array.from(discordChannelSelect.options).some(option => option.value === currentValue)) {
+                const option = document.createElement('option');
+                option.value = currentValue;
+                option.textContent = currentValue;
+                option.selected = true;
+                discordChannelSelect.appendChild(option);
+            }
+        }
+
         if (refreshChannelsBtn) {
             refreshChannelsBtn.addEventListener('click', () => {
                 loadSlackChannels();
@@ -635,7 +762,32 @@
             });
         }
 
+        if (refreshDiscordGuildsBtn) {
+            refreshDiscordGuildsBtn.addEventListener('click', async () => {
+                await loadDiscordGuilds();
+                await loadDiscordChannels();
+            });
+        }
+
+        if (discordGuildSelect) {
+            discordGuildSelect.addEventListener('change', () => {
+                loadDiscordChannels();
+            });
+        }
+
+        if (disconnectDiscordBtn) {
+            disconnectDiscordBtn.addEventListener('click', async () => {
+                const res = await fetch('/discord/connection', { method: 'DELETE' });
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to disconnect Discord.');
+                }
+            });
+        }
+
         loadSlackChannels();
+        loadDiscordGuilds().then(() => loadDiscordChannels());
     </script>
 
 </body>

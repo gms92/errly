@@ -1,11 +1,14 @@
 package io.errly.backend.application.usecase.alert;
 
+import io.errly.backend.domain.DiscordConnection;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
+import io.errly.backend.domain.port.DiscordNotificationPort;
 import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SlackNotificationPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
@@ -28,17 +31,21 @@ class ProjectAlertNotifierTest {
 
     EmailNotificationPort emailPort;
     SlackNotificationPort slackPort;
+    DiscordNotificationPort discordPort;
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
+    DiscordConnectionRepositoryPort discordRepo;
     ProjectAlertNotifier notifier;
 
     @BeforeEach
     void setUp() {
         emailPort = mock(EmailNotificationPort.class);
         slackPort = mock(SlackNotificationPort.class);
+        discordPort = mock(DiscordNotificationPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
-        notifier = new ProjectAlertNotifier(emailPort, slackPort, subscriptionRepo, slackRepo);
+        discordRepo = mock(DiscordConnectionRepositoryPort.class);
+        notifier = new ProjectAlertNotifier(emailPort, slackPort, discordPort, subscriptionRepo, slackRepo, discordRepo);
     }
 
     @Test
@@ -56,6 +63,23 @@ class ProjectAlertNotifierTest {
     }
 
     @Test
+    void sendsEmailSlackAndDiscordIndependentlyForNewErrorAlert() {
+        Project project = paidProjectWithSlackDiscordAndEmail();
+        ErrorDocument error = error("err-1");
+        SlackWorkspaceConnection slackConnection = connection("user-1", "xoxb-token");
+        DiscordConnection discordConnection = discordConnection("user-1", "discord-access-token");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection));
+
+        notifier.notifyNewError(project, error);
+
+        verify(emailPort).sendNewErrorAlert(project, error);
+        verify(slackPort).sendNewErrorAlert(project, error, slackConnection);
+        verify(discordPort).sendNewErrorAlert(project, error, discordConnection);
+    }
+
+    @Test
     void swallowsSlackFailureAndStillSendsEmail() {
         Project project = paidProjectWithSlackAndEmail();
         ErrorDocument error = error("err-1");
@@ -68,6 +92,24 @@ class ProjectAlertNotifierTest {
 
         verify(emailPort).sendNewErrorAlert(project, error);
         verify(slackPort).sendNewErrorAlert(project, error, connection);
+    }
+
+    @Test
+    void swallowsDiscordFailureAndStillSendsEmailAndSlack() {
+        Project project = paidProjectWithSlackDiscordAndEmail();
+        ErrorDocument error = error("err-1");
+        SlackWorkspaceConnection slackConnection = connection("user-1", "xoxb-token");
+        DiscordConnection discordConnection = discordConnection("user-1", "discord-access-token");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection));
+        doThrow(new RuntimeException("discord down")).when(discordPort).sendNewErrorAlert(project, error, discordConnection);
+
+        notifier.notifyNewError(project, error);
+
+        verify(emailPort).sendNewErrorAlert(project, error);
+        verify(slackPort).sendNewErrorAlert(project, error, slackConnection);
+        verify(discordPort).sendNewErrorAlert(project, error, discordConnection);
     }
 
     @Test
@@ -130,6 +172,16 @@ class ProjectAlertNotifierTest {
         return project;
     }
 
+    private Project paidProjectWithSlackDiscordAndEmail() {
+        Project project = paidProjectWithSlackAndEmail();
+        project.setDiscordAlertsEnabled(true);
+        project.setDiscordGuildId("G123");
+        project.setDiscordGuildName("Errly Guild");
+        project.setDiscordChannelId("D456");
+        project.setDiscordChannelName("prod-errors");
+        return project;
+    }
+
     private Project freeProjectWithEmail() {
         Project project = paidProjectBase();
         project.setAlertEmailsEnabled(true);
@@ -171,6 +223,16 @@ class ProjectAlertNotifierTest {
         connection.setSlackTeamName("Errly Workspace");
         connection.setBotAccessToken(botToken);
         connection.setBotUserId("B1");
+        return connection;
+    }
+
+    private DiscordConnection discordConnection(String userId, String accessToken) {
+        DiscordConnection connection = new DiscordConnection();
+        connection.setUserId(userId);
+        connection.setDiscordUserId("discord-user-1");
+        connection.setUsername("errly-dev");
+        connection.setAccessToken(accessToken);
+        connection.setTokenType("Bearer");
         return connection;
     }
 
