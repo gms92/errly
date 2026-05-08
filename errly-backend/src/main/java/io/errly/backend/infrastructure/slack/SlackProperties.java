@@ -9,5 +9,8 @@ public record SlackProperties(
         String clientSecret,
         String redirectUri,
         String scopes,
-        String baseUrl
+        String baseUrl,
+        boolean localDevWorkspaceEnabled,
+        String localDevWorkspaceTeamId,
+        String localDevWorkspaceTeamName
 ) {}
