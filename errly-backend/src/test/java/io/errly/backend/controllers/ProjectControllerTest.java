@@ -105,8 +105,11 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Slack settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Discord settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-channel-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.hidden = !shouldShow")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.style.display = shouldShow ? 'block' : 'none'")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discordChannelFields.hidden = !shouldShow")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")));
     }

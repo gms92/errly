@@ -216,7 +216,7 @@
         /* Email fields */
         #email-fields { display: none; }
         #email-fields.visible { display: block; }
-        .channel-fields { display: none; }
+        .channel-fields[hidden] { display: none !important; }
         .channel-fields.visible { display: block; }
 
         .email-chips {
@@ -293,6 +293,7 @@
 
         .save-btn {
             padding: 10px 24px;
+            min-width: 180px;
             background: var(--red);
             color: #fff;
             border: none;
@@ -302,6 +303,7 @@
             font-weight: 600;
             cursor: pointer;
             transition: background 0.15s, box-shadow 0.15s;
+            text-align: center;
         }
 
         .save-btn:hover {
@@ -451,7 +453,7 @@
             <form id="alert-form">
                 <div class="toggle-row">
                     <div class="toggle-info">
-                        <div class="toggle-label">Receive email alerts</div>
+                        <div class="toggle-label">Send email alerts for this project</div>
                         <div class="toggle-desc">Get notified when a new error appears or there's an occurrence spike</div>
                     </div>
                     <label class="toggle-switch">
@@ -471,7 +473,7 @@
                     <button type="button" class="add-btn" id="add-email-btn">+ Add email</button>
                 </div>
 
-                <button type="submit" class="save-btn">Save settings</button>
+                <button type="submit" class="save-btn">Save email settings</button>
             </form>
         </div>
         <div class="card">
@@ -509,7 +511,10 @@
                         </label>
                     </div>
 
-                    <div id="slack-channel-fields" class="channel-fields" th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''">
+                    <div id="slack-channel-fields"
+                         class="channel-fields"
+                         th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
+                         th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
                         <select id="slack-channel-select" class="slack-select" th:disabled="${slackWorkspace == null}">
                             <option value="">Select a Slack channel</option>
                             <option th:if="${project.slackChannelId != null}"
@@ -558,7 +563,10 @@
                         </label>
                     </div>
 
-                    <div id="discord-channel-fields" class="channel-fields" th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''">
+                    <div id="discord-channel-fields"
+                         class="channel-fields"
+                         th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''"
+                         th:attr="hidden=${project.discordAlertsEnabled} ? null : 'hidden'">
                         <select id="discord-guild-select" class="slack-select" th:disabled="${discordConnection == null}">
                             <option value="">Select a Discord server</option>
                             <option th:if="${project.discordGuildId != null}"
@@ -623,12 +631,18 @@
 
         function updateSlackFieldsVisibility() {
             if (!slackChannelFields || !slackToggle) return;
-            slackChannelFields.classList.toggle('visible', slackToggle.checked);
+            const shouldShow = slackToggle.checked;
+            slackChannelFields.classList.toggle('visible', shouldShow);
+            slackChannelFields.hidden = !shouldShow;
+            slackChannelFields.style.display = shouldShow ? 'block' : 'none';
         }
 
         function updateDiscordFieldsVisibility() {
             if (!discordChannelFields || !discordToggle) return;
-            discordChannelFields.classList.toggle('visible', discordToggle.checked);
+            const shouldShow = discordToggle.checked;
+            discordChannelFields.classList.toggle('visible', shouldShow);
+            discordChannelFields.hidden = !shouldShow;
+            discordChannelFields.style.display = shouldShow ? 'block' : 'none';
         }
 
         alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
