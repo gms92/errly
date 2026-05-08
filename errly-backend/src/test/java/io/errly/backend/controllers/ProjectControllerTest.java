@@ -85,6 +85,8 @@ class ProjectControllerTest {
     void settingsPageExposesPlanSlackWorkspaceAndDiscordConnection() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         Project project = project("proj-1", user);
+        project.setSlackChannelId("C123");
+        project.setSlackChannelName("private-incidents");
         Subscription subscription = subscription(Plan.PRO, "user-1");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
@@ -105,6 +107,9 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Slack settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Discord settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-channel-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Slack channel")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("private-incidents")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("appearance: none")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.hidden = !shouldShow")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.style.display = shouldShow ? 'block' : 'none'")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
