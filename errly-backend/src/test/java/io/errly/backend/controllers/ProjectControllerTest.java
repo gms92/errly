@@ -102,7 +102,11 @@ class ProjectControllerTest {
                 .andExpect(model().attribute("plan", Plan.PRO))
                 .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")))
                 .andExpect(model().attribute("discordConnection", new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Slack settings")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Discord settings")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-channel-fields")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-fields")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")));
     }
