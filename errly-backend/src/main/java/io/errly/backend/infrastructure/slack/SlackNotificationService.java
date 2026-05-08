@@ -89,7 +89,7 @@ public class SlackNotificationService implements SlackNotificationPort {
             StringBuilder text = new StringBuilder("_AI analysis_\n");
             boolean hasPreviousSection = false;
             hasPreviousSection = appendSection(text, "Category of your error", error.getAnalysisCategory(), hasPreviousSection);
-            hasPreviousSection = appendSection(text, "What this error is and why it happens", error.getAnalysisExplanation(), hasPreviousSection);
+            hasPreviousSection = appendSection(text, "What is this error and why did it happen?", error.getAnalysisExplanation(), hasPreviousSection);
             appendSection(text, "Use this prompt in your AI agent to investigate and fix the error", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
             return text.toString().stripTrailing();
         }

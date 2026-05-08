@@ -38,32 +38,29 @@ class SlackNotificationServiceTest {
                 "xoxb-token",
                 "C123",
                 """
-                [Errly] Novo erro
-                Projeto: Checkout API
+                *[Errly] Novo erro*
+                *Projeto* Checkout API
 
-                Resumo:
-                Um novo erro foi detectado na aplicacao.
-
-                Excecao:
+                *Excecao*
                 java.lang.IllegalStateException
 
-                Localizacao:
+                *Localizacao*
                 CheckoutService.java -> CheckoutService -> calculateTotal() - linha 42
 
-                Mensagem:
+                *Mensagem*
                 boom
 
-                AI analysis:
-                Category of your error:
+                _AI analysis_
+                *Category of your error:*
                 External dependency
 
-                What this error is and why it happens:
+                *What is this error and why did it happen?:*
                 The checkout flow is receiving an invalid response from the pricing service.
 
-                Use this prompt in your AI agent to investigate and fix the error.:
+                *Use this prompt in your AI agent to investigate and fix the error:*
                 Trace the pricing integration, inspect the response contract, and verify timeout or schema regressions.
 
-                Ver no dashboard:
+                *Ver no dashboard*
                 https://app.errly.test/errors/err-1""");
     }
 
@@ -77,11 +74,11 @@ class SlackNotificationServiceTest {
 
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(slackApiClient).postMessage(eq("xoxb-token"), eq("C123"), message.capture());
-        assertThat(message.getValue()).contains("[Errly] Erro resolvido voltou");
-        assertThat(message.getValue()).contains("Resumo:\nUm erro marcado como resolvido voltou a ocorrer.");
-        assertThat(message.getValue()).contains("Excecao:\njava.lang.IllegalStateException");
-        assertThat(message.getValue()).contains("AI analysis:\nCategory of your error:\nExternal dependency");
-        assertThat(message.getValue()).contains("Ver no dashboard:\nhttps://app.errly.test/errors/err-1");
+        assertThat(message.getValue()).contains("*[Errly] Erro resolvido voltou*");
+        assertThat(message.getValue()).doesNotContain("Resumo:");
+        assertThat(message.getValue()).contains("*Excecao*\njava.lang.IllegalStateException");
+        assertThat(message.getValue()).contains("_AI analysis_\n*Category of your error:*\nExternal dependency");
+        assertThat(message.getValue()).contains("*Ver no dashboard*\nhttps://app.errly.test/errors/err-1");
     }
 
     @Test
@@ -99,7 +96,7 @@ class SlackNotificationServiceTest {
 
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(slackApiClient).postMessage(eq("xoxb-token"), eq("C123"), message.capture());
-        assertThat(message.getValue()).contains("AI analysis:\nAnalysis unavailable.");
+        assertThat(message.getValue()).contains("_AI analysis_\nAnalysis unavailable.");
     }
 
     private Project project() {

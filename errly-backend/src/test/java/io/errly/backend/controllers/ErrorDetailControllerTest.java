@@ -109,7 +109,7 @@ class ErrorDetailControllerTest {
                 .andExpect(model().attribute("error", error))
                 .andExpect(content().string(containsString("Category of your error")))
                 .andExpect(content().string(containsString("Backend Bug")))
-                .andExpect(content().string(containsString("What this error is and why it happens")))
+                .andExpect(content().string(containsString("What is this error and why did it happen?")))
                 .andExpect(content().string(containsString("Use this prompt in your AI agent to investigate and fix the error.")))
                 .andExpect(content().string(containsString("This error is a null dereference during user save.")))
                 .andExpect(content().string(containsString("Investigate Foo.bar and the upstream request mapping")))

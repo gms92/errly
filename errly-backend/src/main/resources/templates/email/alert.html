@@ -73,13 +73,13 @@
             </div>
 
             <div class="analysis-section" th:if="${structuredAvailable and explanationAvailable}">
-                <div class="label">What this error is and why it happens</div>
+                <div class="label">What is this error and why did it happen?</div>
                 <div class="analysis-value" th:text="${analysisExplanation}">The application is timing out while waiting for a downstream service.</div>
             </div>
 
             <div class="analysis-section" th:if="${structuredAvailable and promptAvailable}">
                 <div class="label">Use this prompt in your AI agent to investigate and fix the error.</div>
-                <div class="analysis-value mono" th:text="${analysisPrompt}">Investigate the timeout path...</div>
+                <div class="analysis-value" th:text="${analysisPrompt}">Investigate the timeout path...</div>
             </div>
 
             <div class="analysis-section" th:if="${legacyAvailable}">

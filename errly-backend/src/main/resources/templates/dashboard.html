@@ -1096,7 +1096,7 @@
                                  th:if="${explanationAvailable}">
                                 <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                     <span class="ai-analysis-toggle-copy">
-                                        <span class="ai-analysis-label">What this error is and why it happens</span>
+                                        <span class="ai-analysis-label">What is this error and why did it happen?</span>
                                         <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
                                     </span>
                                     <span class="ai-analysis-chevron">▼</span>
@@ -1108,7 +1108,7 @@
                                 <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                     <span class="ai-analysis-toggle-copy">
                                         <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
-                                        <span class="ai-analysis-value ai-analysis-text mono" th:text="${analysisPrompt}"></span>
+                                        <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
                                     </span>
                                     <span class="ai-analysis-chevron">▼</span>
                                 </button>
