@@ -9,7 +9,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -62,27 +64,41 @@ public class SlackApiClient {
     public List<Channel> listChannels(String botAccessToken) {
         HttpHeaders headers = authHeaders(botAccessToken);
         HttpEntity<Void> request = new HttpEntity<>(headers);
+        List<Channel> channels = new ArrayList<>();
+        String cursor = null;
 
-        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                properties.baseUrl() + "/conversations.list?exclude_archived=true&limit=1000",
-                org.springframework.http.HttpMethod.GET,
-                request,
-                new ParameterizedTypeReference<Map<String, Object>>() {}
-        );
+        do {
+            String url = UriComponentsBuilder.fromUriString(properties.baseUrl() + "/conversations.list")
+                    .queryParam("exclude_archived", true)
+                    .queryParam("limit", 1000)
+                    .queryParam("types", "public_channel,private_channel")
+                    .queryParamIfPresent("cursor", java.util.Optional.ofNullable(cursor).filter(value -> !value.isBlank()))
+                    .build()
+                    .toUriString();
 
-        Map<String, Object> payload = response.getBody();
-        requireOk(payload, "conversations.list");
+            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                    url,
+                    org.springframework.http.HttpMethod.GET,
+                    request,
+                    new ParameterizedTypeReference<Map<String, Object>>() {}
+            );
 
-        Object rawChannels = payload.get("channels");
-        if (!(rawChannels instanceof List<?> channels)) {
-            return List.of();
-        }
+            Map<String, Object> payload = response.getBody();
+            requireOk(payload, "conversations.list");
 
-        return channels.stream()
-                .filter(Map.class::isInstance)
-                .map(Map.class::cast)
-                .map(channel -> new Channel(stringValue(channel.get("id")), stringValue(channel.get("name"))))
-                .toList();
+            Object rawChannels = payload.get("channels");
+            if (rawChannels instanceof List<?> pageChannels) {
+                channels.addAll(pageChannels.stream()
+                        .filter(Map.class::isInstance)
+                        .map(Map.class::cast)
+                        .map(channel -> new Channel(stringValue(channel.get("id")), stringValue(channel.get("name"))))
+                        .toList());
+            }
+
+            cursor = extractNextCursor(payload);
+        } while (cursor != null);
+
+        return channels;
     }
 
     public void postMessage(String botAccessToken, String channelId, String text) {
@@ -118,5 +134,11 @@ public class SlackApiClient {
 
     private String stringValue(Object value) {
         return value == null ? null : String.valueOf(value);
+    }
+
+    private String extractNextCursor(Map<String, Object> payload) {
+        Map<String, Object> metadata = castMap(payload.get("response_metadata"));
+        String cursor = metadata == null ? null : stringValue(metadata.get("next_cursor"));
+        return cursor == null || cursor.isBlank() ? null : cursor;
     }
 }

@@ -23,7 +23,7 @@ public class ProjectAlertBoundary {
     }
 
     @PatchMapping("/{id}/alerts")
-    public ResponseEntity<Void> updateAlertSettings(
+    public ResponseEntity<?> updateAlertSettings(
             @PathVariable String id,
             @RequestBody @Valid UpdateAlertSettingsRequest request,
             Principal principal) {
@@ -50,9 +50,11 @@ public class ProjectAlertBoundary {
             if (e.getMessage() != null && e.getMessage().startsWith("Project not found")) {
                 return ResponseEntity.notFound().build();
             }
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(e.getMessage()));
         }
     }
+
+    private record ErrorResponse(String message) {}
 }

@@ -65,8 +65,11 @@ errly:
     client-id: ${SLACK_CLIENT_ID:disabled}
     client-secret: ${SLACK_CLIENT_SECRET:disabled}
     redirect-uri: ${SLACK_REDIRECT_URI:http://localhost:8080/slack/oauth/callback}
-    scopes: ${SLACK_SCOPES:channels:read,chat:write}
+    scopes: ${SLACK_SCOPES:channels:read,groups:read,chat:write}
     base-url: ${SLACK_BASE_URL:https://slack.com/api}
+    local-dev-workspace-enabled: false
+    local-dev-workspace-team-id: TLOCALDEV
+    local-dev-workspace-team-name: Errly Local Slack
   discord:
     enabled: ${ERRLY_DISCORD_ENABLED:false}
     client-id: ${ERRLY_DISCORD_CLIENT_ID:disabled}

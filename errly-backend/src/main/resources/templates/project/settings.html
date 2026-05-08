@@ -374,6 +374,18 @@
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
         }
 
+        .field-help {
+            margin: -8px 0 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .field-error {
+            margin: -8px 0 12px;
+            font-size: 12px;
+            color: #ff8f8f;
+        }
+
         .paid-note {
             border: 1px dashed rgba(255,255,255,0.15);
             border-radius: 8px;
@@ -515,13 +527,18 @@
                          class="channel-fields"
                          th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
                          th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
-                        <select id="slack-channel-select" class="slack-select" th:disabled="${slackWorkspace == null}">
-                            <option value="">Select a Slack channel</option>
-                            <option th:if="${project.slackChannelId != null}"
-                                    th:value="${project.slackChannelId}"
-                                    th:selected="true"
-                                    th:text="${project.slackChannelName != null ? project.slackChannelName : project.slackChannelId}"></option>
-                        </select>
+                        <input id="slack-channel-input"
+                               class="slack-select"
+                               list="slack-channel-options"
+                               type="text"
+                               placeholder="Type a Slack channel"
+                               th:value="${project.slackChannelName != null ? project.slackChannelName : project.slackChannelId}"
+                               th:disabled="${slackWorkspace == null}"
+                               autocomplete="off"
+                               spellcheck="false">
+                        <datalist id="slack-channel-options"></datalist>
+                        <div class="field-help">Type the channel name. Matching ignores spaces around the value, leading <code>#</code> and uppercase letters.</div>
+                        <div id="slack-channel-error" class="field-error" hidden></div>
                     </div>
 
                     <button type="submit" class="save-btn">Save Slack settings</button>
@@ -612,7 +629,9 @@
         const alertsToggle = document.getElementById('alerts-toggle');
         const slackForm = document.getElementById('slack-alert-form');
         const slackToggle = document.getElementById('slack-alerts-toggle');
-        const slackChannelSelect = document.getElementById('slack-channel-select');
+        const slackChannelInput = document.getElementById('slack-channel-input');
+        const slackChannelOptions = document.getElementById('slack-channel-options');
+        const slackChannelError = document.getElementById('slack-channel-error');
         const slackChannelFields = document.getElementById('slack-channel-fields');
         const disconnectSlackBtn = document.getElementById('disconnect-slack-btn');
         const refreshChannelsBtn = document.getElementById('refresh-channels-btn');
@@ -624,6 +643,7 @@
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
         const refreshDiscordGuildsBtn = document.getElementById('refresh-discord-guilds-btn');
         const emailFields = document.getElementById('email-fields');
+        let slackChannels = [];
 
         function updateEmailFieldsVisibility() {
             emailFields.classList.toggle('visible', alertsToggle.checked);
@@ -684,14 +704,12 @@
         }
 
         function collectSlackSettings() {
-            const slackChannelId = slackChannelSelect ? (slackChannelSelect.value || null) : null;
-            const slackChannelName = slackChannelId && slackChannelSelect.selectedOptions.length > 0
-                ? slackChannelSelect.selectedOptions[0].textContent.trim()
-                : null;
+            const typedSlackChannel = slackChannelInput ? slackChannelInput.value.trim() : '';
+            const matchedSlackChannel = findSlackChannel(typedSlackChannel);
             return {
                 slackAlertsEnabled: slackToggle ? slackToggle.checked : false,
-                slackChannelId: slackToggle && slackToggle.checked ? slackChannelId : null,
-                slackChannelName: slackToggle && slackToggle.checked ? slackChannelName : null
+                slackChannelId: slackToggle && slackToggle.checked && matchedSlackChannel ? matchedSlackChannel.id : null,
+                slackChannelName: slackToggle && slackToggle.checked ? (typedSlackChannel || null) : null
             };
         }
 
@@ -722,8 +740,23 @@
             if (res.ok) {
                 window.location.href = window.location.pathname + '?saved';
             } else {
-                alert('Failed to save settings.');
+                const errorMessage = await readErrorMessage(res);
+                if (errorMessage.toLowerCase().includes('slack')) {
+                    showSlackChannelError(errorMessage);
+                }
+                alert(errorMessage);
             }
+        }
+
+        async function readErrorMessage(res) {
+            try {
+                const body = await res.json();
+                if (body && typeof body.message === 'string' && body.message.trim()) {
+                    return body.message.trim();
+                }
+            } catch (error) {
+            }
+            return 'Failed to save settings.';
         }
 
         document.getElementById('alert-form').addEventListener('submit', async (e) => {
@@ -738,8 +771,15 @@
         if (slackForm) {
             slackForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                if (plan !== 'FREE' && slackToggle && slackToggle.checked && !slackChannelSelect.value) {
-                    alert('Select a Slack channel before enabling Slack alerts.');
+                clearSlackChannelError();
+                if (plan !== 'FREE' && slackToggle && slackToggle.checked && (!slackChannelInput || !slackChannelInput.value.trim())) {
+                    showSlackChannelError('Type a Slack channel before enabling Slack alerts.');
+                    alert('Type a Slack channel before enabling Slack alerts.');
+                    return;
+                }
+                if (plan !== 'FREE' && slackToggle && slackToggle.checked && slackChannels.length > 0 && !findSlackChannel(slackChannelInput.value)) {
+                    showSlackChannelError(`Slack channel not found: ${slackChannelInput.value.trim()}`);
+                    alert('The typed Slack channel does not exist in this workspace.');
                     return;
                 }
                 await saveSettings({
@@ -770,27 +810,54 @@
         }
 
         async function loadSlackChannels() {
-            if (!slackChannelSelect || !hasSlackWorkspace) return;
-            const currentValue = slackChannelSelect.value;
+            if (!slackChannelInput || !slackChannelOptions || !hasSlackWorkspace) return;
+            const currentValue = slackChannelInput.value.trim();
             const res = await fetch('/slack/channels');
             if (!res.ok) return;
-            const channels = await res.json();
-            const placeholder = '<option value="">Select a Slack channel</option>';
-            slackChannelSelect.innerHTML = placeholder;
-            channels.forEach(channel => {
+            slackChannels = await res.json();
+            slackChannelOptions.innerHTML = '';
+            slackChannels.forEach(channel => {
                 const option = document.createElement('option');
-                option.value = channel.id;
-                option.textContent = channel.name;
-                if (channel.id === currentValue) option.selected = true;
-                slackChannelSelect.appendChild(option);
+                option.value = channel.name;
+                slackChannelOptions.appendChild(option);
             });
-            if (currentValue && !Array.from(slackChannelSelect.options).some(option => option.value === currentValue)) {
-                const option = document.createElement('option');
-                option.value = currentValue;
-                option.textContent = currentValue;
-                option.selected = true;
-                slackChannelSelect.appendChild(option);
+            if (currentValue) {
+                const matchedChannel = findSlackChannel(currentValue);
+                if (matchedChannel) {
+                    slackChannelInput.value = matchedChannel.name;
+                    clearSlackChannelError();
+                }
             }
+        }
+
+        function normalizeSlackChannelName(value) {
+            if (!value) return '';
+            return value.trim().replace(/^#/, '').toLowerCase();
+        }
+
+        function findSlackChannel(value) {
+            const normalizedValue = normalizeSlackChannelName(value);
+            if (!normalizedValue) return null;
+            return slackChannels.find(channel =>
+                channel.id === value.trim()
+                || normalizeSlackChannelName(channel.name) === normalizedValue
+            ) || null;
+        }
+
+        function showSlackChannelError(message) {
+            if (!slackChannelError) return;
+            if (message && message.trim()) {
+                slackChannelError.textContent = message.trim();
+                slackChannelError.hidden = false;
+            } else {
+                clearSlackChannelError();
+            }
+        }
+
+        function clearSlackChannelError() {
+            if (!slackChannelError) return;
+            slackChannelError.textContent = '';
+            slackChannelError.hidden = true;
         }
 
         async function loadDiscordGuilds() {
@@ -844,6 +911,12 @@
         if (refreshChannelsBtn) {
             refreshChannelsBtn.addEventListener('click', () => {
                 loadSlackChannels();
+            });
+        }
+
+        if (slackChannelInput) {
+            slackChannelInput.addEventListener('input', () => {
+                clearSlackChannelError();
             });
         }
 

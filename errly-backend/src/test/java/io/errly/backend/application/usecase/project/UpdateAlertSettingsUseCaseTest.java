@@ -10,6 +10,8 @@ import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.infrastructure.slack.SlackApiClient;
+import io.errly.backend.infrastructure.slack.SlackProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +30,7 @@ class UpdateAlertSettingsUseCaseTest {
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
     DiscordConnectionRepositoryPort discordRepo;
+    SlackApiClient slackApiClient;
     UpdateAlertSettingsUseCase useCase;
 
     // helper to create a User with a known id using reflection
@@ -50,7 +53,15 @@ class UpdateAlertSettingsUseCaseTest {
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
         discordRepo = mock(DiscordConnectionRepositoryPort.class);
-        useCase = new UpdateAlertSettingsUseCase(projectRepo, subscriptionRepo, slackRepo, discordRepo);
+        slackApiClient = mock(SlackApiClient.class);
+        useCase = new UpdateAlertSettingsUseCase(
+                projectRepo,
+                subscriptionRepo,
+                slackRepo,
+                discordRepo,
+                slackApiClient,
+                new SlackProperties(false, "", "", "", "", "", false, "TLOCAL", "Local Workspace")
+        );
         when(projectRepo.save(any())).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -112,6 +123,9 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
         when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection("user-1", "T1")));
+        when(slackApiClient.listChannels("xoxb-token")).thenReturn(List.of(
+                new SlackApiClient.Channel("C123", "backend-alerts")
+        ));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1",
@@ -178,6 +192,35 @@ class UpdateAlertSettingsUseCaseTest {
     }
 
     @Test
+    void allowsSlackEnablementWithoutPersistedWorkspaceWhenLocalFakeIsEnabled() {
+        useCase = new UpdateAlertSettingsUseCase(
+                projectRepo,
+                subscriptionRepo,
+                slackRepo,
+                discordRepo,
+                slackApiClient,
+                new SlackProperties(false, "", "", "", "", "", true, "TLOCAL", "Local Workspace")
+        );
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.empty());
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"), true, "CLOCALDEV1", "local-alerts",
+                false, null, null, null, null
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isSlackAlertsEnabled()
+                        && "CLOCALDEV1".equals(p.getSlackChannelId())
+                        && "local-alerts".equals(p.getSlackChannelName())
+        ));
+    }
+
+    @Test
     void updatesDiscordSettingsWhenOwnerAndPaidPlan() {
         User owner = userWithId("user-1");
         Project project = new Project();
@@ -208,6 +251,52 @@ class UpdateAlertSettingsUseCaseTest {
                         && "D456".equals(p.getDiscordChannelId())
                         && "prod-errors".equals(p.getDiscordChannelName())
         ));
+    }
+
+    @Test
+    void normalizesTypedSlackChannelNameAndSavesCanonicalChannel() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection("user-1", "T1")));
+        when(slackApiClient.listChannels("xoxb-token")).thenReturn(List.of(
+                new SlackApiClient.Channel("C123", "backend-alerts"),
+                new SlackApiClient.Channel("C999", "private-incidents")
+        ));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                true, null, "  #BACKEND-ALERTS  ",
+                false, null, null, null, null
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isSlackAlertsEnabled()
+                        && "C123".equals(p.getSlackChannelId())
+                        && "backend-alerts".equals(p.getSlackChannelName())
+        ));
+    }
+
+    @Test
+    void rejectsUnknownTypedSlackChannel() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection("user-1", "T1")));
+        when(slackApiClient.listChannels("xoxb-token")).thenReturn(List.of(
+                new SlackApiClient.Channel("C123", "backend-alerts")
+        ));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                true, null, "missing-channel",
+                false, null, null, null, null
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Slack channel not found");
     }
 
     @Test
