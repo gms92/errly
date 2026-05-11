@@ -356,11 +356,44 @@
             border-radius: 7px;
             font-size: 13px;
             cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, color 0.16s ease;
+        }
+
+        .secondary-btn:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: var(--border-hover);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+            transform: translateY(-1px);
+        }
+
+        .secondary-btn:active {
+            transform: translateY(1px) scale(0.99);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+        }
+
+        .secondary-btn:focus-visible {
+            outline: 2px solid rgba(224,52,52,0.55);
+            outline-offset: 2px;
+            border-color: rgba(224,52,52,0.45);
+        }
+
+        .secondary-btn.loading {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(224,52,52,0.32);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+            transform: translateY(-1px);
         }
 
         .secondary-btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
         }
 
         .slack-select {
@@ -519,7 +552,7 @@
                     </div>
 
                     <div class="slack-actions">
-                        <a href="/slack/connect" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
+                        <a th:href="@{/slack/connect(projectId=${project.id})}" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
                         <button type="button" id="disconnect-slack-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Disconnect workspace</button>
                         <button type="button" id="refresh-channels-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Refresh channels</button>
                     </div>
@@ -586,7 +619,7 @@
                     </div>
 
                     <div class="slack-actions">
-                        <a href="/discord/connect" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
+                        <a th:href="@{/discord/connect(projectId=${project.id})}" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
                         <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
                         <button type="button" id="refresh-discord-guilds-btn" class="secondary-btn" th:if="${discordConnection != null}">Refresh servers</button>
                     </div>
@@ -907,6 +940,16 @@
             discordChannelError.hidden = true;
         }
 
+        function setButtonLoading(button, isLoading, loadingLabel) {
+            if (!button) return;
+            if (!button.dataset.originalLabel) {
+                button.dataset.originalLabel = button.textContent.trim();
+            }
+            button.disabled = isLoading;
+            button.classList.toggle('loading', isLoading);
+            button.textContent = isLoading ? loadingLabel : button.dataset.originalLabel;
+        }
+
         async function loadDiscordGuilds() {
             if (!discordGuildSelect || !hasDiscordConnection) return;
             const currentValue = discordGuildSelect.value;
@@ -956,8 +999,13 @@
         }
 
         if (refreshChannelsBtn) {
-            refreshChannelsBtn.addEventListener('click', () => {
-                loadSlackChannels();
+            refreshChannelsBtn.addEventListener('click', async () => {
+                setButtonLoading(refreshChannelsBtn, true, 'Refreshing…');
+                try {
+                    await loadSlackChannels();
+                } finally {
+                    setButtonLoading(refreshChannelsBtn, false, 'Refreshing…');
+                }
             });
         }
 
@@ -969,19 +1017,29 @@
 
         if (disconnectSlackBtn) {
             disconnectSlackBtn.addEventListener('click', async () => {
-                const res = await fetch('/slack/workspace', { method: 'DELETE' });
-                if (res.ok) {
-                    window.location.reload();
-                } else {
-                    alert('Failed to disconnect Slack workspace.');
+                setButtonLoading(disconnectSlackBtn, true, 'Disconnecting…');
+                try {
+                    const res = await fetch('/slack/workspace', { method: 'DELETE' });
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Failed to disconnect Slack workspace.');
+                    }
+                } finally {
+                    setButtonLoading(disconnectSlackBtn, false, 'Disconnecting…');
                 }
             });
         }
 
         if (refreshDiscordGuildsBtn) {
             refreshDiscordGuildsBtn.addEventListener('click', async () => {
-                await loadDiscordGuilds();
-                await loadDiscordChannels();
+                setButtonLoading(refreshDiscordGuildsBtn, true, 'Refreshing…');
+                try {
+                    await loadDiscordGuilds();
+                    await loadDiscordChannels();
+                } finally {
+                    setButtonLoading(refreshDiscordGuildsBtn, false, 'Refreshing…');
+                }
             });
         }
 
@@ -1000,11 +1058,16 @@
 
         if (disconnectDiscordBtn) {
             disconnectDiscordBtn.addEventListener('click', async () => {
-                const res = await fetch('/discord/connection', { method: 'DELETE' });
-                if (res.ok) {
-                    window.location.reload();
-                } else {
-                    alert('Failed to disconnect Discord.');
+                setButtonLoading(disconnectDiscordBtn, true, 'Disconnecting…');
+                try {
+                    const res = await fetch('/discord/connection', { method: 'DELETE' });
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Failed to disconnect Discord.');
+                    }
+                } finally {
+                    setButtonLoading(disconnectDiscordBtn, false, 'Disconnecting…');
                 }
             });
         }

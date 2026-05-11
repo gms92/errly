@@ -43,21 +43,27 @@ public class SlackIntegrationBoundary {
     }
 
     @GetMapping("/connect")
-    public RedirectView connect(Principal principal) {
-        log.info("Slack connect requested userEmail={}", principal.getName());
+    public RedirectView connect(@RequestParam(required = false) String projectId, Principal principal) {
+        log.info("Slack connect requested userEmail={} projectId={}", principal.getName(), projectId);
         BuildSlackInstallUrlUseCase.Output output = buildSlackInstallUrlUseCase.execute(
                 new BuildSlackInstallUrlUseCase.Input(principal.getName())
         );
-        log.info("Slack connect redirect prepared userEmail={}", principal.getName());
+        log.info("Slack connect redirect prepared userEmail={} projectId={}", principal.getName(), projectId);
         return new RedirectView(output.url());
     }
 
     @GetMapping("/oauth/callback")
-    public RedirectView callback(@RequestParam String code, Principal principal) {
-        log.info("Slack oauth callback received userEmail={} codePresent={}", principal.getName(), !code.isBlank());
+    public RedirectView callback(@RequestParam String code,
+                                 @RequestParam(required = false) String projectId,
+                                 Principal principal) {
+        log.info("Slack oauth callback received userEmail={} codePresent={} projectId={}",
+                principal.getName(), !code.isBlank(), projectId);
         handleSlackOAuthCallbackUseCase.execute(new HandleSlackOAuthCallbackUseCase.Input(principal.getName(), code));
-        log.info("Slack oauth callback handled successfully userEmail={}", principal.getName());
-        return new RedirectView("/dashboard");
+        String redirectPath = projectId != null && !projectId.isBlank()
+                ? "/projects/" + projectId + "/settings"
+                : "/dashboard";
+        log.info("Slack oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
+        return new RedirectView(redirectPath);
     }
 
     @GetMapping("/workspace")

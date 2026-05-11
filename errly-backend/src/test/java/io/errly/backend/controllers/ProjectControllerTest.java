@@ -114,6 +114,8 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Slack channel")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("private-incidents")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("appearance: none")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("transform: translateY(-1px)")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("box-shadow: 0 10px 24px rgba(0,0,0,0.22)")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.hidden = !shouldShow")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.style.display = shouldShow ? 'block' : 'none'")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
@@ -124,7 +126,29 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-error")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("setButtonLoading(refreshChannelsBtn, true, 'Refreshing…')")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("setButtonLoading(refreshDiscordGuildsBtn, true, 'Refreshing…')")));
+    }
+
+    @Test
+    void settingsPageExposesProjectScopedConnectLinksWhenIntegrationsAreDisconnected() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.PRO, "user-1");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/slack/connect?projectId=proj-1\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/discord/connect?projectId=proj-1\"")));
     }
 
     @Test

@@ -77,9 +77,21 @@ class DiscordIntegrationBoundaryTest {
         when(buildDiscordInstallUrlUseCase.execute(any()))
                 .thenReturn(new BuildDiscordInstallUrlUseCase.Output("https://discord.test/oauth2/authorize"));
 
-        mockMvc.perform(get("/discord/connect").with(user("user@example.com")))
+        mockMvc.perform(get("/discord/connect").param("projectId", "proj-1").with(user("user@example.com")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", "https://discord.test/oauth2/authorize"));
+    }
+
+    @Test
+    void redirectsDiscordCallbackBackToProjectSettings() throws Exception {
+        mockMvc.perform(get("/discord/oauth/callback")
+                        .param("code", "code-123")
+                        .param("projectId", "proj-1")
+                        .with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/projects/proj-1/settings"));
+
+        verify(handleDiscordOAuthCallbackUseCase).execute(new HandleDiscordOAuthCallbackUseCase.Input("user@example.com", "code-123"));
     }
 
     @Test

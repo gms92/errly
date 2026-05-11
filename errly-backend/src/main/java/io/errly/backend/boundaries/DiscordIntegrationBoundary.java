@@ -47,21 +47,27 @@ public class DiscordIntegrationBoundary {
     }
 
     @GetMapping("/connect")
-    public RedirectView connect(Principal principal) {
-        log.info("Discord connect requested userEmail={}", principal.getName());
+    public RedirectView connect(@RequestParam(required = false) String projectId, Principal principal) {
+        log.info("Discord connect requested userEmail={} projectId={}", principal.getName(), projectId);
         BuildDiscordInstallUrlUseCase.Output output = buildDiscordInstallUrlUseCase.execute(
                 new BuildDiscordInstallUrlUseCase.Input(principal.getName())
         );
-        log.info("Discord connect redirect prepared userEmail={}", principal.getName());
+        log.info("Discord connect redirect prepared userEmail={} projectId={}", principal.getName(), projectId);
         return new RedirectView(output.url());
     }
 
     @GetMapping("/oauth/callback")
-    public RedirectView callback(@RequestParam String code, Principal principal) {
-        log.info("Discord oauth callback received userEmail={} codePresent={}", principal.getName(), !code.isBlank());
+    public RedirectView callback(@RequestParam String code,
+                                 @RequestParam(required = false) String projectId,
+                                 Principal principal) {
+        log.info("Discord oauth callback received userEmail={} codePresent={} projectId={}",
+                principal.getName(), !code.isBlank(), projectId);
         handleDiscordOAuthCallbackUseCase.execute(new HandleDiscordOAuthCallbackUseCase.Input(principal.getName(), code));
-        log.info("Discord oauth callback handled successfully userEmail={}", principal.getName());
-        return new RedirectView("/dashboard");
+        String redirectPath = projectId != null && !projectId.isBlank()
+                ? "/projects/" + projectId + "/settings"
+                : "/dashboard";
+        log.info("Discord oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
+        return new RedirectView(redirectPath);
     }
 
     @GetMapping("/connection")

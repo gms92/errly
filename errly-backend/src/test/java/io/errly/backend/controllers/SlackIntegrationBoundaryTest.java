@@ -72,9 +72,21 @@ class SlackIntegrationBoundaryTest {
     void redirectsToSlackInstallUrl() throws Exception {
         when(buildSlackInstallUrlUseCase.execute(any())).thenReturn(new BuildSlackInstallUrlUseCase.Output("https://slack.test/install"));
 
-        mockMvc.perform(get("/slack/connect").with(user("user@example.com")))
+        mockMvc.perform(get("/slack/connect").param("projectId", "proj-1").with(user("user@example.com")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", "https://slack.test/install"));
+    }
+
+    @Test
+    void redirectsSlackCallbackBackToProjectSettings() throws Exception {
+        mockMvc.perform(get("/slack/oauth/callback")
+                        .param("code", "code-123")
+                        .param("projectId", "proj-1")
+                        .with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/projects/proj-1/settings"));
+
+        verify(handleSlackOAuthCallbackUseCase).execute(new HandleSlackOAuthCallbackUseCase.Input("user@example.com", "code-123"));
     }
 
     @Test
