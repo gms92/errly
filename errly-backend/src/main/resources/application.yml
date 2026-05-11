@@ -76,7 +76,7 @@ errly:
     client-secret: ${ERRLY_DISCORD_CLIENT_SECRET:disabled}
     redirect-uri: ${ERRLY_DISCORD_REDIRECT_URI:http://localhost:8080/discord/oauth/callback}
     scopes: ${ERRLY_DISCORD_SCOPES:identify guilds}
-    permissions: 2048
+    permissions: 3072
     bot-token: ${ERRLY_DISCORD_BOT_TOKEN:}
     base-url: https://discord.com/api/v10
   llm:
