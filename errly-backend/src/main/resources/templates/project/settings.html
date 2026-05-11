@@ -654,6 +654,11 @@
                                     th:selected="true"
                                     th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
                         </select>
+                        <div id="discord-bot-access-panel" class="status-box" hidden>
+                            <strong>Server authorization required</strong>
+                            <span id="discord-bot-access-message">Authorize the Errly bot in this server before choosing a channel.</span>
+                            <a id="discord-bot-invite-btn" class="secondary-btn" href="#" target="_blank" rel="noopener">Add Errly bot to this server</a>
+                        </div>
                         <div class="field-help">Select the Discord server first, then choose one text channel for this project.</div>
                         <div id="discord-channel-error" class="field-error" hidden></div>
                     </div>
@@ -698,6 +703,9 @@
         const discordChannelSelect = document.getElementById('discord-channel-select');
         const discordChannelFields = document.getElementById('discord-channel-fields');
         const discordChannelError = document.getElementById('discord-channel-error');
+        const discordBotAccessPanel = document.getElementById('discord-bot-access-panel');
+        const discordBotAccessMessage = document.getElementById('discord-bot-access-message');
+        const discordBotInviteBtn = document.getElementById('discord-bot-invite-btn');
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
         const refreshDiscordGuildsBtn = document.getElementById('refresh-discord-guilds-btn');
         const emailFields = document.getElementById('email-fields');
@@ -940,6 +948,24 @@
             discordChannelError.hidden = true;
         }
 
+        function showDiscordBotAccess(message, inviteUrl) {
+            if (!discordBotAccessPanel || !discordBotAccessMessage || !discordBotInviteBtn) return;
+            discordBotAccessMessage.textContent = message && message.trim()
+                ? message.trim()
+                : 'Authorize the Errly bot in this server before choosing a channel.';
+            discordBotInviteBtn.href = inviteUrl || '#';
+            discordBotInviteBtn.hidden = !inviteUrl;
+            discordBotAccessPanel.hidden = false;
+        }
+
+        function clearDiscordBotAccess() {
+            if (!discordBotAccessPanel || !discordBotAccessMessage || !discordBotInviteBtn) return;
+            discordBotAccessPanel.hidden = true;
+            discordBotAccessMessage.textContent = 'Authorize the Errly bot in this server before choosing a channel.';
+            discordBotInviteBtn.href = '#';
+            discordBotInviteBtn.hidden = false;
+        }
+
         function setButtonLoading(button, isLoading, loadingLabel) {
             if (!button) return;
             if (!button.dataset.originalLabel) {
@@ -976,9 +1002,22 @@
 
         async function loadDiscordChannels() {
             if (!discordChannelSelect || !hasDiscordConnection || !discordGuildSelect || !discordGuildSelect.value) return;
+            clearDiscordBotAccess();
             const currentValue = discordChannelSelect.value;
             const res = await fetch(`/discord/channels?guildId=${encodeURIComponent(discordGuildSelect.value)}`);
-            if (!res.ok) return;
+            if (!res.ok) {
+                discordChannelSelect.innerHTML = '<option value="">Select a Discord channel</option>';
+                const errorBody = await readErrorBody(res);
+                if (res.status === 403 && errorBody && errorBody.botInviteUrl) {
+                    showDiscordChannelError(errorBody.message || 'Authorize the Errly bot in this server before choosing a channel.');
+                    showDiscordBotAccess(errorBody.message, errorBody.botInviteUrl);
+                    return;
+                }
+                if (errorBody && errorBody.message) {
+                    showDiscordChannelError(errorBody.message);
+                }
+                return;
+            }
             const channels = await res.json();
             const placeholder = '<option value="">Select a Discord channel</option>';
             discordChannelSelect.innerHTML = placeholder;
@@ -995,6 +1034,15 @@
                 option.textContent = currentValue;
                 option.selected = true;
                 discordChannelSelect.appendChild(option);
+            }
+            clearDiscordBotAccess();
+        }
+
+        async function readErrorBody(res) {
+            try {
+                return await res.json();
+            } catch (error) {
+                return null;
             }
         }
 
@@ -1046,6 +1094,7 @@
         if (discordGuildSelect) {
             discordGuildSelect.addEventListener('change', () => {
                 clearDiscordChannelError();
+                clearDiscordBotAccess();
                 loadDiscordChannels();
             });
         }

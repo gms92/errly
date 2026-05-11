@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -100,12 +101,22 @@ public class DiscordApiClient {
     public List<Channel> listGuildChannels(String accessToken, String guildId) {
         boolean usingBotToken = properties.botToken() != null && !properties.botToken().isBlank();
         log.info("Discord API channel listing started guildId={} usingBotToken={}", guildId, usingBotToken);
-        ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
-                properties.baseUrl() + "/guilds/" + guildId + "/channels",
-                org.springframework.http.HttpMethod.GET,
-                new HttpEntity<>(authHeaders(preferredBotOrUserToken(accessToken), usingBotToken)),
-                new ParameterizedTypeReference<List<Map<String, Object>>>() {}
-        );
+        ResponseEntity<List<Map<String, Object>>> response;
+        try {
+            response = restTemplate.exchange(
+                    properties.baseUrl() + "/guilds/" + guildId + "/channels",
+                    org.springframework.http.HttpMethod.GET,
+                    new HttpEntity<>(authHeaders(preferredBotOrUserToken(accessToken), usingBotToken)),
+                    new ParameterizedTypeReference<List<Map<String, Object>>>() {}
+            );
+        } catch (HttpClientErrorException.Forbidden e) {
+            if (e.getResponseBodyAsString().contains("\"code\": 50001")) {
+                log.warn("Discord API channel listing rejected due to missing bot access guildId={} usingBotToken={}",
+                        guildId, usingBotToken);
+                throw new IllegalStateException("Discord bot does not have access to this server yet. Add the Errly bot to the selected server and try again.");
+            }
+            throw e;
+        }
         List<Map<String, Object>> payload = response.getBody();
         if (payload == null) {
             log.info("Discord API channel listing returned empty payload guildId={}", guildId);

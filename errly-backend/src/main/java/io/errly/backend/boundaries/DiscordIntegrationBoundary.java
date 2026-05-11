@@ -1,6 +1,7 @@
 package io.errly.backend.boundaries;
 
 import io.errly.backend.application.usecase.discord.BuildDiscordInstallUrlUseCase;
+import io.errly.backend.application.usecase.discord.BuildDiscordBotInviteUrlUseCase;
 import io.errly.backend.application.usecase.discord.DisconnectDiscordConnectionUseCase;
 import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.discord.HandleDiscordOAuthCallbackUseCase;
@@ -26,6 +27,7 @@ public class DiscordIntegrationBoundary {
     private static final Logger log = LoggerFactory.getLogger(DiscordIntegrationBoundary.class);
 
     private final BuildDiscordInstallUrlUseCase buildDiscordInstallUrlUseCase;
+    private final BuildDiscordBotInviteUrlUseCase buildDiscordBotInviteUrlUseCase;
     private final HandleDiscordOAuthCallbackUseCase handleDiscordOAuthCallbackUseCase;
     private final ListDiscordGuildsUseCase listDiscordGuildsUseCase;
     private final ListDiscordChannelsUseCase listDiscordChannelsUseCase;
@@ -33,12 +35,14 @@ public class DiscordIntegrationBoundary {
     private final GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
 
     public DiscordIntegrationBoundary(BuildDiscordInstallUrlUseCase buildDiscordInstallUrlUseCase,
+                                      BuildDiscordBotInviteUrlUseCase buildDiscordBotInviteUrlUseCase,
                                       HandleDiscordOAuthCallbackUseCase handleDiscordOAuthCallbackUseCase,
                                       ListDiscordGuildsUseCase listDiscordGuildsUseCase,
                                       ListDiscordChannelsUseCase listDiscordChannelsUseCase,
                                       DisconnectDiscordConnectionUseCase disconnectDiscordConnectionUseCase,
                                       GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase) {
         this.buildDiscordInstallUrlUseCase = buildDiscordInstallUrlUseCase;
+        this.buildDiscordBotInviteUrlUseCase = buildDiscordBotInviteUrlUseCase;
         this.handleDiscordOAuthCallbackUseCase = handleDiscordOAuthCallbackUseCase;
         this.listDiscordGuildsUseCase = listDiscordGuildsUseCase;
         this.listDiscordChannelsUseCase = listDiscordChannelsUseCase;
@@ -99,17 +103,36 @@ public class DiscordIntegrationBoundary {
     }
 
     @GetMapping("/channels")
-    public ResponseEntity<List<DiscordChannelResponse>> channels(@RequestParam String guildId, Principal principal) {
+    public ResponseEntity<?> channels(@RequestParam String guildId, Principal principal) {
         log.info("Discord channel listing requested userEmail={} guildId={}", principal.getName(), guildId);
-        ListDiscordChannelsUseCase.Output output = listDiscordChannelsUseCase.execute(
-                new ListDiscordChannelsUseCase.Input(principal.getName(), guildId)
+        try {
+            ListDiscordChannelsUseCase.Output output = listDiscordChannelsUseCase.execute(
+                    new ListDiscordChannelsUseCase.Input(principal.getName(), guildId)
+            );
+            List<DiscordChannelResponse> channels = output.channels().stream()
+                    .map(channel -> new DiscordChannelResponse(channel.id(), channel.name()))
+                    .toList();
+            log.info("Discord channel listing completed userEmail={} guildId={} channelCount={}",
+                    principal.getName(), guildId, channels.size());
+            return ResponseEntity.ok(channels);
+        } catch (IllegalStateException e) {
+            String inviteUrl = buildDiscordBotInviteUrlUseCase.execute(
+                    new BuildDiscordBotInviteUrlUseCase.Input(principal.getName(), guildId)
+            ).url();
+            log.warn("Discord channel listing blocked userEmail={} guildId={} reason={} invitePrepared=true",
+                    principal.getName(), guildId, e.getMessage());
+            return ResponseEntity.status(403).body(new DiscordChannelErrorResponse(e.getMessage(), inviteUrl));
+        }
+    }
+
+    @GetMapping("/bot/invite")
+    public RedirectView inviteBot(@RequestParam String guildId, Principal principal) {
+        log.info("Discord bot invite requested userEmail={} guildId={}", principal.getName(), guildId);
+        BuildDiscordBotInviteUrlUseCase.Output output = buildDiscordBotInviteUrlUseCase.execute(
+                new BuildDiscordBotInviteUrlUseCase.Input(principal.getName(), guildId)
         );
-        List<DiscordChannelResponse> channels = output.channels().stream()
-                .map(channel -> new DiscordChannelResponse(channel.id(), channel.name()))
-                .toList();
-        log.info("Discord channel listing completed userEmail={} guildId={} channelCount={}",
-                principal.getName(), guildId, channels.size());
-        return ResponseEntity.ok(channels);
+        log.info("Discord bot invite redirect prepared userEmail={} guildId={}", principal.getName(), guildId);
+        return new RedirectView(output.url());
     }
 
     @DeleteMapping("/connection")
@@ -123,4 +146,5 @@ public class DiscordIntegrationBoundary {
     public record DiscordConnectionResponse(String discordUserId, String username) {}
     public record DiscordGuildResponse(String id, String name) {}
     public record DiscordChannelResponse(String id, String name) {}
+    public record DiscordChannelErrorResponse(String message, String botInviteUrl) {}
 }

@@ -1,6 +1,7 @@
 package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.discord.BuildDiscordInstallUrlUseCase;
+import io.errly.backend.application.usecase.discord.BuildDiscordBotInviteUrlUseCase;
 import io.errly.backend.application.usecase.discord.DisconnectDiscordConnectionUseCase;
 import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.discord.HandleDiscordOAuthCallbackUseCase;
@@ -22,6 +23,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import static org.mockito.ArgumentMatchers.eq;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -53,6 +55,9 @@ class DiscordIntegrationBoundaryTest {
 
     @MockBean
     BuildDiscordInstallUrlUseCase buildDiscordInstallUrlUseCase;
+
+    @MockBean
+    BuildDiscordBotInviteUrlUseCase buildDiscordBotInviteUrlUseCase;
 
     @MockBean
     HandleDiscordOAuthCallbackUseCase handleDiscordOAuthCallbackUseCase;
@@ -130,6 +135,29 @@ class DiscordIntegrationBoundaryTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("D1"))
                 .andExpect(jsonPath("$[0].name").value("prod-errors"));
+    }
+
+    @Test
+    void returnsBotInviteWhenChannelListingNeedsServerAuthorization() throws Exception {
+        when(listDiscordChannelsUseCase.execute(any()))
+                .thenThrow(new IllegalStateException("Discord bot does not have access to this server yet. Add the Errly bot to the selected server and try again."));
+        when(buildDiscordBotInviteUrlUseCase.execute(eq(new BuildDiscordBotInviteUrlUseCase.Input("user@example.com", "G1"))))
+                .thenReturn(new BuildDiscordBotInviteUrlUseCase.Output("https://discord.test/oauth2/authorize?guild_id=G1"));
+
+        mockMvc.perform(get("/discord/channels").param("guildId", "G1").with(user("user@example.com")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Discord bot does not have access to this server yet. Add the Errly bot to the selected server and try again."))
+                .andExpect(jsonPath("$.botInviteUrl").value("https://discord.test/oauth2/authorize?guild_id=G1"));
+    }
+
+    @Test
+    void redirectsToDiscordBotInviteUrl() throws Exception {
+        when(buildDiscordBotInviteUrlUseCase.execute(eq(new BuildDiscordBotInviteUrlUseCase.Input("user@example.com", "G1"))))
+                .thenReturn(new BuildDiscordBotInviteUrlUseCase.Output("https://discord.test/oauth2/authorize?guild_id=G1"));
+
+        mockMvc.perform(get("/discord/bot/invite").param("guildId", "G1").with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "https://discord.test/oauth2/authorize?guild_id=G1"));
     }
 
     @Test
