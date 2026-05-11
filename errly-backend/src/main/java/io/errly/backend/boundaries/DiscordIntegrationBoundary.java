@@ -6,6 +6,8 @@ import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryU
 import io.errly.backend.application.usecase.discord.HandleDiscordOAuthCallbackUseCase;
 import io.errly.backend.application.usecase.discord.ListDiscordChannelsUseCase;
 import io.errly.backend.application.usecase.discord.ListDiscordGuildsUseCase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +22,8 @@ import java.util.List;
 @Controller
 @RequestMapping("/discord")
 public class DiscordIntegrationBoundary {
+
+    private static final Logger log = LoggerFactory.getLogger(DiscordIntegrationBoundary.class);
 
     private final BuildDiscordInstallUrlUseCase buildDiscordInstallUrlUseCase;
     private final HandleDiscordOAuthCallbackUseCase handleDiscordOAuthCallbackUseCase;
@@ -44,54 +48,69 @@ public class DiscordIntegrationBoundary {
 
     @GetMapping("/connect")
     public RedirectView connect(Principal principal) {
+        log.info("Discord connect requested userEmail={}", principal.getName());
         BuildDiscordInstallUrlUseCase.Output output = buildDiscordInstallUrlUseCase.execute(
                 new BuildDiscordInstallUrlUseCase.Input(principal.getName())
         );
+        log.info("Discord connect redirect prepared userEmail={}", principal.getName());
         return new RedirectView(output.url());
     }
 
     @GetMapping("/oauth/callback")
     public RedirectView callback(@RequestParam String code, Principal principal) {
+        log.info("Discord oauth callback received userEmail={} codePresent={}", principal.getName(), !code.isBlank());
         handleDiscordOAuthCallbackUseCase.execute(new HandleDiscordOAuthCallbackUseCase.Input(principal.getName(), code));
+        log.info("Discord oauth callback handled successfully userEmail={}", principal.getName());
         return new RedirectView("/dashboard");
     }
 
     @GetMapping("/connection")
     public ResponseEntity<DiscordConnectionResponse> connection(Principal principal) {
+        log.info("Discord connection summary requested userEmail={}", principal.getName());
         GetDiscordConnectionSummaryUseCase.Output output = getDiscordConnectionSummaryUseCase.execute(
                 new GetDiscordConnectionSummaryUseCase.Input(principal.getName())
         );
         if (output == null) {
+            log.info("Discord connection summary not found userEmail={}", principal.getName());
             return ResponseEntity.notFound().build();
         }
+        log.info("Discord connection summary resolved userEmail={} discordUserId={} username={}",
+                principal.getName(), output.discordUserId(), output.username());
         return ResponseEntity.ok(new DiscordConnectionResponse(output.discordUserId(), output.username()));
     }
 
     @GetMapping("/guilds")
     public ResponseEntity<List<DiscordGuildResponse>> guilds(Principal principal) {
+        log.info("Discord guild listing requested userEmail={}", principal.getName());
         ListDiscordGuildsUseCase.Output output = listDiscordGuildsUseCase.execute(
                 new ListDiscordGuildsUseCase.Input(principal.getName())
         );
         List<DiscordGuildResponse> guilds = output.guilds().stream()
                 .map(guild -> new DiscordGuildResponse(guild.id(), guild.name()))
                 .toList();
+        log.info("Discord guild listing completed userEmail={} guildCount={}", principal.getName(), guilds.size());
         return ResponseEntity.ok(guilds);
     }
 
     @GetMapping("/channels")
     public ResponseEntity<List<DiscordChannelResponse>> channels(@RequestParam String guildId, Principal principal) {
+        log.info("Discord channel listing requested userEmail={} guildId={}", principal.getName(), guildId);
         ListDiscordChannelsUseCase.Output output = listDiscordChannelsUseCase.execute(
                 new ListDiscordChannelsUseCase.Input(principal.getName(), guildId)
         );
         List<DiscordChannelResponse> channels = output.channels().stream()
                 .map(channel -> new DiscordChannelResponse(channel.id(), channel.name()))
                 .toList();
+        log.info("Discord channel listing completed userEmail={} guildId={} channelCount={}",
+                principal.getName(), guildId, channels.size());
         return ResponseEntity.ok(channels);
     }
 
     @DeleteMapping("/connection")
     public ResponseEntity<Void> disconnect(Principal principal) {
+        log.info("Discord disconnect requested userEmail={}", principal.getName());
         disconnectDiscordConnectionUseCase.execute(new DisconnectDiscordConnectionUseCase.Input(principal.getName()));
+        log.info("Discord disconnect completed userEmail={}", principal.getName());
         return ResponseEntity.noContent().build();
     }
 

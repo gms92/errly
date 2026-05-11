@@ -5,11 +5,15 @@ import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.port.SlackNotificationPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SlackNotificationService implements SlackNotificationPort {
+
+    private static final Logger log = LoggerFactory.getLogger(SlackNotificationService.class);
 
     private final SlackApiClient slackApiClient;
 
@@ -51,7 +55,10 @@ public class SlackNotificationService implements SlackNotificationPort {
     }
 
     private void send(SlackWorkspaceConnection connection, String channelId, String text) {
+        log.info("Preparing Slack message send teamId={} teamName={} channelId={} textLength={}",
+                connection.getSlackTeamId(), connection.getSlackTeamName(), channelId, text != null ? text.length() : 0);
         slackApiClient.postMessage(connection.getBotAccessToken(), channelId, text.strip());
+        log.info("Slack message send completed teamId={} channelId={}", connection.getSlackTeamId(), channelId);
     }
 
     private String formatErrorAlert(String title, String summary, Project project, ErrorDocument error) {

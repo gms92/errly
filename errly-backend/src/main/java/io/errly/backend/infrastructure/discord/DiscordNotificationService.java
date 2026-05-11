@@ -5,11 +5,15 @@ import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.port.DiscordNotificationPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DiscordNotificationService implements DiscordNotificationPort {
+
+    private static final Logger log = LoggerFactory.getLogger(DiscordNotificationService.class);
 
     private final DiscordApiClient discordApiClient;
 
@@ -48,7 +52,10 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     }
 
     private void send(DiscordConnection connection, String channelId, String text) {
+        log.info("Preparing Discord message send discordUserId={} username={} channelId={} textLength={}",
+                connection.getDiscordUserId(), connection.getUsername(), channelId, text != null ? text.length() : 0);
         discordApiClient.postMessage(connection.getAccessToken(), channelId, text.strip());
+        log.info("Discord message send completed discordUserId={} channelId={}", connection.getDiscordUserId(), channelId);
     }
 
     private String formatErrorAlert(String title, Project project, ErrorDocument error) {

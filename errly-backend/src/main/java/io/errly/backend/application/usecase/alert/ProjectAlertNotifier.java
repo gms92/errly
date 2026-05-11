@@ -44,6 +44,8 @@ public class ProjectAlertNotifier {
     }
 
     public void notifyNewError(Project project, ErrorDocument error) {
+        log.info("Dispatching new error alert projectId={} projectName={} errorId={} userId={}",
+                project.getId(), project.getName(), error.getId(), project.getUser() != null ? project.getUser().getId() : null);
         Subscription subscription = loadSubscription(project);
         if (canSendErrorEmail(project, subscription)) {
             emailPort.sendNewErrorAlert(project, error);
@@ -53,6 +55,8 @@ public class ProjectAlertNotifier {
     }
 
     public void notifySpike(Project project, ErrorDocument error) {
+        log.info("Dispatching spike alert projectId={} projectName={} errorId={} userId={}",
+                project.getId(), project.getName(), error.getId(), project.getUser() != null ? project.getUser().getId() : null);
         Subscription subscription = loadSubscription(project);
         if (canSendErrorEmail(project, subscription)) {
             emailPort.sendSpikeAlert(project, error);
@@ -62,6 +66,8 @@ public class ProjectAlertNotifier {
     }
 
     public void notifyResolvedReturned(Project project, ErrorDocument error) {
+        log.info("Dispatching resolved-returned alert projectId={} projectName={} errorId={} userId={}",
+                project.getId(), project.getName(), error.getId(), project.getUser() != null ? project.getUser().getId() : null);
         Subscription subscription = loadSubscription(project);
         if (canSendErrorEmail(project, subscription)) {
             emailPort.sendResolvedReturnedAlert(project, error);
@@ -72,6 +78,10 @@ public class ProjectAlertNotifier {
 
     private boolean canSendErrorEmail(Project project, Subscription subscription) {
         if (!project.isAlertEmailsEnabled() || project.getAlertEmails().isEmpty() || subscription == null) {
+            log.info("Email alert skipped projectId={} reason={} emailEnabled={} emailCount={} subscriptionPresent={}",
+                    project.getId(),
+                    subscription == null ? "missing_subscription_or_user" : "email_disabled_or_no_recipients",
+                    project.isAlertEmailsEnabled(), project.getAlertEmails().size(), subscription != null);
             return false;
         }
 
@@ -85,25 +95,40 @@ public class ProjectAlertNotifier {
 
         subscription.setEmailAlertCountCurrentPeriod(subscription.getEmailAlertCountCurrentPeriod() + 1);
         subscriptionRepo.save(subscription);
+        log.info("Email alert allowed projectId={} userId={} plan={} newCount={} recipientCount={}",
+                project.getId(), subscription.getUserId(), subscription.getPlan(),
+                subscription.getEmailAlertCountCurrentPeriod(), project.getAlertEmails().size());
         return true;
     }
 
     private void withSlackConnection(Project project, Subscription subscription, SlackSendOperation operation) {
         if (!project.isSlackAlertsEnabled() || isBlank(project.getSlackChannelId()) || project.getUser() == null) {
+            log.info("Slack notification skipped projectId={} reason={} slackEnabled={} channelIdPresent={} userPresent={}",
+                    project.getId(), "missing_slack_configuration_or_user", project.isSlackAlertsEnabled(),
+                    !isBlank(project.getSlackChannelId()), project.getUser() != null);
             return;
         }
 
         if (subscription == null || subscription.getPlan() == Plan.FREE) {
+            log.info("Slack notification skipped projectId={} reason=missing_paid_subscription subscriptionPresent={} plan={}",
+                    project.getId(), subscription != null, subscription != null ? subscription.getPlan() : null);
             return;
         }
 
         SlackWorkspaceConnection connection = slackRepo.findByUserId(project.getUser().getId()).orElse(null);
         if (connection == null) {
+            log.info("Slack notification skipped projectId={} userId={} reason=workspace_connection_missing channelId={}",
+                    project.getId(), project.getUser().getId(), project.getSlackChannelId());
             return;
         }
 
         try {
+            log.info("Slack notification sending projectId={} userId={} teamId={} teamName={} channelId={}",
+                    project.getId(), project.getUser().getId(), connection.getSlackTeamId(),
+                    connection.getSlackTeamName(), project.getSlackChannelId());
             operation.send(connection);
+            log.info("Slack notification sent projectId={} userId={} teamId={} channelId={}",
+                    project.getId(), project.getUser().getId(), connection.getSlackTeamId(), project.getSlackChannelId());
         } catch (RuntimeException ex) {
             log.warn("Slack notification failed projectId={} channelId={}", project.getId(), project.getSlackChannelId(), ex);
         }
@@ -111,20 +136,33 @@ public class ProjectAlertNotifier {
 
     private void withDiscordConnection(Project project, Subscription subscription, DiscordSendOperation operation) {
         if (!project.isDiscordAlertsEnabled() || isBlank(project.getDiscordChannelId()) || project.getUser() == null) {
+            log.info("Discord notification skipped projectId={} reason={} discordEnabled={} channelIdPresent={} userPresent={}",
+                    project.getId(), "missing_discord_configuration_or_user", project.isDiscordAlertsEnabled(),
+                    !isBlank(project.getDiscordChannelId()), project.getUser() != null);
             return;
         }
 
         if (subscription == null || subscription.getPlan() == Plan.FREE) {
+            log.info("Discord notification skipped projectId={} reason=missing_paid_subscription subscriptionPresent={} plan={}",
+                    project.getId(), subscription != null, subscription != null ? subscription.getPlan() : null);
             return;
         }
 
         DiscordConnection connection = discordRepo.findByUserId(project.getUser().getId()).orElse(null);
         if (connection == null) {
+            log.info("Discord notification skipped projectId={} userId={} reason=discord_connection_missing guildId={} channelId={}",
+                    project.getId(), project.getUser().getId(), project.getDiscordGuildId(), project.getDiscordChannelId());
             return;
         }
 
         try {
+            log.info("Discord notification sending projectId={} userId={} discordUserId={} guildId={} guildName={} channelId={} channelName={}",
+                    project.getId(), project.getUser().getId(), connection.getDiscordUserId(),
+                    project.getDiscordGuildId(), project.getDiscordGuildName(),
+                    project.getDiscordChannelId(), project.getDiscordChannelName());
             operation.send(connection);
+            log.info("Discord notification sent projectId={} userId={} discordUserId={} channelId={}",
+                    project.getId(), project.getUser().getId(), connection.getDiscordUserId(), project.getDiscordChannelId());
         } catch (RuntimeException ex) {
             log.warn("Discord notification failed projectId={} channelId={}", project.getId(), project.getDiscordChannelId(), ex);
         }

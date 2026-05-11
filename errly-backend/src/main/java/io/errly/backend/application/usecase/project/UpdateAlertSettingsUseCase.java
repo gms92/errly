@@ -13,6 +13,8 @@ import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.infrastructure.discord.DiscordApiClient;
 import io.errly.backend.infrastructure.slack.SlackApiClient;
 import io.errly.backend.infrastructure.slack.SlackProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,6 +22,8 @@ import java.util.Locale;
 
 @Component
 public class UpdateAlertSettingsUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(UpdateAlertSettingsUseCase.class);
 
     private final ProjectRepositoryPort projectRepository;
     private final SubscriptionRepositoryPort subscriptionRepository;
@@ -52,12 +56,16 @@ public class UpdateAlertSettingsUseCase {
                         String discordChannelId, String discordChannelName) {}
 
     public void execute(Input input) {
+        log.info("Updating alert settings projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={}",
+                input.projectId(), input.requestingUserId(), input.alertsEnabled(), input.alertEmails().size(),
+                input.slackAlertsEnabled(), input.discordAlertsEnabled());
         Project project = projectRepository.findById(input.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + input.projectId()));
 
         if (!project.getUser().getId().equals(input.requestingUserId())) {
             throw new SecurityException("User does not own this project");
         }
+        log.info("Alert settings project ownership confirmed projectId={} ownerUserId={}", project.getId(), project.getUser().getId());
 
         Subscription subscription = subscriptionRepository.findByUserId(input.requestingUserId())
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
@@ -76,6 +84,11 @@ public class UpdateAlertSettingsUseCase {
         project.setDiscordChannelId(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelId() : null);
         project.setDiscordChannelName(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelName() : null);
         projectRepository.save(project);
+        log.info("Alert settings persisted projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={}",
+                project.getId(), input.requestingUserId(), project.isAlertEmailsEnabled(), project.getAlertEmails().size(),
+                project.getSlackChannelId(), project.getSlackChannelName(),
+                project.getDiscordGuildId(), project.getDiscordGuildName(),
+                project.getDiscordChannelId(), project.getDiscordChannelName());
     }
 
     private void validateEmailSettings(Input input, Plan plan) {
@@ -91,42 +104,54 @@ public class UpdateAlertSettingsUseCase {
                 || trimToNull(input.slackChannelName()) != null;
 
         if (!requestedSlackConfiguration) {
+            log.info("Slack alert configuration skipped userId={} reason=no_slack_settings_requested", input.requestingUserId());
             return null;
         }
 
         if (plan == Plan.FREE) {
+            log.warn("Slack alert configuration rejected userId={} reason=free_plan", input.requestingUserId());
             throw new IllegalStateException("Slack alerts require a paid plan");
         }
 
         String requestedChannelId = trimToNull(input.slackChannelId());
         String requestedChannelName = trimToNull(input.slackChannelName());
         if (input.slackAlertsEnabled() && requestedChannelId == null && requestedChannelName == null) {
+            log.warn("Slack alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
             throw new IllegalArgumentException("Slack channel is required");
         }
 
         List<SlackApiClient.Channel> channels = listAvailableSlackChannels(input.requestingUserId());
         if (channels.isEmpty()) {
+            log.warn("Slack alert configuration rejected userId={} reason=no_workspace_connection", input.requestingUserId());
             throw new IllegalArgumentException("Slack workspace not connected");
         }
 
-        return channels.stream()
+        ResolvedSlackChannel resolvedChannel = channels.stream()
                 .filter(channel -> matchesSlackChannel(channel, requestedChannelId, requestedChannelName))
                 .findFirst()
                 .map(channel -> new ResolvedSlackChannel(channel.id(), channel.name()))
                 .orElseThrow(() -> new IllegalArgumentException("Slack channel not found: " + requestedSlackChannelValue(requestedChannelId, requestedChannelName)));
+        log.info("Slack alert channel resolved userId={} requestedChannelId={} requestedChannelName={} resolvedChannelId={} resolvedChannelName={}",
+                input.requestingUserId(), requestedChannelId, requestedChannelName, resolvedChannel.id(), resolvedChannel.name());
+        return resolvedChannel;
     }
 
     private List<SlackApiClient.Channel> listAvailableSlackChannels(String userId) {
         SlackWorkspaceConnection connection = slackWorkspaceRepository.findByUserId(userId).orElse(null);
         if (connection != null) {
+            log.info("Listing Slack channels for alert settings userId={} teamId={} teamName={}",
+                    userId, connection.getSlackTeamId(), connection.getSlackTeamName());
             return slackApiClient.listChannels(connection.getBotAccessToken());
         }
         if (slackProperties.localDevWorkspaceEnabled()) {
+            log.info("Using local Slack dev workspace fallback userId={} teamId={} teamName={}",
+                    userId, slackProperties.localDevWorkspaceTeamId(), slackProperties.localDevWorkspaceTeamName());
             return List.of(
                     new SlackApiClient.Channel("CLOCALDEV1", "local-alerts"),
                     new SlackApiClient.Channel("CLOCALDEV2", "dev-incidents")
             );
         }
+        log.info("No Slack channels available for alert settings userId={}", userId);
         return List.of();
     }
 
@@ -146,10 +171,12 @@ public class UpdateAlertSettingsUseCase {
                 || trimToNull(input.discordChannelName()) != null;
 
         if (!requestedDiscordConfiguration) {
+            log.info("Discord alert configuration skipped userId={} reason=no_discord_settings_requested", input.requestingUserId());
             return null;
         }
 
         if (plan == Plan.FREE) {
+            log.warn("Discord alert configuration rejected userId={} reason=free_plan", input.requestingUserId());
             throw new IllegalStateException("Discord alerts require a paid plan");
         }
 
@@ -159,27 +186,42 @@ public class UpdateAlertSettingsUseCase {
         String requestedGuildName = trimToNull(input.discordGuildName());
         String requestedChannelId = trimToNull(input.discordChannelId());
         String requestedChannelName = trimToNull(input.discordChannelName());
+        log.info("Resolving Discord alert target userId={} requestedGuildId={} requestedGuildName={} requestedChannelId={} requestedChannelName={}",
+                input.requestingUserId(), requestedGuildId, requestedGuildName, requestedChannelId, requestedChannelName);
 
         if (input.discordAlertsEnabled() && requestedGuildId == null && requestedGuildName == null) {
+            log.warn("Discord alert configuration rejected userId={} reason=missing_guild_selection", input.requestingUserId());
             throw new IllegalArgumentException("Discord guild is required");
         }
 
         if (input.discordAlertsEnabled() && requestedChannelId == null && requestedChannelName == null) {
+            log.warn("Discord alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
             throw new IllegalArgumentException("Discord channel is required");
         }
 
-        DiscordApiClient.Guild resolvedGuild = discordApiClient.listGuilds(connection.getAccessToken()).stream()
+        List<DiscordApiClient.Guild> guilds = discordApiClient.listGuilds(connection.getAccessToken());
+        log.info("Discord guild candidates loaded userId={} discordUserId={} guildCount={}",
+                input.requestingUserId(), connection.getDiscordUserId(), guilds.size());
+        DiscordApiClient.Guild resolvedGuild = guilds.stream()
                 .filter(guild -> matchesDiscordGuild(guild, requestedGuildId, requestedGuildName))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Discord guild not found: " + requestedDiscordValue(requestedGuildId, requestedGuildName)));
 
-        DiscordApiClient.Channel resolvedChannel = discordApiClient.listGuildChannels(connection.getAccessToken(), resolvedGuild.id()).stream()
+        List<DiscordApiClient.Channel> channels = discordApiClient.listGuildChannels(connection.getAccessToken(), resolvedGuild.id()).stream()
                 .filter(channel -> channel.type() == 0)
+                .toList();
+        log.info("Discord channel candidates loaded userId={} discordUserId={} guildId={} guildName={} channelCount={}",
+                input.requestingUserId(), connection.getDiscordUserId(), resolvedGuild.id(), resolvedGuild.name(), channels.size());
+        DiscordApiClient.Channel resolvedChannel = channels.stream()
                 .filter(channel -> matchesDiscordChannel(channel, requestedChannelId, requestedChannelName))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Discord channel not found: " + requestedDiscordValue(requestedChannelId, requestedChannelName)));
 
-        return new ResolvedDiscordChannel(resolvedGuild.id(), resolvedGuild.name(), resolvedChannel.id(), resolvedChannel.name());
+        ResolvedDiscordChannel resolved = new ResolvedDiscordChannel(resolvedGuild.id(), resolvedGuild.name(), resolvedChannel.id(), resolvedChannel.name());
+        log.info("Discord alert target resolved userId={} discordUserId={} guildId={} guildName={} channelId={} channelName={}",
+                input.requestingUserId(), connection.getDiscordUserId(),
+                resolved.guildId(), resolved.guildName(), resolved.channelId(), resolved.channelName());
+        return resolved;
     }
 
     private boolean matchesDiscordGuild(DiscordApiClient.Guild guild, String requestedGuildId, String requestedGuildName) {
