@@ -10,6 +10,7 @@ import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.infrastructure.discord.DiscordApiClient;
 import io.errly.backend.infrastructure.slack.SlackApiClient;
 import io.errly.backend.infrastructure.slack.SlackProperties;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ class UpdateAlertSettingsUseCaseTest {
     SlackWorkspaceConnectionRepositoryPort slackRepo;
     DiscordConnectionRepositoryPort discordRepo;
     SlackApiClient slackApiClient;
+    DiscordApiClient discordApiClient;
     UpdateAlertSettingsUseCase useCase;
 
     // helper to create a User with a known id using reflection
@@ -54,12 +56,14 @@ class UpdateAlertSettingsUseCaseTest {
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
         discordRepo = mock(DiscordConnectionRepositoryPort.class);
         slackApiClient = mock(SlackApiClient.class);
+        discordApiClient = mock(DiscordApiClient.class);
         useCase = new UpdateAlertSettingsUseCase(
                 projectRepo,
                 subscriptionRepo,
                 slackRepo,
                 discordRepo,
                 slackApiClient,
+                discordApiClient,
                 new SlackProperties(false, "", "", "", "", "", false, "TLOCAL", "Local Workspace")
         );
         when(projectRepo.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -199,6 +203,7 @@ class UpdateAlertSettingsUseCaseTest {
                 slackRepo,
                 discordRepo,
                 slackApiClient,
+                discordApiClient,
                 new SlackProperties(false, "", "", "", "", "", true, "TLOCAL", "Local Workspace")
         );
         User owner = userWithId("user-1");
@@ -228,6 +233,12 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
         when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection("user-1", "discord-user-1")));
+        when(discordApiClient.listGuilds("discord-access-token")).thenReturn(List.of(
+                new DiscordApiClient.Guild("G123", "Errly Guild")
+        ));
+        when(discordApiClient.listGuildChannels("discord-access-token", "G123")).thenReturn(List.of(
+                new DiscordApiClient.Channel("D456", "prod-errors", 0)
+        ));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1",
@@ -331,6 +342,49 @@ class UpdateAlertSettingsUseCaseTest {
                 true, "G123", "Errly Guild", null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord channel");
+    }
+
+    @Test
+    void rejectsUnknownDiscordGuild() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection("user-1", "discord-user-1")));
+        when(discordApiClient.listGuilds("discord-access-token")).thenReturn(List.of(
+                new DiscordApiClient.Guild("G999", "Ops Guild")
+        ));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                false, null, null,
+                true, "G123", "Errly Guild", "D456", "prod-errors"
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Discord guild not found");
+    }
+
+    @Test
+    void rejectsUnknownDiscordChannelForSelectedGuild() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection("user-1", "discord-user-1")));
+        when(discordApiClient.listGuilds("discord-access-token")).thenReturn(List.of(
+                new DiscordApiClient.Guild("G123", "Errly Guild")
+        ));
+        when(discordApiClient.listGuildChannels("discord-access-token", "G123")).thenReturn(List.of(
+                new DiscordApiClient.Channel("D999", "ops-errors", 0)
+        ));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", true, List.of("alert@test.com"),
+                false, null, null,
+                true, "G123", "Errly Guild", "D456", "prod-errors"
+        ))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Discord channel not found");
     }
 
     @Test

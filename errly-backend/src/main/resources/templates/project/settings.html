@@ -575,6 +575,16 @@
                         <span th:text="${discordConnection != null ? discordConnection.username() : 'No Discord account connected'}"></span>
                     </div>
 
+                    <div class="status-box" id="discord-guild-status">
+                        <strong>Current Discord server</strong>
+                        <span th:text="${project.discordGuildName != null ? project.discordGuildName : (project.discordGuildId != null ? project.discordGuildId : 'No Discord server configured')}"></span>
+                    </div>
+
+                    <div class="status-box" id="discord-channel-status">
+                        <strong>Current Discord channel</strong>
+                        <span th:text="${project.discordChannelName != null ? project.discordChannelName : (project.discordChannelId != null ? project.discordChannelId : 'No Discord channel configured')}"></span>
+                    </div>
+
                     <div class="slack-actions">
                         <a href="/discord/connect" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
                         <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
@@ -611,6 +621,8 @@
                                     th:selected="true"
                                     th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
                         </select>
+                        <div class="field-help">Select the Discord server first, then choose one text channel for this project.</div>
+                        <div id="discord-channel-error" class="field-error" hidden></div>
                     </div>
 
                     <button type="submit" class="save-btn">Save Discord settings</button>
@@ -652,6 +664,7 @@
         const discordGuildSelect = document.getElementById('discord-guild-select');
         const discordChannelSelect = document.getElementById('discord-channel-select');
         const discordChannelFields = document.getElementById('discord-channel-fields');
+        const discordChannelError = document.getElementById('discord-channel-error');
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
         const refreshDiscordGuildsBtn = document.getElementById('refresh-discord-guilds-btn');
         const emailFields = document.getElementById('email-fields');
@@ -756,6 +769,9 @@
                 if (errorMessage.toLowerCase().includes('slack')) {
                     showSlackChannelError(errorMessage);
                 }
+                if (errorMessage.toLowerCase().includes('discord')) {
+                    showDiscordChannelError(errorMessage);
+                }
                 alert(errorMessage);
             }
         }
@@ -805,11 +821,14 @@
         if (discordForm) {
             discordForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                clearDiscordChannelError();
                 if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordGuildSelect.value) {
+                    showDiscordChannelError('Select a Discord server before enabling Discord alerts.');
                     alert('Select a Discord server before enabling Discord alerts.');
                     return;
                 }
                 if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordChannelSelect.value) {
+                    showDiscordChannelError('Select a Discord channel before enabling Discord alerts.');
                     alert('Select a Discord channel before enabling Discord alerts.');
                     return;
                 }
@@ -870,6 +889,22 @@
             if (!slackChannelError) return;
             slackChannelError.textContent = '';
             slackChannelError.hidden = true;
+        }
+
+        function showDiscordChannelError(message) {
+            if (!discordChannelError) return;
+            if (message && message.trim()) {
+                discordChannelError.textContent = message.trim();
+                discordChannelError.hidden = false;
+            } else {
+                clearDiscordChannelError();
+            }
+        }
+
+        function clearDiscordChannelError() {
+            if (!discordChannelError) return;
+            discordChannelError.textContent = '';
+            discordChannelError.hidden = true;
         }
 
         async function loadDiscordGuilds() {
@@ -952,7 +987,14 @@
 
         if (discordGuildSelect) {
             discordGuildSelect.addEventListener('change', () => {
+                clearDiscordChannelError();
                 loadDiscordChannels();
+            });
+        }
+
+        if (discordChannelSelect) {
+            discordChannelSelect.addEventListener('change', () => {
+                clearDiscordChannelError();
             });
         }
 

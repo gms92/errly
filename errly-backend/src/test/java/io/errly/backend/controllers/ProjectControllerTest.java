@@ -87,6 +87,10 @@ class ProjectControllerTest {
         Project project = project("proj-1", user);
         project.setSlackChannelId("C123");
         project.setSlackChannelName("private-incidents");
+        project.setDiscordGuildId("G1");
+        project.setDiscordGuildName("Errly Guild");
+        project.setDiscordChannelId("D1");
+        project.setDiscordChannelName("prod-errors");
         Subscription subscription = subscription(Plan.PRO, "user-1");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
@@ -115,8 +119,12 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-fields")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discordChannelFields.hidden = !shouldShow")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Discord channel")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("prod-errors")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-error")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")));
     }
 
     @Test

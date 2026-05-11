@@ -24,7 +24,6 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     public void sendNewErrorAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
                 "Novo erro",
-                "Um novo erro foi detectado na aplicacao.",
                 project,
                 error
         ));
@@ -34,7 +33,6 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     public void sendSpikeAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
                 "Spike detectado",
-                "O mesmo erro disparou novamente em um curto intervalo.",
                 project,
                 error
         ));
@@ -44,7 +42,6 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     public void sendResolvedReturnedAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
                 "Erro resolvido voltou",
-                "Um erro marcado como resolvido voltou a ocorrer.",
                 project,
                 error
         ));
@@ -54,31 +51,27 @@ public class DiscordNotificationService implements DiscordNotificationPort {
         discordApiClient.postMessage(connection.getAccessToken(), channelId, text.strip());
     }
 
-    private String formatErrorAlert(String title, String summary, Project project, ErrorDocument error) {
+    private String formatErrorAlert(String title, Project project, ErrorDocument error) {
         return """
-                [Errly] %s
-                Projeto: %s
+                *[Errly] %s*
+                *Projeto* %s
 
-                Resumo:
+                *Excecao*
                 %s
 
-                Excecao:
+                *Localizacao*
                 %s
 
-                Localizacao:
-                %s
-
-                Mensagem:
+                *Mensagem*
                 %s
 
                 %s
 
-                Ver no dashboard:
+                *Ver no dashboard*
                 %s/errors/%s
                 """.formatted(
                 title,
                 safe(project.getName()),
-                summary,
                 safe(error.getExceptionClass()),
                 formatErrorLocation(error),
                 safe(error.getMessage()),
@@ -90,21 +83,21 @@ public class DiscordNotificationService implements DiscordNotificationPort {
 
     private String formatAiAnalysis(ErrorDocument error) {
         if (hasStructuredAnalysis(error)) {
-            StringBuilder text = new StringBuilder("AI analysis:\n");
+            StringBuilder text = new StringBuilder("_AI analysis_\n");
             boolean hasPreviousSection = false;
             hasPreviousSection = appendSection(text, "Category of your error", error.getAnalysisCategory(), hasPreviousSection);
             hasPreviousSection = appendSection(text, "What is this error and why did it happen?", error.getAnalysisExplanation(), hasPreviousSection);
-            appendSection(text, "Use this prompt in your AI agent to investigate and fix the error.", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
+            appendSection(text, "Use this prompt in your AI agent to investigate and fix the error", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
             return text.toString().stripTrailing();
         }
         if (hasText(error.getAnalysis())) {
             return """
-                    AI analysis:
+                    _AI analysis_
                     %s
                     """.formatted(error.getAnalysis()).stripTrailing();
         }
         return """
-                AI analysis:
+                _AI analysis_
                 Analysis unavailable.
                 """.stripTrailing();
     }
@@ -150,7 +143,7 @@ public class DiscordNotificationService implements DiscordNotificationPort {
         if (hasPreviousSection) {
             text.append("\n\n");
         }
-        text.append(title).append(":\n").append(value);
+        text.append("*").append(title).append(":*").append("\n").append(value);
         return true;
     }
 
