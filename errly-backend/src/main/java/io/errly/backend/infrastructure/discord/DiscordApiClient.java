@@ -98,12 +98,12 @@ public class DiscordApiClient {
     }
 
     public List<Channel> listGuildChannels(String accessToken, String guildId) {
-        log.info("Discord API channel listing started guildId={} usingBotToken={}", guildId,
-                properties.botToken() != null && !properties.botToken().isBlank());
+        boolean usingBotToken = properties.botToken() != null && !properties.botToken().isBlank();
+        log.info("Discord API channel listing started guildId={} usingBotToken={}", guildId, usingBotToken);
         ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
                 properties.baseUrl() + "/guilds/" + guildId + "/channels",
                 org.springframework.http.HttpMethod.GET,
-                new HttpEntity<>(authHeaders(preferredBotOrUserToken(accessToken))),
+                new HttpEntity<>(authHeaders(preferredBotOrUserToken(accessToken), usingBotToken)),
                 new ParameterizedTypeReference<List<Map<String, Object>>>() {}
         );
         List<Map<String, Object>> payload = response.getBody();
@@ -123,10 +123,11 @@ public class DiscordApiClient {
     }
 
     public void postMessage(String accessToken, String channelId, String text) {
+        boolean usingBotToken = properties.botToken() != null && !properties.botToken().isBlank();
         log.info("Discord API message post started channelId={} usingBotToken={} textLength={}",
-                channelId, properties.botToken() != null && !properties.botToken().isBlank(),
+                channelId, usingBotToken,
                 text != null ? text.length() : 0);
-        HttpHeaders headers = authHeaders(preferredBotOrUserToken(accessToken));
+        HttpHeaders headers = authHeaders(preferredBotOrUserToken(accessToken), usingBotToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
 
         restTemplate.exchange(
@@ -139,8 +140,12 @@ public class DiscordApiClient {
     }
 
     private HttpHeaders authHeaders(String accessToken) {
+        return authHeaders(accessToken, false);
+    }
+
+    private HttpHeaders authHeaders(String accessToken, boolean botToken) {
         HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(accessToken);
+        headers.set(HttpHeaders.AUTHORIZATION, (botToken ? "Bot " : "Bearer ") + accessToken);
         return headers;
     }
 
