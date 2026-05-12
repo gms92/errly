@@ -2,6 +2,7 @@ package io.errly.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -17,9 +18,9 @@ public class SecurityConfig {
     private final LocalDevAuthAutoLoginFilter localDevAuthAutoLoginFilter;
 
     public SecurityConfig(ErrlyOAuth2UserService oAuth2UserService,
-                          LocalDevAuthAutoLoginFilter localDevAuthAutoLoginFilter) {
+                          ObjectProvider<LocalDevAuthAutoLoginFilter> localDevAuthAutoLoginFilterProvider) {
         this.oAuth2UserService = oAuth2UserService;
-        this.localDevAuthAutoLoginFilter = localDevAuthAutoLoginFilter;
+        this.localDevAuthAutoLoginFilter = localDevAuthAutoLoginFilterProvider.getIfAvailable();
     }
 
     @Bean
@@ -59,8 +60,12 @@ public class SecurityConfig {
                 .logoutUrl("/auth/logout")
                 .logoutSuccessUrl("/auth/login")
                 .permitAll()
-            )
-            .addFilterBefore(localDevAuthAutoLoginFilter, AnonymousAuthenticationFilter.class);
+            );
+
+        if (localDevAuthAutoLoginFilter != null) {
+            http.addFilterBefore(localDevAuthAutoLoginFilter, AnonymousAuthenticationFilter.class);
+        }
+
         return http.build();
     }
 
