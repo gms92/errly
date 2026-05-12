@@ -19,6 +19,18 @@ import java.security.Principal;
 @Controller
 @RequestMapping("/projects")
 public class ProjectController {
+    private static final String ERRLY_GROUP_ID = "io.github.gms92";
+    private static final String ERRLY_VERSION = "0.1.1";
+    private static final String ERRLY_ERROR_ENDPOINT = "https://api.errly.io/errors";
+    private static final String ERRLY_SPRING_BOOT2_ARTIFACT = "errly-spring-boot2";
+    private static final String ERRLY_SPRING_BOOT3_ARTIFACT = "errly-spring-boot3";
+    private static final String ERRLY_CORE_ARTIFACT = "errly-core";
+    private static final String ERRLY_SPRING_BOOT2_COORDINATE = "'" + ERRLY_GROUP_ID + ":" + ERRLY_SPRING_BOOT2_ARTIFACT + ":" + ERRLY_VERSION + "'";
+    private static final String ERRLY_SPRING_BOOT3_COORDINATE = "'" + ERRLY_GROUP_ID + ":" + ERRLY_SPRING_BOOT3_ARTIFACT + ":" + ERRLY_VERSION + "'";
+    private static final String ERRLY_CORE_COORDINATE = "'" + ERRLY_GROUP_ID + ":" + ERRLY_CORE_ARTIFACT + ":" + ERRLY_VERSION + "'";
+    private static final String ERRLY_SPRING_BOOT2_GRADLE = "implementation '" + ERRLY_GROUP_ID + ":" + ERRLY_SPRING_BOOT2_ARTIFACT + ":" + ERRLY_VERSION + "'";
+    private static final String ERRLY_SPRING_BOOT3_GRADLE = "implementation '" + ERRLY_GROUP_ID + ":" + ERRLY_SPRING_BOOT3_ARTIFACT + ":" + ERRLY_VERSION + "'";
+    private static final String ERRLY_CORE_GRADLE = "implementation '" + ERRLY_GROUP_ID + ":" + ERRLY_CORE_ARTIFACT + ":" + ERRLY_VERSION + "'";
 
     private final CreateProjectUseCase createProjectUseCase;
     private final ListUserProjectsUseCase listProjectsUseCase;
@@ -64,6 +76,18 @@ public class ProjectController {
         }
         model.addAttribute("apiKey", output.plainApiKey());
         model.addAttribute("projectName", name);
+        model.addAttribute("errlyGroupId", ERRLY_GROUP_ID);
+        model.addAttribute("errlyVersion", ERRLY_VERSION);
+        model.addAttribute("errlyErrorEndpoint", ERRLY_ERROR_ENDPOINT);
+        model.addAttribute("errlySpringBoot2Artifact", ERRLY_SPRING_BOOT2_ARTIFACT);
+        model.addAttribute("errlySpringBoot3Artifact", ERRLY_SPRING_BOOT3_ARTIFACT);
+        model.addAttribute("errlyCoreArtifact", ERRLY_CORE_ARTIFACT);
+        model.addAttribute("errlySpringBoot2Coordinate", ERRLY_SPRING_BOOT2_COORDINATE);
+        model.addAttribute("errlySpringBoot3Coordinate", ERRLY_SPRING_BOOT3_COORDINATE);
+        model.addAttribute("errlyCoreCoordinate", ERRLY_CORE_COORDINATE);
+        model.addAttribute("errlySpringBoot2Gradle", ERRLY_SPRING_BOOT2_GRADLE);
+        model.addAttribute("errlySpringBoot3Gradle", ERRLY_SPRING_BOOT3_GRADLE);
+        model.addAttribute("errlyCoreGradle", ERRLY_CORE_GRADLE);
         return "project/created";
     }
 

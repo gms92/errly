@@ -316,6 +316,58 @@
         .build-pane { display: none; }
         .build-pane.active { display: block; }
 
+        .setup-note {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0 0 14px;
+        }
+
+        .runtime-tabs {
+            display: flex;
+            gap: 4px;
+            margin: 0 0 12px;
+        }
+
+        .runtime-tab {
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .runtime-tab:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .runtime-tab.active {
+            background: rgba(224,52,52,0.1);
+            border-color: rgba(224,52,52,0.3);
+            color: var(--text);
+        }
+
+        .runtime-pane { display: none; }
+        .runtime-pane.active { display: block; }
+
+        .setup-highlight {
+            margin-top: 8px;
+            padding: 14px 16px;
+            border: 1px solid rgba(52,211,153,0.28);
+            border-radius: 8px;
+            background: rgba(52,211,153,0.08);
+            color: #b6f3d5;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
         /* Footer */
         .footer-actions {
             margin-top: 32px;
@@ -385,43 +437,180 @@
         </div>
 
         <p class="section-title">How to use</p>
+        <p class="setup-note">
+            Choose the starter that matches your Spring Boot version. The examples below use the current stable release,
+            <code th:text="${errlyVersion}">0.1.1</code>.
+        </p>
 
         <div class="step">
             <p class="step-label">1 — Add the dependency</p>
-            <div class="build-tabs">
-                <button class="build-tab active" onclick="switchBuild('maven')">Maven</button>
-                <button class="build-tab" onclick="switchBuild('gradle')">Gradle</button>
+            <div class="runtime-tabs">
+                <button class="runtime-tab active" type="button" onclick="switchRuntime(event, 'boot2')">Spring Boot 2</button>
+                <button class="runtime-tab" type="button" onclick="switchRuntime(event, 'boot3')">Spring Boot 3</button>
+                <button class="runtime-tab" type="button" onclick="switchRuntime(event, 'plain-java')">Plain Java</button>
             </div>
 
-            <div class="build-pane active" id="build-maven">
-                <div class="code-block">
-                    <div class="code-block-header">pom.xml</div>
-                    <pre><span class="hl">&lt;dependency&gt;</span>
-  <span class="key">&lt;groupId&gt;</span><span class="val">io.errly</span><span class="key">&lt;/groupId&gt;</span>
-  <span class="key">&lt;artifactId&gt;</span><span class="val">errly-java</span><span class="key">&lt;/artifactId&gt;</span>
-  <span class="key">&lt;version&gt;</span><span class="val">0.1.0-SNAPSHOT</span><span class="key">&lt;/version&gt;</span>
+            <div class="runtime-pane active" id="runtime-boot2">
+                <div class="build-tabs">
+                    <button class="build-tab active" type="button" onclick="switchBuild(event, 'boot2', 'maven')">Maven</button>
+                    <button class="build-tab" type="button" onclick="switchBuild(event, 'boot2', 'gradle')">Gradle</button>
+                </div>
+
+                <div class="build-pane active" id="build-boot2-maven">
+                    <div class="code-block">
+                        <div class="code-block-header">pom.xml</div>
+                        <pre><span class="hl">&lt;dependency&gt;</span>
+  <span class="key">&lt;groupId&gt;</span><span class="val" th:text="${errlyGroupId}">io.github.gms92</span><span class="key">&lt;/groupId&gt;</span>
+  <span class="key">&lt;artifactId&gt;</span><span class="val" th:text="${errlySpringBoot2Artifact}">errly-spring-boot2</span><span class="key">&lt;/artifactId&gt;</span>
+  <span class="key">&lt;version&gt;</span><span class="val" th:text="${errlyVersion}">0.1.1</span><span class="key">&lt;/version&gt;</span>
 <span class="hl">&lt;/dependency&gt;</span></pre>
+                    </div>
+                </div>
+
+                <div class="build-pane" id="build-boot2-gradle">
+                    <div class="code-block">
+                        <div class="code-block-header">build.gradle</div>
+                        <pre><span class="key">implementation</span> <span class="val" th:text="${errlySpringBoot2Coordinate}">'io.github.gms92:errly-spring-boot2:0.1.1'</span></pre>
+                    </div>
                 </div>
             </div>
 
-            <div class="build-pane" id="build-gradle">
-                <div class="code-block">
-                    <div class="code-block-header">build.gradle</div>
-                    <pre><span class="key">implementation</span> <span class="val">'io.errly:errly-java:0.1.0-SNAPSHOT'</span></pre>
+            <div class="runtime-pane" id="runtime-boot3">
+                <div class="build-tabs">
+                    <button class="build-tab active" type="button" onclick="switchBuild(event, 'boot3', 'maven')">Maven</button>
+                    <button class="build-tab" type="button" onclick="switchBuild(event, 'boot3', 'gradle')">Gradle</button>
+                </div>
+
+                <div class="build-pane active" id="build-boot3-maven">
+                    <div class="code-block">
+                        <div class="code-block-header">pom.xml</div>
+                        <pre><span class="hl">&lt;dependency&gt;</span>
+  <span class="key">&lt;groupId&gt;</span><span class="val" th:text="${errlyGroupId}">io.github.gms92</span><span class="key">&lt;/groupId&gt;</span>
+  <span class="key">&lt;artifactId&gt;</span><span class="val" th:text="${errlySpringBoot3Artifact}">errly-spring-boot3</span><span class="key">&lt;/artifactId&gt;</span>
+  <span class="key">&lt;version&gt;</span><span class="val" th:text="${errlyVersion}">0.1.1</span><span class="key">&lt;/version&gt;</span>
+<span class="hl">&lt;/dependency&gt;</span></pre>
+                    </div>
+                </div>
+
+                <div class="build-pane" id="build-boot3-gradle">
+                    <div class="code-block">
+                        <div class="code-block-header">build.gradle</div>
+                        <pre><span class="key">implementation</span> <span class="val" th:text="${errlySpringBoot3Coordinate}">'io.github.gms92:errly-spring-boot3:0.1.1'</span></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="runtime-pane" id="runtime-plain-java">
+                <div class="build-tabs">
+                    <button class="build-tab active" type="button" onclick="switchBuild(event, 'plain-java', 'maven')">Maven</button>
+                    <button class="build-tab" type="button" onclick="switchBuild(event, 'plain-java', 'gradle')">Gradle</button>
+                </div>
+
+                <div class="build-pane active" id="build-plain-java-maven">
+                    <div class="code-block">
+                        <div class="code-block-header">pom.xml</div>
+                        <pre><span class="hl">&lt;dependency&gt;</span>
+  <span class="key">&lt;groupId&gt;</span><span class="val" th:text="${errlyGroupId}">io.github.gms92</span><span class="key">&lt;/groupId&gt;</span>
+  <span class="key">&lt;artifactId&gt;</span><span class="val" th:text="${errlyCoreArtifact}">errly-core</span><span class="key">&lt;/artifactId&gt;</span>
+  <span class="key">&lt;version&gt;</span><span class="val" th:text="${errlyVersion}">0.1.1</span><span class="key">&lt;/version&gt;</span>
+<span class="hl">&lt;/dependency&gt;</span></pre>
+                    </div>
+                </div>
+
+                <div class="build-pane" id="build-plain-java-gradle">
+                    <div class="code-block">
+                        <div class="code-block-header">build.gradle</div>
+                        <pre><span class="key">implementation</span> <span class="val" th:text="${errlyCoreCoordinate}">'io.github.gms92:errly-core:0.1.1'</span></pre>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="step">
-            <p class="step-label">2 — Configure application.yml</p>
+        <div class="step runtime-pane active" id="setup-boot2">
+            <p class="step-label">2 — Enable Errly in your application</p>
+            <div class="code-block" style="margin-bottom: 16px;">
+                <div class="code-block-header">Application.java</div>
+                <pre><span class="key">import</span> io.errly.EnableErrly;
+
+<span class="key">@EnableErrly</span>
+<span class="key">@SpringBootApplication</span>
+<span class="key">public class</span> Application {
+    <span class="key">public static void</span> main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}</pre>
+            </div>
+
+            <p class="step-label">3 — Configure your api-key</p>
             <div class="code-block">
                 <div class="code-block-header">application.yml</div>
                 <pre><span class="key">errly</span>:
-  <span class="key">api-key</span>: <span class="val hl" th:text="${apiKey}"></span></pre>
+  <span class="key">api-key</span>: <span class="val hl" th:text="${apiKey}"></span>
+  <span class="key">enabled</span>: <span class="val">true</span> <span class="cm"># optional, set false to disable Errly</span></pre>
             </div>
         </div>
 
-        <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">This is all the configuration you need.</p>
+        <div class="step runtime-pane" id="setup-boot3">
+            <p class="step-label">2 — Enable Errly in your application</p>
+            <div class="code-block" style="margin-bottom: 16px;">
+                <div class="code-block-header">Application.java</div>
+                <pre><span class="key">import</span> io.errly.EnableErrly;
+
+<span class="key">@EnableErrly</span>
+<span class="key">@SpringBootApplication</span>
+<span class="key">public class</span> Application {
+    <span class="key">public static void</span> main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}</pre>
+            </div>
+
+            <p class="step-label">3 — Configure your api-key</p>
+            <div class="code-block">
+                <div class="code-block-header">application.yml</div>
+                <pre><span class="key">errly</span>:
+  <span class="key">api-key</span>: <span class="val hl" th:text="${apiKey}"></span>
+  <span class="key">enabled</span>: <span class="val">true</span> <span class="cm"># optional, set false to disable Errly</span></pre>
+            </div>
+        </div>
+
+        <div class="runtime-pane" id="setup-plain-java">
+            <div class="step">
+                <p class="step-label">2 — Create the sender</p>
+                    <div class="code-block">
+                        <div class="code-block-header">Java</div>
+                        <pre><span class="key">ErrorSender</span> errly = <span class="key">new</span> <span class="key">ErrorSender</span>(
+    '<span class="val" th:text="${errlyErrorEndpoint}">https://api.errly.io/errors</span>',
+    '<span class="val hl" th:text="${apiKey}">YOUR_API_KEY</span>'
+);</pre>
+                    </div>
+                </div>
+
+            <div class="step">
+                <p class="step-label">3 — Capture errors manually</p>
+                <div class="code-block">
+                    <div class="code-block-header">Java</div>
+                    <pre><span class="key">try</span> {
+    runApplication();
+} <span class="key">catch</span> (<span class="key">Exception</span> ex) {
+    errly.sendAsync(ErrorPayload.from(ex));
+    <span class="key">throw</span> ex;
+}</pre>
+                </div>
+            </div>
+
+            <div class="step">
+                <p class="step-label">Optional — Capture uncaught exceptions</p>
+                <div class="code-block">
+                    <div class="code-block-header">Java</div>
+                    <pre><span class="key">Thread</span>.setDefaultUncaughtExceptionHandler((thread, error) -> {
+    errly.sendAsync(ErrorPayload.from(error));
+});</pre>
+                </div>
+            </div>
+        </div>
+
+        <div id="setup-summary" class="setup-highlight">Only with this setup you can start to receive your errors.</div>
 
         <div class="footer-actions">
             <a href="/dashboard" class="btn-primary">Go to Dashboard →</a>
@@ -430,11 +619,26 @@
     </main>
 
     <script>
-        function switchBuild(type) {
-            document.querySelectorAll('.build-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.build-pane').forEach(p => p.classList.remove('active'));
-            document.getElementById('build-' + type).classList.add('active');
-            event.target.classList.add('active');
+        function switchRuntime(event, runtime) {
+            document.querySelectorAll('.runtime-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.runtime-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById('runtime-' + runtime).classList.add('active');
+            const setupPane = document.getElementById('setup-' + runtime);
+            if (setupPane) setupPane.classList.add('active');
+            const summary = document.getElementById('setup-summary');
+            if (summary) {
+                summary.textContent = 'Only with this setup you can start to receive your errors.';
+            }
+            event.currentTarget.classList.add('active');
+        }
+
+        function switchBuild(event, runtime, buildTool) {
+            const runtimePane = document.getElementById('runtime-' + runtime);
+            if (!runtimePane) return;
+            runtimePane.querySelectorAll('.build-tab').forEach(t => t.classList.remove('active'));
+            runtimePane.querySelectorAll('.build-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById('build-' + runtime + '-' + buildTool).classList.add('active');
+            event.currentTarget.classList.add('active');
         }
 
         function copyKey() {

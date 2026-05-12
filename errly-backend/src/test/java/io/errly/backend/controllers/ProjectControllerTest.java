@@ -156,6 +156,46 @@ class ProjectControllerTest {
     }
 
     @Test
+    void createProjectShowsPublishedDependencyCoordinatesForBoot2AndBoot3() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(createProjectUseCase.execute(any())).thenReturn(new CreateProjectUseCase.Output("proj-1", "api-key-123"));
+
+        mockMvc.perform(post("/projects")
+                        .with(user("user@example.com"))
+                        .param("name", "Checkout API"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project/created"))
+                .andExpect(model().attribute("projectName", "Checkout API"))
+                .andExpect(model().attribute("apiKey", "api-key-123"))
+                .andExpect(model().attribute("errlyGroupId", "io.github.gms92"))
+                .andExpect(model().attribute("errlyVersion", "0.1.1"))
+                .andExpect(model().attribute("errlyErrorEndpoint", "https://api.errly.io/errors"))
+                .andExpect(model().attribute("errlySpringBoot2Artifact", "errly-spring-boot2"))
+                .andExpect(model().attribute("errlySpringBoot3Artifact", "errly-spring-boot3"))
+                .andExpect(model().attribute("errlyCoreArtifact", "errly-core"))
+                .andExpect(model().attribute("errlySpringBoot2Coordinate", "'io.github.gms92:errly-spring-boot2:0.1.1'"))
+                .andExpect(model().attribute("errlySpringBoot3Coordinate", "'io.github.gms92:errly-spring-boot3:0.1.1'"))
+                .andExpect(model().attribute("errlyCoreCoordinate", "'io.github.gms92:errly-core:0.1.1'"))
+                .andExpect(model().attribute("errlySpringBoot2Gradle", "implementation 'io.github.gms92:errly-spring-boot2:0.1.1'"))
+                .andExpect(model().attribute("errlySpringBoot3Gradle", "implementation 'io.github.gms92:errly-spring-boot3:0.1.1'"))
+                .andExpect(model().attribute("errlyCoreGradle", "implementation 'io.github.gms92:errly-core:0.1.1'"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Choose the starter that matches your Spring Boot version.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Spring Boot 2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Spring Boot 3")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Plain Java")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("@EnableErrly")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("io.github.gms92")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("errly-spring-boot2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("errly-spring-boot3")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("errly-core")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ErrorSender</span> errly")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ErrorPayload.from(ex)")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("setDefaultUncaughtExceptionHandler")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("0.1.1")));
+    }
+
+    @Test
     void createProjectReturnsNewPageWithErrorWhenPlanLimitIsReached() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
