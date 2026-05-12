@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -13,9 +14,12 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final ErrlyOAuth2UserService oAuth2UserService;
+    private final LocalDevAuthAutoLoginFilter localDevAuthAutoLoginFilter;
 
-    public SecurityConfig(ErrlyOAuth2UserService oAuth2UserService) {
+    public SecurityConfig(ErrlyOAuth2UserService oAuth2UserService,
+                          LocalDevAuthAutoLoginFilter localDevAuthAutoLoginFilter) {
         this.oAuth2UserService = oAuth2UserService;
+        this.localDevAuthAutoLoginFilter = localDevAuthAutoLoginFilter;
     }
 
     @Bean
@@ -55,7 +59,8 @@ public class SecurityConfig {
                 .logoutUrl("/auth/logout")
                 .logoutSuccessUrl("/auth/login")
                 .permitAll()
-            );
+            )
+            .addFilterBefore(localDevAuthAutoLoginFilter, AnonymousAuthenticationFilter.class);
         return http.build();
     }
 

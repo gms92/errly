@@ -10,3 +10,9 @@ spring:
 logging:
   level:
     io.errly.backend: DEBUG
+
+errly:
+  local-dev-auth:
+    enabled: true
+    email: localdev@errly.local
+    password: localdev-password
