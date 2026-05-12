@@ -45,7 +45,9 @@ public class DashboardController {
         model.addAttribute("usagePercent", output.usagePercent());
         model.addAttribute("planLimit", output.planLimit());
         model.addAttribute("projects", output.projects());
-        model.addAttribute("errors", output.errors());
+        model.addAttribute("currentErrors", output.currentErrors());
+        model.addAttribute("ignoredErrors", output.ignoredErrors());
+        model.addAttribute("resolvedErrors", output.resolvedErrors());
         model.addAttribute("trackedMethods", output.trackedMethods());
         model.addAttribute("selectedProjectId", output.selectedProjectId());
         return "dashboard";

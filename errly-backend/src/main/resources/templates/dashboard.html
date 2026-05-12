@@ -234,6 +234,65 @@
             gap: 8px;
         }
 
+        .error-status-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .error-status-tab {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-muted);
+            padding: 9px 14px;
+            border-radius: 999px;
+            font: inherit;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+        }
+
+        .error-status-tab:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
+        }
+
+        .error-status-tab.active {
+            color: var(--text);
+            border-color: rgba(224,52,52,0.35);
+            background: rgba(224,52,52,0.12);
+        }
+
+        .error-status-tab.ignored:hover {
+            border-color: rgba(245,158,11,0.35);
+            color: #fcd34d;
+        }
+
+        .error-status-tab.ignored.active {
+            color: #fcd34d;
+            border-color: rgba(245,158,11,0.4);
+            background: rgba(245,158,11,0.12);
+        }
+
+        .error-status-tab.resolved:hover {
+            border-color: rgba(52,211,153,0.35);
+            color: var(--green);
+        }
+
+        .error-status-tab.resolved.active {
+            color: var(--green);
+            border-color: rgba(52,211,153,0.4);
+            background: rgba(52,211,153,0.12);
+        }
+
+        .error-tab-panel {
+            display: none;
+        }
+
+        .error-tab-panel.active {
+            display: block;
+        }
+
         .section-block {
             margin-top: 28px;
         }
@@ -976,182 +1035,498 @@
     <!-- MAIN -->
     <main class="main">
 
-        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="error-list">
-            <div th:each="error : ${errors}"
-                 class="error-card"
-                 th:with="
-                    analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
-                    analysisCategory=${error.analysisCategory},
-                    analysisExplanation=${error.analysisExplanation},
-                    analysisPrompt=${error.analysisInvestigationPrompt},
-                    legacyAnalysis=${error.analysis},
-                    explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
-                    promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
-                    categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
-                    legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                    structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
-                    legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
-                    analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
-                 th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
+        <div class="error-status-tabs" th:if="${currentErrors != null and ignoredErrors != null and resolvedErrors != null}">
+            <button type="button" class="error-status-tab active" data-error-tab-button="current"
+                    onclick="switchErrorTab('current')"
+                    th:text="|Current errors (${#lists.size(currentErrors)})|"></button>
+            <button type="button" class="error-status-tab ignored" data-error-tab-button="ignored"
+                    onclick="switchErrorTab('ignored')"
+                    th:text="|Ignored errors (${#lists.size(ignoredErrors)})|"></button>
+            <button type="button" class="error-status-tab resolved" data-error-tab-button="resolved"
+                    onclick="switchErrorTab('resolved')"
+                    th:text="|Resolved errors (${#lists.size(resolvedErrors)})|"></button>
+        </div>
 
-                <!-- Hits -->
-                <div class="error-hits">
-                    <span class="hit-num" th:text="${error.count}"></span>
-                    <span class="hit-label">hits</span>
-                </div>
+        <section class="error-tab-panel active" data-error-tab-panel="current">
+            <div th:if="${currentErrors != null and !#lists.isEmpty(currentErrors)}" class="error-list">
+                <div th:each="error : ${currentErrors}"
+                     class="error-card"
+                     th:with="
+                        analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
+                        analysisCategory=${error.analysisCategory},
+                        analysisExplanation=${error.analysisExplanation},
+                        analysisPrompt=${error.analysisInvestigationPrompt},
+                        legacyAnalysis=${error.analysis},
+                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
+                        legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
+                     th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
-                <div class="error-body">
-                    <!-- Header -->
-                    <div class="error-header">
-                        <span class="error-type" th:text="${error.exceptionClass}"></span>
-                        <div class="error-header-right">
-                            <span class="spike-badge spike-badge-el"></span>
-                            <span class="last-seen rel-time"
-                                  th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}"
-                                  th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
-                            <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View details →</a>
-                        </div>
+                    <div class="error-hits">
+                        <span class="hit-num" th:text="${error.count}"></span>
+                        <span class="hit-label">hits</span>
                     </div>
 
-                    <!-- Location -->
-                    <div class="error-location-row">
-                        <span class="loc-entry"
-                              th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
-                        </span>
-                    </div>
-
-                    <!-- Message -->
-                    <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
-
-                    <!-- Request -->
-                    <div th:if="${error.request != null}" class="request-stack">
-                        <span class="direction-pill">
-                            <span class="direction-label inbound">↓ received</span>
-                            <span class="request-pill">
-                                <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
-                                <span class="path" th:text="${error.request.get('endpoint')}"></span>
-                            </span>
-                        </span>
-                        <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
-                            <span class="direction-label outbound">↑ called</span>
-                            <span class="request-pill">
-                                <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
-                                <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
-                            </span>
-                        </span>
-                    </div>
-
-                    <!-- Bodies -->
-                    <div th:if="${error.request != null
-                                  and not #lists.isEmpty(error.outboundRequestBodies)
-                                  and error.request.get('outboundMethod') != null
-                                  and (error.request.get('outboundMethod') == 'POST'
-                                       or error.request.get('outboundMethod') == 'PUT'
-                                       or error.request.get('outboundMethod') == 'PATCH')}"
-                         class="bodies-section"
-                         th:attr="data-error-id=${error.id}">
-
-                        <div class="bodies-toggle"
-                             th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
-                            <span>Last
-                                <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
-                                <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
-                                <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
-                                —
-                                <span th:text="${error.request.get('outboundMethod')}"></span>
-                                <span th:text="${error.request.get('outboundUrl')}"></span>
-                            </span>
-                            <span class="toggle-arrow">▼</span>
+                    <div class="error-body">
+                        <div class="error-header">
+                            <span class="error-type" th:text="${error.exceptionClass}"></span>
+                            <div class="error-header-right">
+                                <span class="spike-badge spike-badge-el"></span>
+                                <span class="last-seen rel-time"
+                                      th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}"
+                                      th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View details →</a>
+                            </div>
                         </div>
 
-                        <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
-                            <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                        <div class="error-location-row">
+                            <span class="loc-entry"
+                                  th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
+                            </span>
+                        </div>
+
+                        <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
+
+                        <div th:if="${error.request != null}" class="request-stack">
+                            <span class="direction-pill">
+                                <span class="direction-label inbound">↓ received</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('endpoint')}"></span>
+                                </span>
+                            </span>
+                            <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
+                                <span class="direction-label outbound">↑ called</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div th:if="${error.request != null
+                                      and not #lists.isEmpty(error.outboundRequestBodies)
+                                      and error.request.get('outboundMethod') != null
+                                      and (error.request.get('outboundMethod') == 'POST'
+                                           or error.request.get('outboundMethod') == 'PUT'
+                                           or error.request.get('outboundMethod') == 'PATCH')}"
+                             class="bodies-section"
+                             th:attr="data-error-id=${error.id}">
+
+                            <div class="bodies-toggle"
+                                 th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                                <span>Last
+                                    <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
+                                    —
+                                    <span th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                                <span class="toggle-arrow">▼</span>
+                            </div>
+
+                            <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
+                                <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                                    <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                         class="bodies-tab"
+                                         th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
+                                         th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
+                                        Body <span th:text="${iterStat.count}"></span>
+                                    </div>
+                                </div>
                                 <div th:each="body, iterStat : ${error.outboundRequestBodies}"
-                                     class="bodies-tab"
-                                     th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
-                                     th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
-                                    Body <span th:text="${iterStat.count}"></span>
+                                     class="bodies-pane"
+                                     th:classappend="${iterStat.first ? ' active' : ''}"
+                                     th:attr="data-pane=${iterStat.index}"
+                                     th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
+                                    <pre th:text="${body}"></pre>
                                 </div>
                             </div>
-                            <div th:each="body, iterStat : ${error.outboundRequestBodies}"
-                                 class="bodies-pane"
-                                 th:classappend="${iterStat.first ? ' active' : ''}"
-                                 th:attr="data-pane=${iterStat.index}"
-                                 th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
-                                <pre th:text="${body}"></pre>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="ai-analysis">
-                        <div class="ai-analysis-title">AI analysis</div>
-
-                        <div th:if="${structuredAvailable}">
-                            <div class="ai-analysis-category" th:if="${categoryAvailable}">
-                                <span class="ai-analysis-label">Category of your error</span>
-                                <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
-                            </div>
-                            <div class="ai-analysis-section ai-analysis-panel"
-                                 data-ai-expandable="explanation"
-                                 th:if="${explanationAvailable}">
-                                <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                    <span class="ai-analysis-toggle-copy">
-                                        <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                        <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
-                                    </span>
-                                    <span class="ai-analysis-chevron">▼</span>
-                                </button>
-                            </div>
-                            <div class="ai-analysis-section ai-analysis-panel"
-                                 data-ai-expandable="prompt"
-                                 th:if="${promptAvailable}">
-                                <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                    <span class="ai-analysis-toggle-copy">
-                                        <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
-                                        <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
-                                    </span>
-                                    <span class="ai-analysis-chevron">▼</span>
-                                </button>
-                            </div>
                         </div>
 
-                        <div th:if="${legacyAvailable}" class="ai-analysis-section">
-                            <div class="ai-analysis-value" th:text="${legacyAnalysis}"></div>
+                        <div class="ai-analysis">
+                            <div class="ai-analysis-title">AI analysis</div>
+
+                            <div th:if="${structuredAvailable}">
+                                <div class="ai-analysis-category" th:if="${categoryAvailable}">
+                                    <span class="ai-analysis-label">Category of your error</span>
+                                    <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="explanation"
+                                     th:if="${explanationAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="prompt"
+                                     th:if="${promptAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div th:if="${legacyAvailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value" th:text="${legacyAnalysis}"></div>
+                            </div>
+
+                            <div th:if="${analysisUnavailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                            </div>
                         </div>
 
-                        <div th:if="${analysisUnavailable}" class="ai-analysis-section">
-                            <div class="ai-analysis-value">Analysis unavailable.</div>
+                        <div class="rule-actions">
+                            <button type="button" class="btn-rule ignore"
+                                    th:attr="data-error-id=${error.id},data-action='ignore'">
+                                Ignore
+                            </button>
+                            <button type="button" class="btn-rule resolve"
+                                    th:attr="data-error-id=${error.id},data-action='resolve'">
+                                Mark as resolved
+                            </button>
                         </div>
-                    </div>
-
-                    <!-- Rule actions -->
-                    <div class="rule-actions">
-                        <button type="button" class="btn-rule ignore"
-                                th:attr="data-error-id=${error.id},data-action='ignore'">
-                            Ignore
-                        </button>
-                        <button type="button" class="btn-rule resolve"
-                                th:attr="data-error-id=${error.id},data-action='resolve'">
-                            Mark as resolved
-                        </button>
                     </div>
                 </div>
-
             </div>
-        </div>
 
-        <!-- Empty state -->
-        <div th:if="${errors == null or #lists.isEmpty(errors)}" class="empty">
-            <div class="empty-icon">⬡</div>
-            <h3>No errors yet</h3>
-            <p>Install the library in your app and errors will appear here.</p>
-            <p th:if="${projects == null or #lists.isEmpty(projects)}">
-                <a href="/projects/new">Create your first project →</a>
-            </p>
-        </div>
+            <div th:if="${currentErrors == null or #lists.isEmpty(currentErrors)}" class="empty">
+                <div class="empty-icon">⬡</div>
+                <h3>No current errors</h3>
+                <p>New open errors will appear here.</p>
+                <p th:if="${projects == null or #lists.isEmpty(projects)}">
+                    <a href="/projects/new">Create your first project →</a>
+                </p>
+            </div>
+        </section>
 
-        <!-- Hidden forms for rule actions -->
-        <div th:if="${errors != null}" th:each="error : ${errors}">
+        <section class="error-tab-panel" data-error-tab-panel="ignored">
+            <div th:if="${ignoredErrors != null and !#lists.isEmpty(ignoredErrors)}" class="error-list">
+                <div th:each="error : ${ignoredErrors}"
+                     class="error-card"
+                     th:with="
+                        analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
+                        analysisCategory=${error.analysisCategory},
+                        analysisExplanation=${error.analysisExplanation},
+                        analysisPrompt=${error.analysisInvestigationPrompt},
+                        legacyAnalysis=${error.analysis},
+                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
+                        legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
+                     th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
+
+                    <div class="error-hits">
+                        <span class="hit-num" th:text="${error.count}"></span>
+                        <span class="hit-label">hits</span>
+                    </div>
+
+                    <div class="error-body">
+                        <div class="error-header">
+                            <span class="error-type" th:text="${error.exceptionClass}"></span>
+                            <div class="error-header-right">
+                                <span class="spike-badge spike-badge-el"></span>
+                                <span class="last-seen rel-time"
+                                      th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}"
+                                      th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View details →</a>
+                            </div>
+                        </div>
+
+                        <div class="error-location-row">
+                            <span class="loc-entry"
+                                  th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
+                            </span>
+                        </div>
+
+                        <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
+
+                        <div th:if="${error.request != null}" class="request-stack">
+                            <span class="direction-pill">
+                                <span class="direction-label inbound">↓ received</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('endpoint')}"></span>
+                                </span>
+                            </span>
+                            <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
+                                <span class="direction-label outbound">↑ called</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div th:if="${error.request != null
+                                      and not #lists.isEmpty(error.outboundRequestBodies)
+                                      and error.request.get('outboundMethod') != null
+                                      and (error.request.get('outboundMethod') == 'POST'
+                                           or error.request.get('outboundMethod') == 'PUT'
+                                           or error.request.get('outboundMethod') == 'PATCH')}"
+                             class="bodies-section"
+                             th:attr="data-error-id=${error.id}">
+
+                            <div class="bodies-toggle"
+                                 th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                                <span>Last
+                                    <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
+                                    —
+                                    <span th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                                <span class="toggle-arrow">▼</span>
+                            </div>
+
+                            <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
+                                <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                                    <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                         class="bodies-tab"
+                                         th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
+                                         th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
+                                        Body <span th:text="${iterStat.count}"></span>
+                                    </div>
+                                </div>
+                                <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                     class="bodies-pane"
+                                     th:classappend="${iterStat.first ? ' active' : ''}"
+                                     th:attr="data-pane=${iterStat.index}"
+                                     th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
+                                    <pre th:text="${body}"></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ai-analysis">
+                            <div class="ai-analysis-title">AI analysis</div>
+
+                            <div th:if="${structuredAvailable}">
+                                <div class="ai-analysis-category" th:if="${categoryAvailable}">
+                                    <span class="ai-analysis-label">Category of your error</span>
+                                    <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="explanation"
+                                     th:if="${explanationAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="prompt"
+                                     th:if="${promptAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div th:if="${legacyAvailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value" th:text="${legacyAnalysis}"></div>
+                            </div>
+
+                            <div th:if="${analysisUnavailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${ignoredErrors == null or #lists.isEmpty(ignoredErrors)}" class="empty">
+                <div class="empty-icon">⬡</div>
+                <h3>No ignored errors</h3>
+                <p>Ignored errors will appear here.</p>
+                <p th:if="${projects == null or #lists.isEmpty(projects)}">
+                    <a href="/projects/new">Create your first project →</a>
+                </p>
+            </div>
+        </section>
+
+        <section class="error-tab-panel" data-error-tab-panel="resolved">
+            <div th:if="${resolvedErrors != null and !#lists.isEmpty(resolvedErrors)}" class="error-list">
+                <div th:each="error : ${resolvedErrors}"
+                     class="error-card"
+                     th:with="
+                        analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
+                        analysisCategory=${error.analysisCategory},
+                        analysisExplanation=${error.analysisExplanation},
+                        analysisPrompt=${error.analysisInvestigationPrompt},
+                        legacyAnalysis=${error.analysis},
+                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
+                        legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
+                     th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
+
+                    <div class="error-hits">
+                        <span class="hit-num" th:text="${error.count}"></span>
+                        <span class="hit-label">hits</span>
+                    </div>
+
+                    <div class="error-body">
+                        <div class="error-header">
+                            <span class="error-type" th:text="${error.exceptionClass}"></span>
+                            <div class="error-header-right">
+                                <span class="spike-badge spike-badge-el"></span>
+                                <span class="last-seen rel-time"
+                                      th:attr="data-ts=${error.lastSeenAt.toEpochMilli()}"
+                                      th:text="${#temporals.format(error.lastSeenAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                <a th:href="@{/errors/{id}(id=${error.id})}" class="detail-link">View details →</a>
+                            </div>
+                        </div>
+
+                        <div class="error-location-row">
+                            <span class="loc-entry"
+                                  th:attr="data-fqclass=${error.topClass},data-method=${error.topMethod},data-line=${error.topLine},title=${error.topClass + '.' + error.topMethod + '():' + error.topLine}">
+                            </span>
+                        </div>
+
+                        <div class="error-message" th:if="${error.message != null}" th:text="${error.message}"></div>
+
+                        <div th:if="${error.request != null}" class="request-stack">
+                            <span class="direction-pill">
+                                <span class="direction-label inbound">↓ received</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('endpoint')}"></span>
+                                </span>
+                            </span>
+                            <span th:if="${error.request.get('outboundUrl') != null}" class="direction-pill">
+                                <span class="direction-label outbound">↑ called</span>
+                                <span class="request-pill">
+                                    <span class="method req-method" th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span class="path" th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div th:if="${error.request != null
+                                      and not #lists.isEmpty(error.outboundRequestBodies)
+                                      and error.request.get('outboundMethod') != null
+                                      and (error.request.get('outboundMethod') == 'POST'
+                                           or error.request.get('outboundMethod') == 'PUT'
+                                           or error.request.get('outboundMethod') == 'PATCH')}"
+                             class="bodies-section"
+                             th:attr="data-error-id=${error.id}">
+
+                            <div class="bodies-toggle"
+                                 th:attr="onclick='toggleBodies(\'' + ${#strings.escapeJavaScript(error.id)} + '\')'">
+                                <span>Last
+                                    <span th:text="${#lists.size(error.outboundRequestBodies)}"></span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) == 1}">body</span>
+                                    <span th:if="${#lists.size(error.outboundRequestBodies) > 1}">bodies</span>
+                                    —
+                                    <span th:text="${error.request.get('outboundMethod')}"></span>
+                                    <span th:text="${error.request.get('outboundUrl')}"></span>
+                                </span>
+                                <span class="toggle-arrow">▼</span>
+                            </div>
+
+                            <div class="bodies-content" th:id="'bodies-content-' + ${error.id}">
+                                <div class="bodies-tabs" th:id="'bodies-tabs-' + ${error.id}">
+                                    <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                         class="bodies-tab"
+                                         th:classappend="${iterStat.last ? ' latest' : ''} + ${iterStat.first ? ' active' : ''}"
+                                         th:attr="onclick='switchTab(\'' + ${#strings.escapeJavaScript(error.id)} + '\',' + ${iterStat.index} + ')',data-tab=${iterStat.index}">
+                                        Body <span th:text="${iterStat.count}"></span>
+                                    </div>
+                                </div>
+                                <div th:each="body, iterStat : ${error.outboundRequestBodies}"
+                                     class="bodies-pane"
+                                     th:classappend="${iterStat.first ? ' active' : ''}"
+                                     th:attr="data-pane=${iterStat.index}"
+                                     th:id="'bodies-pane-' + ${error.id} + '-' + ${iterStat.index}">
+                                    <pre th:text="${body}"></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ai-analysis">
+                            <div class="ai-analysis-title">AI analysis</div>
+
+                            <div th:if="${structuredAvailable}">
+                                <div class="ai-analysis-category" th:if="${categoryAvailable}">
+                                    <span class="ai-analysis-label">Category of your error</span>
+                                    <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="explanation"
+                                     th:if="${explanationAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="prompt"
+                                     th:if="${promptAvailable}">
+                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                        <span class="ai-analysis-toggle-copy">
+                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                        </span>
+                                        <span class="ai-analysis-chevron">▼</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div th:if="${legacyAvailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value" th:text="${legacyAnalysis}"></div>
+                            </div>
+
+                            <div th:if="${analysisUnavailable}" class="ai-analysis-section">
+                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${resolvedErrors == null or #lists.isEmpty(resolvedErrors)}" class="empty">
+                <div class="empty-icon">⬡</div>
+                <h3>No resolved errors</h3>
+                <p>Resolved errors will appear here.</p>
+                <p th:if="${projects == null or #lists.isEmpty(projects)}">
+                    <a href="/projects/new">Create your first project →</a>
+                </p>
+            </div>
+        </section>
+
+        <div th:if="${currentErrors != null}" th:each="error : ${currentErrors}">
             <form th:id="'form-ignore-' + ${error.id}"
                   th:action="@{/errors/{id}/ignore(id=${error.id})}"
                   method="post" style="display:none;">
@@ -1245,6 +1620,16 @@
             if (!panel) return;
             var isOpen = panel.classList.toggle('is-open');
             button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+
+        function switchErrorTab(tabName) {
+            document.querySelectorAll('[data-error-tab-button]').forEach(function(button) {
+                button.classList.toggle('active', button.dataset.errorTabButton === tabName);
+            });
+
+            document.querySelectorAll('[data-error-tab-panel]').forEach(function(panel) {
+                panel.classList.toggle('active', panel.dataset.errorTabPanel === tabName);
+            });
         }
 
         function toggleBodies(errorId) {

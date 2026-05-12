@@ -2,6 +2,7 @@ package io.errly.backend.application.usecase.dashboard;
 
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.ErrorRule;
+import io.errly.backend.domain.ErrorRuleStatus;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
@@ -19,7 +20,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -53,7 +53,9 @@ public class GetDashboardUseCase {
             Long planLimit,
             Integer usagePercent,
             List<Project> projects,
-            List<ErrorDocument> errors,
+            List<ErrorDocument> currentErrors,
+            List<ErrorDocument> ignoredErrors,
+            List<ErrorDocument> resolvedErrors,
             List<TrackedMethodDocument> trackedMethods,
             String selectedProjectId
     ) {}
@@ -83,7 +85,9 @@ public class GetDashboardUseCase {
             activeProjectId = projects.get(0).getId();
         }
 
-        List<ErrorDocument> errors = Collections.emptyList();
+        List<ErrorDocument> currentErrors = Collections.emptyList();
+        List<ErrorDocument> ignoredErrors = Collections.emptyList();
+        List<ErrorDocument> resolvedErrors = Collections.emptyList();
         List<TrackedMethodDocument> trackedMethods = Collections.emptyList();
         String selectedProjectId = null;
 
@@ -93,25 +97,39 @@ public class GetDashboardUseCase {
             trackedMethods = deduplicateTrackedMethods(
                     trackedMethodRepo.findByProjectIdOrderByLastSeenAtDesc(activeProjectId)
             );
-            if (rules.isEmpty()) {
-                errors = all;
-            } else {
-                // Todas as regras suprimem sua assinatura independente do status (IGNORED ou RESOLVED)
-                Set<String> filteredSigs = rules.stream()
-                    .map(r -> r.getExceptionClass() + "|" + r.getRequestUri())
-                    .collect(Collectors.toSet());
-                errors = all.stream()
-                    .filter(e -> {
-                        Object rawUri = e.getRequest() != null ? e.getRequest().get("endpoint") : null;
-                        String uri = rawUri instanceof String s ? s : "";
-                        return !filteredSigs.contains(e.getExceptionClass() + "|" + uri);
-                    })
+            Map<String, ErrorRuleStatus> ruleStatusBySignature = rules.stream()
+                    .collect(Collectors.toMap(
+                            this::ruleSignature,
+                            ErrorRule::getStatus,
+                            (first, second) -> second,
+                            LinkedHashMap::new
+                    ));
+
+            currentErrors = all.stream()
+                    .filter(error -> !ruleStatusBySignature.containsKey(errorSignature(error)))
                     .toList();
-            }
+
+            ignoredErrors = all.stream()
+                    .filter(error -> ruleStatusBySignature.get(errorSignature(error)) == ErrorRuleStatus.IGNORED)
+                    .toList();
+
+            resolvedErrors = all.stream()
+                    .filter(error -> ruleStatusBySignature.get(errorSignature(error)) == ErrorRuleStatus.RESOLVED)
+                    .toList();
             selectedProjectId = activeProjectId;
         }
 
-        return new Output(subscription, planLimit, usagePercent, projects, errors, trackedMethods, selectedProjectId);
+        return new Output(
+                subscription,
+                planLimit,
+                usagePercent,
+                projects,
+                currentErrors,
+                ignoredErrors,
+                resolvedErrors,
+                trackedMethods,
+                selectedProjectId
+        );
     }
 
     private List<TrackedMethodDocument> deduplicateTrackedMethods(List<TrackedMethodDocument> trackedMethods) {
@@ -126,6 +144,16 @@ public class GetDashboardUseCase {
         return String.join("|",
                 safe(trackedMethod.getClassName()),
                 safe(trackedMethod.getMethodName()));
+    }
+
+    private String errorSignature(ErrorDocument error) {
+        Object rawUri = error.getRequest() != null ? error.getRequest().get("endpoint") : null;
+        String uri = rawUri instanceof String s ? s : "";
+        return safe(error.getExceptionClass()) + "|" + uri;
+    }
+
+    private String ruleSignature(ErrorRule rule) {
+        return safe(rule.getExceptionClass()) + "|" + safe(rule.getRequestUri());
     }
 
     private String safe(String value) {

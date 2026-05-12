@@ -108,7 +108,9 @@ class GetDashboardUseCaseTest {
         assertThat(output.planLimit()).isEqualTo(5000L);
         assertThat(output.usagePercent()).isEqualTo(20);
         assertThat(output.projects()).containsExactly(project);
-        assertThat(output.errors()).containsExactly(error);
+        assertThat(output.currentErrors()).containsExactly(error);
+        assertThat(output.ignoredErrors()).isEmpty();
+        assertThat(output.resolvedErrors()).isEmpty();
         assertThat(output.trackedMethods()).isEmpty();
         assertThat(output.selectedProjectId()).isEqualTo(projectId);
     }
@@ -191,7 +193,7 @@ class GetDashboardUseCaseTest {
         GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, null));
 
         assertThat(output.selectedProjectId()).isEqualTo(firstProjectId);
-        assertThat(output.errors()).containsExactly(error);
+        assertThat(output.currentErrors()).containsExactly(error);
         verify(errorRepo).findByProjectIdOrderByLastSeenAtDesc(firstProjectId);
     }
 
@@ -207,7 +209,9 @@ class GetDashboardUseCaseTest {
 
         GetDashboardUseCase.Output output = useCase.execute(new GetDashboardUseCase.Input(email, null));
 
-        assertThat(output.errors()).isEmpty();
+        assertThat(output.currentErrors()).isEmpty();
+        assertThat(output.ignoredErrors()).isEmpty();
+        assertThat(output.resolvedErrors()).isEmpty();
         assertThat(output.selectedProjectId()).isNull();
     }
 
@@ -295,8 +299,9 @@ class GetDashboardUseCaseTest {
 
         var output = useCase.execute(new GetDashboardUseCase.Input("user@test.com", "proj1"));
 
-        assertThat(output.errors()).hasSize(1);
-        assertThat(output.errors().get(0).getExceptionClass()).isEqualTo("java.lang.NullPointerException");
+        assertThat(output.currentErrors()).containsExactly(visibleError);
+        assertThat(output.ignoredErrors()).containsExactly(hiddenError);
+        assertThat(output.resolvedErrors()).isEmpty();
     }
 
     @Test
@@ -324,6 +329,32 @@ class GetDashboardUseCaseTest {
 
         var output = useCase.execute(new GetDashboardUseCase.Input("user@test.com", "proj1"));
 
-        assertThat(output.errors()).isEmpty();
+        assertThat(output.currentErrors()).isEmpty();
+        assertThat(output.ignoredErrors()).isEmpty();
+        assertThat(output.resolvedErrors()).containsExactly(resolvedError);
+    }
+
+    @Test
+    void returns_unruled_errors_in_current_errors() {
+        User user = userWithId("u1", "user@test.com");
+        Project project = projectWithId("proj1");
+
+        when(userRepo.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("u1")).thenReturn(Optional.empty());
+        when(projectRepo.findByUserId("u1")).thenReturn(List.of(project));
+
+        ErrorDocument currentError = new ErrorDocument();
+        currentError.setExceptionClass("java.lang.NullPointerException");
+        currentError.setRequest(Map.of("endpoint", "/api/orders"));
+
+        when(errorRepo.findByProjectIdOrderByLastSeenAtDesc("proj1"))
+                .thenReturn(List.of(currentError));
+        when(errorRuleRepo.findAllByProjectId("proj1")).thenReturn(List.of());
+
+        var output = useCase.execute(new GetDashboardUseCase.Input("user@test.com", "proj1"));
+
+        assertThat(output.currentErrors()).containsExactly(currentError);
+        assertThat(output.ignoredErrors()).isEmpty();
+        assertThat(output.resolvedErrors()).isEmpty();
     }
 }

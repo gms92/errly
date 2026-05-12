@@ -118,7 +118,17 @@ class DashboardBannerTest {
     void showsRedBannerAt100Percent() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 5000L);
         when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, 5000L, 100, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                100,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                null
+            )
         );
 
         mockMvc.perform(get("/dashboard"))
@@ -131,7 +141,17 @@ class DashboardBannerTest {
     void showsYellowBannerAt80Percent() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 4000L);
         when(getDashboardUseCase.execute(any())).thenReturn(
-            new GetDashboardUseCase.Output(sub, 5000L, 80, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null)
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                80,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                null
+            )
         );
 
         mockMvc.perform(get("/dashboard"))
@@ -153,6 +173,8 @@ class DashboardBannerTest {
                 sub,
                 5000L,
                 12,
+                Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(),
                 Collections.emptyList(),
                 Collections.singletonList(trackedMethod),
@@ -183,6 +205,8 @@ class DashboardBannerTest {
                 12,
                 Collections.emptyList(),
                 List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(),
                 "proj-1"
             )
@@ -215,6 +239,8 @@ class DashboardBannerTest {
                 Collections.emptyList(),
                 List.of(error),
                 Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
                 "proj-1"
             )
         );
@@ -244,6 +270,8 @@ class DashboardBannerTest {
                 12,
                 Collections.emptyList(),
                 List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(),
                 "proj-1"
             )
@@ -276,6 +304,8 @@ class DashboardBannerTest {
                 Collections.emptyList(),
                 List.of(error),
                 Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
                 "proj-1"
             )
         );
@@ -289,5 +319,94 @@ class DashboardBannerTest {
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(containsString("data-ai-expandable=\"explanation\"")))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersErrorStatusTabsWithCounts() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument currentError = dashboardError();
+        currentError.setId("err-current");
+        ErrorDocument ignoredError = dashboardError();
+        ignoredError.setId("err-ignored");
+        ErrorDocument resolvedError = dashboardError();
+        resolvedError.setId("err-resolved");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(currentError),
+                List.of(ignoredError),
+                List.of(resolvedError),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Current errors (1)")))
+            .andExpect(content().string(containsString("Ignored errors (1)")))
+            .andExpect(content().string(containsString("Resolved errors (1)")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersRuleActionsOnlyForCurrentErrors() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument currentError = dashboardError();
+        currentError.setId("err-current");
+        ErrorDocument ignoredError = dashboardError();
+        ignoredError.setId("err-ignored");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(currentError),
+                List.of(ignoredError),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("form-ignore-err-current")))
+            .andExpect(content().string(containsString("form-resolve-err-current")))
+            .andExpect(content().string(not(containsString("form-ignore-err-ignored"))))
+            .andExpect(content().string(not(containsString("form-resolve-err-ignored"))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersStatusSpecificEmptyStateCopy() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("No current errors")))
+            .andExpect(content().string(containsString("No ignored errors")))
+            .andExpect(content().string(containsString("No resolved errors")));
     }
 }
