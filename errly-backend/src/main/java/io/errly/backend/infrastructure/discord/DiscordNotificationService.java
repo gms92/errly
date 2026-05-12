@@ -27,7 +27,7 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     @Override
     public void sendNewErrorAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
-                "Novo erro",
+                "New error",
                 project,
                 error
         ));
@@ -36,7 +36,7 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     @Override
     public void sendSpikeAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
-                "Spike detectado",
+                "Spike detected",
                 project,
                 error
         ));
@@ -45,7 +45,7 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     @Override
     public void sendResolvedReturnedAlert(Project project, ErrorDocument error, DiscordConnection connection) {
         send(connection, project.getDiscordChannelId(), formatErrorAlert(
-                "Erro resolvido voltou",
+                "Resolved error returned",
                 project,
                 error
         ));
@@ -61,20 +61,20 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     private String formatErrorAlert(String title, Project project, ErrorDocument error) {
         return """
                 *[Errly] %s*
-                *Projeto* %s
+                *Project* %s
 
-                *Excecao*
+                *Exception*
                 %s
 
-                *Localizacao*
+                *Location*
                 %s
 
-                *Mensagem*
+                *Message*
                 %s
 
                 %s
 
-                *Ver no dashboard*
+                *View in dashboard*
                 %s/errors/%s
                 """.formatted(
                 title,
@@ -111,7 +111,7 @@ public class DiscordNotificationService implements DiscordNotificationPort {
 
     private String formatErrorLocation(ErrorDocument error) {
         String shortClass = shortClassName(error.getTopClass());
-        return "%s.java -> %s -> %s() - linha %s".formatted(
+        return "%s.java -> %s -> %s() - line %s".formatted(
                 shortClass,
                 shortClass,
                 safeOrFallback(error.getTopMethod(), "-"),

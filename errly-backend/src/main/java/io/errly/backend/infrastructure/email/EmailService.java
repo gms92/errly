@@ -98,7 +98,7 @@ public class EmailService implements EmailNotificationPort {
             ctx.setVariable("errorUrl", baseUrl + "/errors/" + error.getId());
 
             String html = templateEngine.process("email/resolved-returned", ctx);
-            String subject = "[Errly] Erro resolvido voltou em " + project.getName();
+            String subject = "[Errly] Resolved error returned in " + project.getName();
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -123,8 +123,8 @@ public class EmailService implements EmailNotificationPort {
 
             String html = templateEngine.process("email/alert", ctx);
             String subject = alertType.equals("spike")
-                ? "[Error Tracker] Spike detectado em " + project.getName()
-                : "[Error Tracker] Novo erro em " + project.getName();
+                ? "[Error Tracker] Spike detected in " + project.getName()
+                : "[Error Tracker] New error in " + project.getName();
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");

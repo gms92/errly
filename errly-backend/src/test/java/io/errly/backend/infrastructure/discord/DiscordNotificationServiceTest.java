@@ -37,16 +37,16 @@ class DiscordNotificationServiceTest {
                 eq("discord-access-token"),
                 eq("D1"),
                 eq("""
-                *[Errly] Novo erro*
-                *Projeto* Checkout API
+                *[Errly] New error*
+                *Project* Checkout API
 
-                *Excecao*
+                *Exception*
                 java.lang.IllegalStateException
 
-                *Localizacao*
-                CheckoutService.java -> CheckoutService -> charge() - linha 42
+                *Location*
+                CheckoutService.java -> CheckoutService -> charge() - line 42
 
-                *Mensagem*
+                *Message*
                 boom
 
                 _AI analysis_
@@ -59,7 +59,7 @@ class DiscordNotificationServiceTest {
                 *Use this prompt in your AI agent to investigate and fix the error:*
                 Trace the pricing integration, inspect the response contract, and verify timeout or schema regressions.
 
-                *Ver no dashboard*
+                *View in dashboard*
                 https://app.errly.io/errors/err-1""")
         );
     }

@@ -1007,7 +1007,7 @@
                 <a th:if="${p.id == selectedProjectId}"
                    th:href="@{/projects/{id}/settings(id=${p.id})}"
                    class="nav-project-settings"
-                   title="Configurações">⚙</a>
+                   title="Settings">⚙</a>
             </span>
             <a href="/projects/new" class="nav-new-project">+ New project</a>
         </div>
@@ -1542,11 +1542,11 @@
         <!-- Confirmation modal -->
         <div class="modal-overlay" id="rule-modal">
             <div class="modal">
-                <h3 id="modal-title">Confirmar ação</h3>
+                <h3 id="modal-title">Confirm action</h3>
                 <p id="modal-desc"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancelar</button>
-                    <button type="button" class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirmar</button>
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirm</button>
                 </div>
             </div>
         </div>
@@ -1560,7 +1560,7 @@
             const diffMin = Math.floor(diffMs / 60000);
             const diffHours = Math.floor(diffMs / 3600000);
             const diffDays = Math.floor(diffMs / 86400000);
-            if (diffMin < 1) return 'agora';
+            if (diffMin < 1) return 'just now';
             if (diffMin < 60) return diffMin + 'min ago';
             if (diffHours < 24) return diffHours + 'h ago';
             if (diffDays < 7) return diffDays + 'd ago';
@@ -1668,15 +1668,15 @@
             var desc  = document.getElementById('modal-desc');
             var btn   = document.getElementById('modal-confirm');
             if (action === 'ignore') {
-                title.textContent = 'Ignorar este erro?';
-                desc.textContent  = 'Este erro e todas as futuras ocorrências com a mesma assinatura não aparecerão mais no dashboard.';
+                title.textContent = 'Ignore this error?';
+                desc.textContent  = 'This error and all future occurrences with the same signature will no longer appear on the dashboard.';
                 btn.className = 'btn-confirm ignore';
-                btn.textContent = 'Sim, ignorar';
+                btn.textContent = 'Yes, ignore it';
             } else {
-                title.textContent = 'Marcar como resolvido?';
-                desc.textContent  = 'Este erro sumirá do dashboard. Se ele voltar a ocorrer, você receberá um email de alerta.';
+                title.textContent = 'Mark as resolved?';
+                desc.textContent  = 'This error will disappear from the dashboard. If it happens again, you will receive an alert email.';
                 btn.className = 'btn-confirm resolve';
-                btn.textContent = 'Sim, resolvido';
+                btn.textContent = 'Yes, mark as resolved';
             }
             document.getElementById('rule-modal').classList.add('open');
         }

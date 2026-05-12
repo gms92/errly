@@ -27,8 +27,8 @@ public class SlackNotificationService implements SlackNotificationPort {
     @Override
     public void sendNewErrorAlert(Project project, ErrorDocument error, SlackWorkspaceConnection connection) {
         send(connection, project.getSlackChannelId(), formatErrorAlert(
-                "Novo erro",
-                "Um novo erro foi detectado na aplicacao.",
+                "New error",
+                "A new error was detected in the application.",
                 project,
                 error
         ));
@@ -37,8 +37,8 @@ public class SlackNotificationService implements SlackNotificationPort {
     @Override
     public void sendSpikeAlert(Project project, ErrorDocument error, SlackWorkspaceConnection connection) {
         send(connection, project.getSlackChannelId(), formatErrorAlert(
-                "Spike detectado",
-                "O mesmo erro disparou novamente em um curto intervalo.",
+                "Spike detected",
+                "The same error fired again within a short time window.",
                 project,
                 error
         ));
@@ -47,8 +47,8 @@ public class SlackNotificationService implements SlackNotificationPort {
     @Override
     public void sendResolvedReturnedAlert(Project project, ErrorDocument error, SlackWorkspaceConnection connection) {
         send(connection, project.getSlackChannelId(), formatErrorAlert(
-                "Erro resolvido voltou",
-                "Um erro marcado como resolvido voltou a ocorrer.",
+                "Resolved error returned",
+                "An error marked as resolved happened again.",
                 project,
                 error
         ));
@@ -64,20 +64,20 @@ public class SlackNotificationService implements SlackNotificationPort {
     private String formatErrorAlert(String title, String summary, Project project, ErrorDocument error) {
         return """
                 *[Errly] %s*
-                *Projeto* %s
+                *Project* %s
 
-                *Excecao*
+                *Exception*
                 %s
 
-                *Localizacao*
+                *Location*
                 %s
 
-                *Mensagem*
+                *Message*
                 %s
 
                 %s
 
-                *Ver no dashboard*
+                *View in dashboard*
                 %s/errors/%s
                 """.formatted(
                 title,
@@ -114,7 +114,7 @@ public class SlackNotificationService implements SlackNotificationPort {
 
     private String formatErrorLocation(ErrorDocument error) {
         String shortClass = shortClassName(error.getTopClass());
-        return "%s.java -> %s -> %s() - linha %s".formatted(
+        return "%s.java -> %s -> %s() - line %s".formatted(
                 shortClass,
                 shortClass,
                 safeOrFallback(error.getTopMethod(), "-"),

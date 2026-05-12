@@ -27,25 +27,25 @@
 <div class="container">
     <div class="header">
         <h1 th:text="${project.name}">Project Name</h1>
-        <span class="badge">Erro resolvido voltou</span>
+        <span class="badge">Resolved error returned</span>
     </div>
     <div class="body">
         <div class="notice">
-            Um erro que você marcou como <strong>resolvido</strong> voltou a ocorrer na sua aplicação.
+            An error you marked as <strong>resolved</strong> happened again in your application.
         </div>
-        <div class="label">Exceção</div>
+        <div class="label">Exception</div>
         <div class="value" th:text="${error.exceptionClass}">com.example.MyException</div>
-        <div class="label">Localização</div>
+        <div class="label">Location</div>
         <div class="location" th:with="fqClass=${error.topClass},cls=${fqClass != null ? fqClass.substring(fqClass.lastIndexOf('.') + 1) : ''}">
             <span th:text="${cls + '.java'}">MyService.java</span>
             <span style="color:#ccc;padding:0 6px;">→</span>
             <span style="font-weight:600;" th:text="${cls}">MyService</span>
             <span style="color:#ccc;padding:0 6px;">→</span>
             <span style="font-weight:700;" th:text="${error.topMethod + '()'}">myMethod()</span>
-            <span style="color:#999;"> — linha </span>
+            <span style="color:#999;"> — line </span>
             <span th:text="${error.topLine}">42</span>
         </div>
-        <div class="label">Mensagem</div>
+        <div class="label">Message</div>
         <div class="message" th:text="${error.message}">Error message here</div>
 
         <div class="analysis-card" th:with="
@@ -86,7 +86,7 @@
             </div>
         </div>
 
-        <a th:href="${errorUrl}" class="btn">Ver no dashboard →</a>
+        <a th:href="${errorUrl}" class="btn">View in dashboard →</a>
     </div>
     <div class="footer">
         Errly · <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm')}"></span>

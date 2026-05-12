@@ -38,16 +38,16 @@ class SlackNotificationServiceTest {
                 "xoxb-token",
                 "C123",
                 """
-                *[Errly] Novo erro*
-                *Projeto* Checkout API
+                *[Errly] New error*
+                *Project* Checkout API
 
-                *Excecao*
+                *Exception*
                 java.lang.IllegalStateException
 
-                *Localizacao*
-                CheckoutService.java -> CheckoutService -> calculateTotal() - linha 42
+                *Location*
+                CheckoutService.java -> CheckoutService -> calculateTotal() - line 42
 
-                *Mensagem*
+                *Message*
                 boom
 
                 _AI analysis_
@@ -60,7 +60,7 @@ class SlackNotificationServiceTest {
                 *Use this prompt in your AI agent to investigate and fix the error:*
                 Trace the pricing integration, inspect the response contract, and verify timeout or schema regressions.
 
-                *Ver no dashboard*
+                *View in dashboard*
                 https://app.errly.test/errors/err-1""");
     }
 
@@ -74,11 +74,11 @@ class SlackNotificationServiceTest {
 
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(slackApiClient).postMessage(eq("xoxb-token"), eq("C123"), message.capture());
-        assertThat(message.getValue()).contains("*[Errly] Erro resolvido voltou*");
+        assertThat(message.getValue()).contains("*[Errly] Resolved error returned*");
         assertThat(message.getValue()).doesNotContain("Resumo:");
-        assertThat(message.getValue()).contains("*Excecao*\njava.lang.IllegalStateException");
+        assertThat(message.getValue()).contains("*Exception*\njava.lang.IllegalStateException");
         assertThat(message.getValue()).contains("_AI analysis_\n*Category of your error:*\nExternal dependency");
-        assertThat(message.getValue()).contains("*Ver no dashboard*\nhttps://app.errly.test/errors/err-1");
+        assertThat(message.getValue()).contains("*View in dashboard*\nhttps://app.errly.test/errors/err-1");
     }
 
     @Test
