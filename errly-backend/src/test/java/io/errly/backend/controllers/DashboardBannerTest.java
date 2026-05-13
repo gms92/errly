@@ -161,6 +161,30 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
+    void showsUpgradeNavigationAndFreePlanMarketingBanner() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        when(getDashboardUseCase.execute(any())).thenReturn(
+                new GetDashboardUseCase.Output(
+                        sub,
+                        5000L,
+                        12,
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        null
+                )
+        );
+
+        mockMvc.perform(get("/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Upgrade to errly Pro<")))
+                .andExpect(content().string(containsString("href=\"/upgrade\"")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
     void doesNotRenderTrackedMethodsOnDashboard() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 123L);
         TrackedMethodDocument trackedMethod = new TrackedMethodDocument();
@@ -279,7 +303,8 @@ class DashboardBannerTest {
 
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Analysis unavailable.")))
+            .andExpect(content().string(containsString("Unlock AI analysis")))
+            .andExpect(content().string(containsString("errly Free does not run AI analysis today.")))
             .andExpect(content().string(not(containsString(STRUCTURED_CATEGORY))))
             .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))

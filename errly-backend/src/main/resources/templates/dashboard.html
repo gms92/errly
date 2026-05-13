@@ -82,7 +82,7 @@
 
         .nav-logo-name {
             font-family: var(--font-mono);
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 600;
             color: var(--text);
             letter-spacing: -0.3px;
@@ -113,7 +113,7 @@
             padding: 5px 12px;
             border-radius: 6px;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 500;
             color: var(--text-muted);
             transition: background 0.15s, color 0.15s;
@@ -139,7 +139,7 @@
             border-radius: 4px;
             color: var(--text-muted);
             text-decoration: none;
-            font-size: 13px;
+            font-size: 15px;
             transition: background 0.15s, color 0.15s;
             opacity: 0.6;
         }
@@ -154,7 +154,7 @@
             padding: 5px 12px;
             border-radius: 6px;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 500;
             color: var(--text-muted);
             border: 1px dashed rgba(255,255,255,0.1);
@@ -179,13 +179,25 @@
             padding: 5px 12px;
             border-radius: 6px;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 14px;
             color: var(--text-muted);
             transition: background 0.15s, color 0.15s;
         }
 
         .nav-right a:hover {
             background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .nav-right .upgrade-link {
+            color: var(--text);
+            font-weight: 600;
+            border: 1px solid rgba(0,229,255,0.28);
+            background: linear-gradient(135deg, rgba(0,229,255,0.18), rgba(0,229,255,0.08));
+        }
+
+        .nav-right .upgrade-link:hover {
+            background: linear-gradient(135deg, rgba(0,229,255,0.24), rgba(0,229,255,0.12));
             color: var(--text);
         }
 
@@ -880,6 +892,33 @@
             text-align: left;
         }
 
+        .upgrade-inline {
+            display: grid;
+            gap: 8px;
+            padding: 14px;
+            border-radius: 10px;
+            background: rgba(0,229,255,0.06);
+            border: 1px solid rgba(0,229,255,0.14);
+        }
+
+        .upgrade-inline strong {
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .upgrade-inline p {
+            color: #c3d0dc;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .upgrade-inline a {
+            color: var(--cyan);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
         /* Empty state */
         .empty {
             text-align: center;
@@ -1014,6 +1053,7 @@
 
         <div class="nav-right">
             <a href="/account/settings">Account</a>
+            <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
             <a href="/auth/logout">Sign out</a>
         </div>
     </nav>
@@ -1186,7 +1226,12 @@
                             </div>
 
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
-                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                                <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
+                                    <strong>Unlock AI analysis</strong>
+                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <a href="/upgrade">Upgrade to errly Pro →</a>
+                                </div>
+                                <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
                             </div>
                         </div>
 
@@ -1353,7 +1398,12 @@
                             </div>
 
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
-                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                                <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
+                                    <strong>Unlock AI analysis</strong>
+                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <a href="/upgrade">Upgrade to errly Pro →</a>
+                                </div>
+                                <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
                             </div>
                         </div>
                     </div>
@@ -1509,7 +1559,12 @@
                             </div>
 
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
-                                <div class="ai-analysis-value">Analysis unavailable.</div>
+                                <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
+                                    <strong>Unlock AI analysis</strong>
+                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <a href="/upgrade">Upgrade to errly Pro →</a>
+                                </div>
+                                <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
                             </div>
                         </div>
                     </div>

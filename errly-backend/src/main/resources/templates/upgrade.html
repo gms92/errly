@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upgrade to errly Pro — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #080a0e;
+            --surface: #0f1117;
+            --surface-2: #131925;
+            --border: rgba(255,255,255,0.08);
+            --border-strong: rgba(0,229,255,0.35);
+            --red: #e03434;
+            --cyan: #00e5ff;
+            --text: #e8eaf0;
+            --text-muted: #8a93a6;
+            --gold: #f4c76b;
+            --font-ui: 'DM Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: var(--font-ui);
+            color: var(--text);
+            background:
+                radial-gradient(circle at top, rgba(0,229,255,0.14), transparent 34%),
+                radial-gradient(circle at 20% 20%, rgba(224,52,52,0.16), transparent 26%),
+                var(--bg);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 44px 44px;
+            pointer-events: none;
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 24px;
+            height: 56px;
+            background: rgba(8,10,14,0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo, .nav-link {
+            text-decoration: none;
+            color: var(--text-muted);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-logo-name {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .nav-sep { width: 1px; height: 18px; background: var(--border); }
+        .nav-link:hover { color: var(--text); }
+        .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+        .nav-cta, .hero-cta, .hero-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: transform 0.15s, border-color 0.15s, background 0.15s;
+        }
+
+        .nav-cta, .hero-cta {
+            background: linear-gradient(135deg, rgba(0,229,255,0.2), rgba(0,229,255,0.08));
+            border: 1px solid var(--border-strong);
+            color: var(--text);
+        }
+
+        .nav-cta {
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .hero-cta, .hero-secondary {
+            padding: 13px 18px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .hero-secondary {
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .nav-cta:hover, .hero-cta:hover, .hero-secondary:hover { transform: translateY(-1px); }
+
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 40px 24px 72px;
+        }
+
+        .flash {
+            margin-bottom: 20px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(0,229,255,0.09);
+            border: 1px solid rgba(0,229,255,0.18);
+            color: #a8f3ff;
+            font-size: 14px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.35fr 0.95fr;
+            gap: 20px;
+            align-items: stretch;
+            margin-bottom: 24px;
+        }
+
+        .hero-panel, .plan-panel, .comparison-card, .locked-card {
+            background: rgba(15,17,23,0.9);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+        }
+
+        .hero-panel {
+            padding: 28px;
+        }
+
+        h1 {
+            font-size: clamp(34px, 4vw, 52px);
+            line-height: 0.96;
+            letter-spacing: -1.6px;
+            margin-bottom: 0;
+        }
+
+        .hero-copy {
+            max-width: 52ch;
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .hero-actions {
+            display: flex;
+            column-gap: 12px;
+            row-gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 32px;
+        }
+
+        .plan-price-note {
+            margin-top: 10px;
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.4px;
+            color: var(--cyan);
+            text-align: center;
+            text-shadow: 0 0 18px rgba(0,229,255,0.18);
+        }
+
+        .plan-price-note strong {
+            color: #a8f3ff;
+        }
+
+        .plan-cta-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 18px;
+        }
+
+        .plan-panel {
+            padding: 24px;
+            background:
+                linear-gradient(180deg, rgba(0,229,255,0.08), rgba(255,255,255,0.01)),
+                rgba(15,17,23,0.92);
+        }
+
+        .plan-label {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text);
+            margin-bottom: 12px;
+        }
+
+        .plan-name {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .plan-summary {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.65;
+            margin-bottom: 18px;
+        }
+
+        .mini-stats {
+            display: grid;
+            gap: 10px;
+        }
+
+        .mini-stat {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.04);
+            font-size: 13px;
+        }
+
+        .mini-stat strong { color: var(--text); }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--text);
+            margin: 20px 0 12px;
+        }
+
+        .comparison-grid, .benefit-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .benefit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; }
+        .comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+        .comparison-card {
+            padding: 22px;
+        }
+
+        .comparison-card.featured {
+            border-color: var(--border-strong);
+            box-shadow: 0 18px 44px rgba(0,229,255,0.08);
+        }
+
+        .comparison-card h2 {
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .comparison-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.65;
+            margin-bottom: 16px;
+        }
+
+        .feature-list {
+            list-style: none;
+            display: grid;
+            gap: 10px;
+        }
+
+        .feature-list li {
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.04);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .locked-card {
+            padding: 20px;
+            min-height: 100%;
+        }
+
+        .locked-card h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .locked-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.65;
+        }
+
+        .locked-card strong {
+            color: var(--text);
+        }
+
+        @media (max-width: 920px) {
+            .hero, .comparison-grid, .benefit-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<nav class="nav">
+    <a href="/dashboard" class="nav-logo">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" width="22" height="22">
+            <polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#e03434"/>
+            <rect x="14.3" y="7.5" width="3.4" height="11.5" rx="1.7" fill="white"/>
+            <circle cx="16" cy="23" r="2" fill="white"/>
+        </svg>
+        <span class="nav-logo-name">errly</span>
+    </a>
+    <div class="nav-sep"></div>
+    <a href="/dashboard" class="nav-link">Dashboard</a>
+    <div class="nav-right">
+        <a href="/account/settings" class="nav-link">Account</a>
+    </div>
+</nav>
+
+<main class="main">
+    <div class="flash" th:if="${param.checkout != null and param.checkout[0] == 'success'}">
+        Stripe Checkout returned successfully. The subscription status now depends on webhook processing on the backend.
+    </div>
+
+    <div class="flash" th:if="${param.checkout != null and param.checkout[0] == 'cancelled'}">
+        Stripe Checkout was cancelled before payment confirmation.
+    </div>
+
+    <section class="hero">
+        <div class="hero-panel">
+            <h1>Smarter monitoring with AI context, faster diagnosis, and alerts where your team works.</h1>
+            <div class="hero-actions">
+                <a href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <a href="/dashboard" class="hero-secondary">Back to dashboard</a>
+            </div>
+        </div>
+
+        <aside class="plan-panel">
+            <div class="plan-label">Current plan</div>
+            <div class="plan-name" th:text="${currentPlan == T(io.errly.backend.domain.Plan).FREE ? 'errly Free' : 'errly Pro'}">errly Free</div>
+            <p class="plan-summary" th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}">
+                You already have core monitoring active. errly Pro adds the operational layer: AI guidance, richer alerting and more room to manage production.
+            </p>
+            <p class="plan-summary" th:if="${currentPlan == T(io.errly.backend.domain.Plan).PRO}">
+                You are already on errly Pro. This page remains your billing and plan summary entrypoint as the upgrade flow evolves.
+            </p>
+            <div class="mini-stats">
+                <div th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Projects</span>
+                    <strong th:text="${freeProjectLimit + ' project'}">1 project</strong>
+                </div>
+                <div th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Retention</span>
+                    <strong th:text="${freeRetentionDays + '-day retention for new errors'}">7-day retention for new errors</strong>
+                </div>
+                <div th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Monitoring</span>
+                    <strong>Dashboard monitoring</strong>
+                </div>
+
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Projects</span>
+                    <strong th:text="${proProjectLimit + ' projects'}">10 projects</strong>
+                </div>
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Retention</span>
+                    <strong th:text="${proRetentionDays + '-day retention for new errors'}">30-day retention for new errors</strong>
+                </div>
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Monitoring</span>
+                    <strong>Dashboard monitoring</strong>
+                </div>
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Enhanced monitoring</span>
+                    <strong>Email alerts</strong>
+                </div>
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Enhanced monitoring</span>
+                    <strong>Slack alerts</strong>
+                </div>
+                <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
+                    <span>Enhanced monitoring</span>
+                    <strong>Discord alerts</strong>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <div class="section-title">What errly Pro gives your team</div>
+    <section class="benefit-grid">
+        <article class="locked-card">
+            <h3>Faster diagnosis</h3>
+            <p><strong>AI analysis</strong> helps explain what happened and gives your team a more direct starting point for investigation.</p>
+        </article>
+        <article class="locked-card">
+            <h3>Ready-to-use agent prompt</h3>
+            <p><strong>Every AI analysis</strong> includes a prompt your team can drop into an AI agent to move from diagnosis to fix faster.</p>
+        </article>
+        <article class="locked-card">
+            <h3>Alert routing where work already happens</h3>
+            <p><strong>Slack and Discord alerts</strong> move incidents into the channels where the team is already watching production.</p>
+        </article>
+        <article class="locked-card">
+            <h3>More space to organize systems</h3>
+            <p><strong th:text="${proProjectLimit}">10</strong> active projects make it easier to separate services, environments or client workloads without collapsing everything into one stream.</p>
+        </article>
+        <article class="locked-card">
+            <h3>Better production signal</h3>
+            <p><strong>Spike alerts and returned-error alerts</strong> help your team notice when an issue grows quickly or comes back after resolution.</p>
+        </article>
+        <article class="locked-card">
+            <h3>Longer investigation window</h3>
+            <p><strong th:text="${proRetentionDays}">30</strong>-day retention for new errors gives your team more time to compare incidents, confirm recurrence and inspect historical context.</p>
+        </article>
+    </section>
+
+    <div class="section-title">Plan comparison</div>
+    <section class="comparison-grid">
+        <article class="comparison-card">
+            <h2>errly Free</h2>
+            <p>Good for initial setup and basic tracking.</p>
+            <ul class="feature-list">
+                <li><strong th:text="${freeProjectLimit}">1</strong> project</li>
+                <li><strong th:text="${freeRetentionDays}">7</strong>-day retention for new errors</li>
+                <li>Dashboard monitoring</li>
+            </ul>
+        </article>
+
+        <article class="comparison-card featured">
+            <h2>errly Pro</h2>
+            <p>Built for teams operating real production workloads.</p>
+            <ul class="feature-list">
+                <li><strong th:text="${proProjectLimit}">10</strong> projects</li>
+                <li><strong th:text="${proRetentionDays}">30</strong>-day retention for new errors</li>
+                <li>Dashboard monitoring</li>
+                <li><strong th:text="${proAiAnalysisLimit}">500</strong> AI analyses of different errors per month</li>
+                <li>Enhanced monitoring: email alerts</li>
+                <li>Enhanced monitoring: Slack alerts</li>
+                <li>Enhanced monitoring: Discord alerts</li>
+            </ul>
+            <div class="plan-cta-stack">
+                <a href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <p class="plan-price-note">for <strong>12 USD/month</strong></p>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>
