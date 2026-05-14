@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -59,7 +60,7 @@ class UpgradeControllerTest {
     @Test
     @WithMockUser(username = "user@example.com")
     void upgradePageHighlightsLockedFreeFeatures() throws Exception {
-        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user("user-1", "user@example.com")));
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(UpgradeControllerTestHelper.user("user-1", "user@example.com")));
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE, "user-1")));
 
         mockMvc.perform(get("/upgrade"))
@@ -82,17 +83,19 @@ class UpgradeControllerTest {
                 .andExpect(content().string(containsString("active projects")));
     }
 
-    private io.errly.backend.domain.User user(String id, String email) {
-        io.errly.backend.domain.User user = new io.errly.backend.domain.User();
-        user.setEmail(email);
-        try {
-            var field = io.errly.backend.domain.User.class.getDeclaredField("id");
-            field.setAccessible(true);
-            field.set(user, id);
-            return user;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void upgradePageShowsManageBillingForStripeManagedProPlan() throws Exception {
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(UpgradeControllerTestHelper.user("user-1", "user@example.com")));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(stripeManagedSubscription("user-1")));
+
+        mockMvc.perform(get("/upgrade"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("upgrade"))
+                .andExpect(content().string(containsString("You are already on errly Pro.")))
+                .andExpect(content().string(containsString("Manage billing")))
+                .andExpect(content().string(containsString("href=\"/account/billing\"")))
+                .andExpect(content().string(not(containsString("href=\"/upgrade/checkout\""))));
     }
 
     private Subscription subscription(Plan plan, String userId) {
@@ -102,6 +105,13 @@ class UpgradeControllerTest {
         subscription.setBillingAnchorDay(1);
         subscription.setCurrentPeriodStart(LocalDate.now());
         subscription.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+        return subscription;
+    }
+
+    private Subscription stripeManagedSubscription(String userId) {
+        Subscription subscription = subscription(Plan.PRO, userId);
+        subscription.setPaymentProvider("stripe");
+        subscription.setExternalSubscriptionId("sub_123");
         return subscription;
     }
 }

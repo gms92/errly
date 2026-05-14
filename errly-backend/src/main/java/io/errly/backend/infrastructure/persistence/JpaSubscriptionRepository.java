@@ -24,6 +24,11 @@ public class JpaSubscriptionRepository implements SubscriptionRepositoryPort {
     }
 
     @Override
+    public Optional<Subscription> findByExternalSubscriptionId(String externalSubscriptionId) {
+        return springRepo.findByExternalSubscriptionId(externalSubscriptionId);
+    }
+
+    @Override
     public Subscription save(Subscription subscription) {
         return springRepo.save(subscription);
     }

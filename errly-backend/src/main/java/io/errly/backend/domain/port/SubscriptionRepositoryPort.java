@@ -7,6 +7,7 @@ import java.util.Optional;
 
 public interface SubscriptionRepositoryPort {
     Optional<Subscription> findByUserId(String userId);
+    Optional<Subscription> findByExternalSubscriptionId(String externalSubscriptionId);
     Subscription save(Subscription subscription);
     List<Subscription> findExpiredSubscriptions(LocalDate asOf);
     void deleteByUserId(String userId);

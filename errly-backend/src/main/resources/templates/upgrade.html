@@ -353,11 +353,21 @@
         Stripe Checkout was cancelled before payment confirmation.
     </div>
 
+    <div class="flash" th:if="${param.billing != null and param.billing[0] == 'already-active'}">
+        This account already has an active Stripe subscription. Use billing management instead of starting a new checkout.
+    </div>
+
+    <div class="flash" th:if="${param.billing != null and param.billing[0] == 'unavailable'}">
+        Stripe checkout is not available until the Stripe credentials are configured.
+    </div>
+
     <section class="hero">
         <div class="hero-panel">
             <h1>Smarter monitoring with AI context, faster diagnosis, and alerts where your team works.</h1>
             <div class="hero-actions">
-                <a href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <a th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <a th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE and canManageBilling}" href="/account/billing" class="hero-cta">Manage billing</a>
+                <a th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE and !canManageBilling}" href="/account/settings" class="hero-cta">Open account settings</a>
                 <a href="/dashboard" class="hero-secondary">Back to dashboard</a>
             </div>
         </div>
@@ -370,6 +380,9 @@
             </p>
             <p class="plan-summary" th:if="${currentPlan == T(io.errly.backend.domain.Plan).PRO}">
                 You are already on errly Pro. This page remains your billing and plan summary entrypoint as the upgrade flow evolves.
+            </p>
+            <p class="plan-summary" th:if="${currentPlan == T(io.errly.backend.domain.Plan).PRO and !canManageBilling}">
+                Stripe self-service billing will become available after the Stripe credentials are configured and the account is linked through the first synchronized checkout.
             </p>
             <div class="mini-stats">
                 <div th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
@@ -465,7 +478,7 @@
                 <li>Enhanced monitoring: Slack alerts</li>
                 <li>Enhanced monitoring: Discord alerts</li>
             </ul>
-            <div class="plan-cta-stack">
+            <div class="plan-cta-stack" th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}">
                 <a href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
                 <p class="plan-price-note">for <strong>12 USD/month</strong></p>
             </div>

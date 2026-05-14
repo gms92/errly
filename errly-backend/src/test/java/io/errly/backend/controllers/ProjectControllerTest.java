@@ -156,6 +156,28 @@ class ProjectControllerTest {
     }
 
     @Test
+    void settingsPageShowsUpgradeCtasForFreePlanLockedFeatures() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.FREE, "user-1");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Slack alerts are available only on paid plans")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts are available only on paid plans")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/upgrade\"")));
+    }
+
+    @Test
     void createProjectShowsPublishedDependencyCoordinatesForBoot2AndBoot3() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));

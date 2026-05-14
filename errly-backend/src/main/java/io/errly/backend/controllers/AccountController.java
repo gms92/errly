@@ -1,6 +1,9 @@
 package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.account.DeleteAccountUseCase;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -15,15 +18,24 @@ public class AccountController {
 
     private final DeleteAccountUseCase deleteAccountUseCase;
     private final UserRepositoryPort userRepo;
+    private final SubscriptionRepositoryPort subscriptionRepo;
 
-    public AccountController(DeleteAccountUseCase deleteAccountUseCase, UserRepositoryPort userRepo) {
+    public AccountController(DeleteAccountUseCase deleteAccountUseCase,
+                             UserRepositoryPort userRepo,
+                             SubscriptionRepositoryPort subscriptionRepo) {
         this.deleteAccountUseCase = deleteAccountUseCase;
         this.userRepo = userRepo;
+        this.subscriptionRepo = subscriptionRepo;
     }
 
     @GetMapping("/settings")
     public String settingsPage(Principal principal, Model model) {
         model.addAttribute("email", principal.getName());
+        String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
+        Subscription subscription = subscriptionRepo.findByUserId(userId).orElse(null);
+        Plan plan = subscription != null ? subscription.getPlan() : Plan.FREE;
+        model.addAttribute("plan", plan);
+        model.addAttribute("canManageBilling", isStripeManaged(subscription));
         return "account/settings";
     }
 
@@ -38,5 +50,12 @@ public class AccountController {
         deleteAccountUseCase.execute(new DeleteAccountUseCase.Input(userId));
         request.getSession().invalidate();
         return "redirect:/auth/login?deleted=true";
+    }
+
+    private boolean isStripeManaged(Subscription subscription) {
+        return subscription != null
+                && "stripe".equalsIgnoreCase(subscription.getPaymentProvider())
+                && subscription.getExternalSubscriptionId() != null
+                && !subscription.getExternalSubscriptionId().isBlank();
     }
 }

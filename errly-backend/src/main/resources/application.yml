@@ -87,6 +87,15 @@ errly:
     api-key: ${OPENAI_API_KEY:}
     timeout-millis: ${ERRLY_LLM_TIMEOUT_MILLIS:4000}
     max-input-chars: ${ERRLY_LLM_MAX_INPUT_CHARS:12000}
+  stripe:
+    enabled: ${ERRLY_STRIPE_ENABLED:false}
+    base-url: ${ERRLY_STRIPE_BASE_URL:https://api.stripe.com}
+    secret-key: ${ERRLY_STRIPE_SECRET_KEY:}
+    webhook-secret: ${ERRLY_STRIPE_WEBHOOK_SECRET:}
+    pro-price-id: ${ERRLY_STRIPE_PRO_PRICE_ID:}
+    checkout-success-url: ${ERRLY_STRIPE_CHECKOUT_SUCCESS_URL:${APP_BASE_URL:http://localhost:8080}/upgrade?checkout=success}
+    checkout-cancel-url: ${ERRLY_STRIPE_CHECKOUT_CANCEL_URL:${APP_BASE_URL:http://localhost:8080}/upgrade?checkout=cancelled}
+    customer-portal-return-url: ${ERRLY_STRIPE_CUSTOMER_PORTAL_RETURN_URL:${APP_BASE_URL:http://localhost:8080}/account/settings}
 
 server:
   port: 8080

@@ -27,7 +27,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/errors", "/api/tracked-methods", "/projects/*/alerts", "/slack/workspace", "/discord/connection")
+                .ignoringRequestMatchers("/api/errors", "/api/tracked-methods", "/projects/*/alerts", "/slack/workspace", "/discord/connection", "/billing/stripe/webhook")
             )
             .headers(headers -> headers
                 .contentSecurityPolicy(csp ->
@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/errors", "/api/tracked-methods").permitAll()
                 .requestMatchers("/auth/login", "/auth/register").permitAll()
                 .requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
+                .requestMatchers("/billing/stripe/webhook").permitAll()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

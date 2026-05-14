@@ -304,6 +304,10 @@
             Incorrect confirmation email. Please try again.
         </div>
 
+        <div class="alert-error" th:if="${param.billing != null and param.billing[0] == 'unavailable'}">
+            Billing portal is not available for this account yet.
+        </div>
+
         <div class="card">
             <p class="section-label">Your account</p>
             <p class="info-row">Email: <span th:text="${email}"></span></p>
@@ -318,13 +322,21 @@
             <a href="/upgrade" class="upgrade-btn">Compare plans</a>
         </div>
 
-        <div class="card plan" th:if="${plan != null and plan.name() != 'FREE'}">
+        <div class="card plan" th:if="${plan != null and plan.name() != 'FREE' and canManageBilling}">
             <p class="section-label">Billing</p>
             <p class="info-row">Current plan: <span th:text="${plan.name() == 'FREE' ? 'errly Free' : 'errly Pro'}">errly Pro</span></p>
             <p class="upgrade-copy">
                 Manage payment method, invoices and subscription status in the Stripe customer portal.
             </p>
             <a href="/account/billing" class="upgrade-btn">Manage billing</a>
+        </div>
+
+        <div class="card plan" th:if="${plan != null and plan.name() != 'FREE' and !canManageBilling}">
+            <p class="section-label">Billing</p>
+            <p class="info-row">Current plan: <span th:text="${plan.name() == 'FREE' ? 'errly Free' : 'errly Pro'}">errly Pro</span></p>
+            <p class="upgrade-copy">
+                Billing setup is not linked to Stripe yet. Configure the Stripe credentials and complete the first sandbox checkout to enable self-service billing.
+            </p>
         </div>
 
         <div class="card danger">

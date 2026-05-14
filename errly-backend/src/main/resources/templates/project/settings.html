@@ -435,6 +435,12 @@
             margin-bottom: 16px;
         }
 
+        .paid-note a {
+            color: var(--green);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
         .danger-zone {
             margin-top: 24px;
             background: var(--surface);
@@ -538,6 +544,7 @@
 
                 <div th:if="${plan.name() == 'FREE'}" class="paid-note">
                     Slack alerts are available only on paid plans. Upgrade to connect a workspace and choose a channel for this project.
+                    <a href="/upgrade">Upgrade to Pro →</a>
                 </div>
 
                 <div th:if="${plan.name() != 'FREE'}">
@@ -600,6 +607,7 @@
 
                 <div th:if="${plan.name() == 'FREE'}" class="paid-note">
                     Discord alerts are available only on paid plans. Upgrade to connect Discord and choose a server and channel for this project.
+                    <a href="/upgrade">Upgrade to Pro →</a>
                 </div>
 
                 <div th:if="${plan.name() != 'FREE'}">
