@@ -106,6 +106,7 @@ class ProjectControllerTest {
                 .andExpect(view().name("project/settings"))
                 .andExpect(model().attribute("project", project))
                 .andExpect(model().attribute("plan", Plan.PRO))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Project Checkout API settings")))
                 .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")))
                 .andExpect(model().attribute("discordConnection", new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Slack settings")))
@@ -171,9 +172,10 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Slack alerts are available only on paid plans")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts are available only on paid plans")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Slack alerts are available only on errly Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts are available only on errly Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to errly Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"upgrade-link\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/upgrade\"")));
     }
 
@@ -229,7 +231,11 @@ class ProjectControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("project/new"))
                 .andExpect(model().attribute("error", "Project limit reached for current plan"))
-                .andExpect(model().attribute("projectName", "Checkout API"));
+                .andExpect(model().attribute("projectName", "Checkout API"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Project limit reached for current plan")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to errly Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"upgrade-link\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/upgrade\"")));
     }
 
     private User buildUser(String id, String email) {

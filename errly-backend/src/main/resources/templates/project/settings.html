@@ -88,12 +88,6 @@
 
         .nav-link:hover { color: var(--text); }
 
-        .nav-project-name {
-            font-size: 13px;
-            color: var(--text-muted);
-            font-family: var(--font-mono);
-        }
-
         .main {
             position: relative;
             z-index: 1;
@@ -435,10 +429,25 @@
             margin-bottom: 16px;
         }
 
-        .paid-note a {
-            color: var(--green);
-            font-weight: 600;
+        .paid-note .upgrade-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+            padding: 5px 12px;
+            border-radius: 6px;
             text-decoration: none;
+            font-size: 14px;
+            color: var(--text);
+            font-weight: 600;
+            border: 1px solid rgba(0,229,255,0.28);
+            background: linear-gradient(135deg, rgba(0,229,255,0.18), rgba(0,229,255,0.08));
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .paid-note .upgrade-link:hover {
+            background: linear-gradient(135deg, rgba(0,229,255,0.24), rgba(0,229,255,0.12));
+            color: var(--text);
         }
 
         .danger-zone {
@@ -496,11 +505,10 @@
         </a>
         <div class="nav-sep"></div>
         <a href="/dashboard" class="nav-link">← Dashboard</a>
-        <span class="nav-project-name" th:text="${project.name}"></span>
     </nav>
 
     <main class="main">
-        <h1 class="page-title">Project settings</h1>
+        <h1 class="page-title" th:text="|Project ${project.name} settings|">Project java-invoice settings</h1>
 
         <div class="alert-success" th:if="${param.saved != null}">Settings saved successfully.</div>
 
@@ -543,8 +551,8 @@
                 </div>
 
                 <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                    Slack alerts are available only on paid plans. Upgrade to connect a workspace and choose a channel for this project.
-                    <a href="/upgrade">Upgrade to Pro →</a>
+                    Slack alerts are available only on errly Pro. Upgrade to connect a workspace and choose a channel for this project.
+                    <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
                 </div>
 
                 <div th:if="${plan.name() != 'FREE'}">
@@ -606,8 +614,8 @@
                 </div>
 
                 <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                    Discord alerts are available only on paid plans. Upgrade to connect Discord and choose a server and channel for this project.
-                    <a href="/upgrade">Upgrade to Pro →</a>
+                    Discord alerts are available only on errly Pro. Upgrade to connect Discord and choose a server and channel for this project.
+                    <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
                 </div>
 
                 <div th:if="${plan.name() != 'FREE'}">
@@ -684,7 +692,8 @@
                     <div class="toggle-desc">Permanently removes all errors, API keys and project data. This cannot be undone.</div>
                 </div>
                 <form th:action="@{/projects/{id}/delete(id=${project.id})}" method="post"
-                      onsubmit="return confirm('Delete project \'' + document.querySelector('.nav-project-name').textContent + '\'? This cannot be undone.')">
+                      th:attr="data-project-name=${project.name}"
+                      onsubmit="return confirm('Delete project \'' + this.dataset.projectName + '\'? This cannot be undone.')">
                     <button type="submit" class="delete-btn">Delete project</button>
                 </form>
             </div>
