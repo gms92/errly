@@ -239,7 +239,7 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Unlock AI analysis")))
-                .andExpect(content().string(containsString("errly Free does not run AI analysis today.")))
+                .andExpect(content().string(containsString("Upgrade to errly Pro to smart monitoring with AI analysis.")))
                 .andExpect(result -> {
                     String html = result.getResponse().getContentAsString();
                     String marketingBlock = matchOrFail(html, "<div class=\"upgrade-inline\">.*?</div>", "free-plan marketing block");
@@ -448,7 +448,7 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Unlock AI analysis")))
-            .andExpect(content().string(containsString("errly Free does not run AI analysis today.")))
+            .andExpect(content().string(containsString("Upgrade to errly Pro to smart monitoring with AI analysis.")))
             .andExpect(content().string(not(containsString(STRUCTURED_CATEGORY))))
             .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))

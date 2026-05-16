@@ -9,6 +9,7 @@ import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,7 @@ import java.time.ZoneOffset;
 
 @Component
 @Profile("dev")
+@Order(0)
 public class LocalDevAuthBootstrap implements ApplicationRunner {
 
     private final LocalDevAuthProperties properties;

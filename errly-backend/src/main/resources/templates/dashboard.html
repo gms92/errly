@@ -1255,7 +1255,7 @@
 
                     <div class="error-hits">
                         <span class="hit-num" th:text="${error.count}"></span>
-                        <span class="hit-label">hits</span>
+                        <span class="hit-label">occurrences</span>
                     </div>
 
                     <div class="error-body">
@@ -1280,7 +1280,7 @@
 
                         <div th:if="${error.request != null}" class="request-stack">
                             <span class="direction-pill">
-                                <span class="direction-label inbound">↓ received</span>
+                                <span class="direction-label inbound">↓ request</span>
                                 <span class="request-pill">
                                     <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
                                     <span class="path" th:text="${error.request.get('endpoint')}"></span>
@@ -1375,7 +1375,7 @@
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
                                 <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
                                     <strong>Unlock AI analysis</strong>
-                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <p>Upgrade to errly Pro to smart monitoring with AI analysis.</p>
                                     <a href="/upgrade">Upgrade to errly Pro →</a>
                                 </div>
                                 <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
@@ -1427,7 +1427,7 @@
 
                     <div class="error-hits">
                         <span class="hit-num" th:text="${error.count}"></span>
-                        <span class="hit-label">hits</span>
+                        <span class="hit-label">occurrences</span>
                     </div>
 
                     <div class="error-body">
@@ -1452,7 +1452,7 @@
 
                         <div th:if="${error.request != null}" class="request-stack">
                             <span class="direction-pill">
-                                <span class="direction-label inbound">↓ received</span>
+                                <span class="direction-label inbound">↓ request</span>
                                 <span class="request-pill">
                                     <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
                                     <span class="path" th:text="${error.request.get('endpoint')}"></span>
@@ -1547,7 +1547,7 @@
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
                                 <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
                                     <strong>Unlock AI analysis</strong>
-                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <p>Upgrade to errly Pro to smart monitoring with AI analysis.</p>
                                     <a href="/upgrade">Upgrade to errly Pro →</a>
                                 </div>
                                 <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
@@ -1588,7 +1588,7 @@
 
                     <div class="error-hits">
                         <span class="hit-num" th:text="${error.count}"></span>
-                        <span class="hit-label">hits</span>
+                        <span class="hit-label">occurrences</span>
                     </div>
 
                     <div class="error-body">
@@ -1613,7 +1613,7 @@
 
                         <div th:if="${error.request != null}" class="request-stack">
                             <span class="direction-pill">
-                                <span class="direction-label inbound">↓ received</span>
+                                <span class="direction-label inbound">↓ request</span>
                                 <span class="request-pill">
                                     <span class="method req-method" th:text="${error.request.get('httpMethod')}"></span>
                                     <span class="path" th:text="${error.request.get('endpoint')}"></span>
@@ -1708,7 +1708,7 @@
                             <div th:if="${analysisUnavailable}" class="ai-analysis-section">
                                 <div th:if="${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'}" class="upgrade-inline">
                                     <strong>Unlock AI analysis</strong>
-                                    <p>errly Free does not run AI analysis today. Upgrade to errly Pro to get explanation and investigation prompts for new errors.</p>
+                                    <p>Upgrade to errly Pro to smart monitoring with AI analysis.</p>
                                     <a href="/upgrade">Upgrade to errly Pro →</a>
                                 </div>
                                 <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
@@ -1809,7 +1809,7 @@
                     const spanMs    = last - windowStart;
                     const spanMin   = spanMs / 60000;
                     const spanLabel = spanMin >= 1 ? `${Math.round(spanMin)}min` : `${Math.round(spanMs / 1000)}s`;
-                    badge.textContent = `⚡ ${recentHits} hits in ${spanLabel}`;
+                    badge.textContent = `⚡ ${recentHits} occurrences in ${spanLabel}`;
                     badge.style.display = 'inline-flex';
                 }
             }
