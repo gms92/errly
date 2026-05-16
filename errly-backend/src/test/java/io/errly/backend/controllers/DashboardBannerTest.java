@@ -8,6 +8,7 @@ import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Project;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
 import io.errly.backend.domain.TrackedMethodDocument;
@@ -23,6 +24,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -30,7 +32,11 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -98,6 +104,13 @@ class DashboardBannerTest {
         return sub;
     }
 
+    private Project project(String id, String name) {
+        Project project = new Project();
+        ReflectionTestUtils.setField(project, "id", id);
+        project.setName(name);
+        return project;
+    }
+
     private ErrorDocument dashboardError() {
         ErrorDocument error = new ErrorDocument();
         error.setId("err-1");
@@ -111,6 +124,51 @@ class DashboardBannerTest {
         error.setRecentHits(3);
         error.setRequest(Map.of("endpoint", "/api/charges", "httpMethod", "POST"));
         return error;
+    }
+
+    private String matchOrFail(String html, String regex, String description) {
+        Matcher matcher = Pattern.compile(regex, Pattern.DOTALL).matcher(html);
+        assertTrue(matcher.find(), "expected " + description);
+        return matcher.group();
+    }
+
+    private boolean hasTag(String html, String tagName, String requiredText, String... attributeSnippets) {
+        Matcher matcher = Pattern.compile("<" + tagName + "\\b[^>]*>.*?</" + tagName + ">", Pattern.DOTALL).matcher(html);
+        while (matcher.find()) {
+            String tag = matcher.group();
+            if (!tag.contains(requiredText)) {
+                continue;
+            }
+            boolean matches = true;
+            for (String attributeSnippet : attributeSnippets) {
+                if (!tag.contains(attributeSnippet)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasOpeningTag(String html, String tagName, String... attributeSnippets) {
+        Matcher matcher = Pattern.compile("<" + tagName + "\\b[^>]*>", Pattern.DOTALL).matcher(html);
+        while (matcher.find()) {
+            String tag = matcher.group();
+            boolean matches = true;
+            for (String attributeSnippet : attributeSnippets) {
+                if (!tag.contains(attributeSnippet)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test
@@ -163,13 +221,14 @@ class DashboardBannerTest {
     @WithMockUser(username = "user@example.com")
     void showsUpgradeNavigationAndFreePlanMarketingBanner() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument error = dashboardError();
         when(getDashboardUseCase.execute(any())).thenReturn(
                 new GetDashboardUseCase.Output(
                         sub,
                         5000L,
                         12,
                         Collections.emptyList(),
-                        Collections.emptyList(),
+                        List.of(error),
                         Collections.emptyList(),
                         Collections.emptyList(),
                         Collections.emptyList(),
@@ -177,10 +236,95 @@ class DashboardBannerTest {
                 )
         );
 
-        mockMvc.perform(get("/dashboard"))
+        mockMvc.perform(get("/dashboard").with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(">Upgrade to errly Pro<")))
-                .andExpect(content().string(containsString("href=\"/upgrade\"")));
+                .andExpect(content().string(containsString("Unlock AI analysis")))
+                .andExpect(content().string(containsString("errly Free does not run AI analysis today.")))
+                .andExpect(result -> {
+                    String html = result.getResponse().getContentAsString();
+                    String marketingBlock = matchOrFail(html, "<div class=\"upgrade-inline\">.*?</div>", "free-plan marketing block");
+                    assertTrue(marketingBlock.contains("Upgrade to errly Pro"), "expected inline upgrade CTA text");
+                    assertTrue(marketingBlock.contains("href=\"/upgrade\""), "expected inline upgrade CTA link");
+                });
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersProjectSidebarNavigationWithSettingsLinksAndNavbarActions() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                List.of(project("proj-1", "Checkout API"), project("proj-2", "Worker Sync")),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-2"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"dashboard-shell\"")))
+            .andExpect(content().string(containsString("class=\"project-sidebar\"")))
+            .andExpect(content().string(containsString("class=\"project-sidebar-title\">Projects<")))
+            .andExpect(content().string(containsString(".dashboard-shell")))
+            .andExpect(content().string(containsString("grid-template-columns: 248px minmax(0, 1fr)")))
+            .andExpect(content().string(containsString(".project-switch-card.active")))
+            .andExpect(content().string(containsString("@media (max-width: 960px)")))
+            .andExpect(content().string(containsString("overflow-x: auto")))
+            .andExpect(content().string(containsString("href=\"/dashboard?projectId=proj-1\"")))
+            .andExpect(content().string(containsString("href=\"/dashboard?projectId=proj-2\"")))
+            .andExpect(content().string(containsString("href=\"/projects/proj-1/settings\"")))
+            .andExpect(content().string(containsString("href=\"/projects/proj-2/settings\"")))
+            .andExpect(content().string(containsString("aria-label=\"Project settings for Checkout API\"")))
+            .andExpect(content().string(containsString("aria-label=\"Project settings for Worker Sync\"")))
+            .andExpect(content().string(containsString("href=\"/account/settings\"")))
+            .andExpect(content().string(containsString(">Upgrade to errly Pro<")))
+            .andExpect(content().string(containsString("href=\"/projects/new\"")))
+            .andExpect(result -> {
+                String html = result.getResponse().getContentAsString();
+                String activeRow = matchOrFail(html, "<div class=\"project-switch-card active\">.*?</div>", "active project row");
+                assertTrue(activeRow.contains("Worker Sync"), "expected the selected project name in the active row");
+                assertTrue(activeRow.contains("href=\"/projects/proj-2/settings\""), "expected the selected project settings link in the active row");
+                assertTrue(activeRow.contains("aria-label=\"Project settings for Worker Sync\""), "expected the selected project aria label in the active row");
+                assertFalse(activeRow.contains("Checkout API"), "expected only the selected project in the active row");
+            });
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void keepsNewProjectActionAvailableWhenProjectListIsEmpty() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                null
+            )
+        );
+
+        mockMvc.perform(get("/dashboard"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"project-sidebar\"")))
+            .andExpect(result -> {
+                String html = result.getResponse().getContentAsString();
+                String sidebar = matchOrFail(html, "<aside class=\"project-sidebar\">.*?</aside>", "project sidebar");
+                assertTrue(sidebar.contains("class=\"project-sidebar-new\""), "expected a sidebar-local new project CTA");
+                assertTrue(sidebar.contains("href=\"/projects/new\""), "expected the sidebar CTA to link to project creation");
+                assertTrue(sidebar.contains("+ New project"), "expected the sidebar CTA copy");
+            });
     }
 
     @Test
@@ -315,6 +459,77 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
+    void rendersAnalysisUnavailableFallbackForNonFreePlans() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
+        ErrorDocument error = dashboardError();
+        error.setAnalysisStatus(ErrorAnalysisStatus.FAILED);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Analysis unavailable.")))
+            .andExpect(content().string(not(containsString("Unlock AI analysis"))))
+            .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
+            .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersAnalysisUnavailableFallbackInsideIgnoredAndResolvedPanels() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
+        ErrorDocument ignoredError = dashboardError();
+        ignoredError.setId("err-ignored");
+        ignoredError.setAnalysisStatus(ErrorAnalysisStatus.FAILED);
+        ErrorDocument resolvedError = dashboardError();
+        resolvedError.setId("err-resolved");
+        resolvedError.setAnalysisStatus(ErrorAnalysisStatus.FAILED);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                List.of(ignoredError),
+                List.of(resolvedError),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Ignored errors (1)")))
+            .andExpect(content().string(containsString("Resolved errors (1)")))
+            .andExpect(result -> {
+                String html = result.getResponse().getContentAsString();
+                assertTrue(hasTag(html, "section", "Analysis unavailable.", "data-error-tab-panel=\"ignored\""),
+                    "expected unavailable fallback in ignored panel");
+                assertTrue(hasTag(html, "section", "Analysis unavailable.", "data-error-tab-panel=\"resolved\""),
+                    "expected unavailable fallback in resolved panel");
+                assertFalse(hasTag(html, "section", "Unlock AI analysis", "data-error-tab-panel=\"ignored\""),
+                    "expected non-free ignored panel to avoid free-plan marketing");
+                assertFalse(hasTag(html, "section", "Unlock AI analysis", "data-error-tab-panel=\"resolved\""),
+                    "expected non-free resolved panel to avoid free-plan marketing");
+            });
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
     void rendersStructuredAiAnalysisWhenOnlyExplanationIsAvailable() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 123L);
         ErrorDocument error = dashboardError();
@@ -375,7 +590,27 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Current errors (1)")))
             .andExpect(content().string(containsString("Ignored errors (1)")))
-            .andExpect(content().string(containsString("Resolved errors (1)")));
+            .andExpect(content().string(containsString("Resolved errors (1)")))
+            .andExpect(content().string(containsString("switchErrorTab('current')")))
+            .andExpect(content().string(containsString("switchErrorTab('ignored')")))
+            .andExpect(content().string(containsString("switchErrorTab('resolved')")))
+            .andExpect(result -> {
+                String html = result.getResponse().getContentAsString();
+                assertTrue(hasTag(html, "button", "Current errors (1)", "data-error-tab-button=\"current\"", "error-status-tab", "active"),
+                    "expected current tab button with default active state");
+                assertTrue(hasTag(html, "button", "Ignored errors (1)", "data-error-tab-button=\"ignored\"", "error-status-tab", "ignored"),
+                    "expected ignored tab button hook");
+                assertTrue(hasTag(html, "button", "Resolved errors (1)", "data-error-tab-button=\"resolved\"", "error-status-tab", "resolved"),
+                    "expected resolved tab button hook");
+                assertTrue(hasOpeningTag(html, "section", "data-error-tab-panel=\"current\"", "error-tab-panel", "active"),
+                    "expected current panel default active state");
+                assertTrue(hasOpeningTag(html, "section", "data-error-tab-panel=\"ignored\"", "error-tab-panel"),
+                    "expected ignored panel hook");
+                assertTrue(hasOpeningTag(html, "section", "data-error-tab-panel=\"resolved\"", "error-tab-panel"),
+                    "expected resolved panel hook");
+                assertTrue(html.contains("document.querySelectorAll('[data-error-tab-button]')"), "expected tab button switching hook");
+                assertTrue(html.contains("document.querySelectorAll('[data-error-tab-panel]')"), "expected tab panel switching hook");
+            });
     }
 
     @Test

@@ -88,85 +88,6 @@
             letter-spacing: -0.3px;
         }
 
-        .nav-sep {
-            width: 1px;
-            height: 20px;
-            background: var(--border);
-            margin: 0 12px;
-            flex-shrink: 0;
-        }
-
-        .nav-projects {
-            display: flex;
-            align-items: center;
-            gap: 2px;
-            flex: 1;
-            overflow-x: auto;
-            scrollbar-width: none;
-        }
-        .nav-projects::-webkit-scrollbar { display: none; }
-
-        .nav-project {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            transition: background 0.15s, color 0.15s;
-            white-space: nowrap;
-        }
-
-        .nav-project:hover {
-            background: rgba(255,255,255,0.05);
-            color: var(--text);
-        }
-
-        .nav-project.active {
-            background: rgba(224,52,52,0.1);
-            color: var(--text);
-        }
-
-        .nav-project-settings {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: 4px;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 15px;
-            transition: background 0.15s, color 0.15s;
-            opacity: 0.6;
-        }
-
-        .nav-project-settings:hover {
-            background: rgba(255,255,255,0.08);
-            color: var(--text);
-            opacity: 1;
-        }
-
-        .nav-new-project {
-            padding: 5px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            border: 1px dashed rgba(255,255,255,0.1);
-            transition: border-color 0.15s, color 0.15s;
-            white-space: nowrap;
-        }
-
-        .nav-new-project:hover {
-            border-color: rgba(255,255,255,0.2);
-            color: var(--text);
-        }
-
         .nav-right {
             display: flex;
             align-items: center;
@@ -234,9 +155,228 @@
         .main {
             position: relative;
             z-index: 1;
-            max-width: 960px;
+            max-width: 1280px;
             margin: 0 auto;
             padding: 24px 24px 48px;
+        }
+
+        .dashboard-shell {
+            display: grid;
+            grid-template-columns: 248px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .project-sidebar {
+            position: sticky;
+            top: 76px;
+            padding: 18px;
+            border-radius: 22px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background:
+                radial-gradient(circle at top left, rgba(224,52,52,0.16), transparent 38%),
+                linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)),
+                var(--surface);
+            box-shadow: 0 18px 54px rgba(0,0,0,0.28);
+            overflow: hidden;
+        }
+
+        .project-sidebar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(135deg, rgba(255,255,255,0.04), transparent 30%),
+                linear-gradient(180deg, transparent, rgba(255,255,255,0.02));
+            pointer-events: none;
+        }
+
+        .project-sidebar-header,
+        .project-switch-list,
+        .project-sidebar-new {
+            position: relative;
+            z-index: 1;
+        }
+
+        .project-sidebar-header {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .project-sidebar-eyebrow {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: rgba(232,234,240,0.52);
+        }
+
+        .project-sidebar-title {
+            font-size: 19px;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            color: var(--text);
+        }
+
+        .project-switch-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .project-switch-card {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 42px;
+            gap: 10px;
+            align-items: center;
+            padding: 8px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.025);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .project-switch-card:hover {
+            transform: translateY(-1px);
+            border-color: rgba(255,255,255,0.14);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+            background: rgba(255,255,255,0.045);
+        }
+
+        .project-switch-card.active {
+            border-color: rgba(224,52,52,0.42);
+            background:
+                linear-gradient(135deg, rgba(224,52,52,0.16), rgba(224,52,52,0.05)),
+                rgba(255,255,255,0.03);
+            box-shadow: 0 0 0 1px rgba(224,52,52,0.14), 0 16px 34px rgba(0,0,0,0.22);
+        }
+
+        .project-switch-link,
+        .project-switch-settings,
+        .project-sidebar-new {
+            text-decoration: none;
+            transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .project-switch-link {
+            min-width: 0;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 12px;
+        }
+
+        .project-switch-name {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .project-switch-card.active .project-switch-name {
+            color: #fff5f5;
+        }
+
+        .project-switch-settings {
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            color: var(--text-muted);
+            border: 1px solid rgba(255,255,255,0.07);
+            background: rgba(255,255,255,0.04);
+            font-size: 16px;
+        }
+
+        .project-switch-settings:hover,
+        .project-switch-link:hover {
+            color: var(--text);
+            background: rgba(255,255,255,0.06);
+        }
+
+        .project-switch-card.active .project-switch-settings {
+            color: #ffd7d7;
+            border-color: rgba(224,52,52,0.24);
+            background: rgba(224,52,52,0.12);
+        }
+
+        .project-switch-link:focus-visible,
+        .project-switch-settings:focus-visible,
+        .project-sidebar-new:focus-visible {
+            outline: 2px solid rgba(0,229,255,0.72);
+            outline-offset: 2px;
+        }
+
+        .project-sidebar-new {
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 14px;
+            border-radius: 14px;
+            border: 1px dashed rgba(255,255,255,0.16);
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.02);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .project-sidebar-new:hover {
+            color: var(--text);
+            border-color: rgba(255,255,255,0.28);
+            background: rgba(255,255,255,0.045);
+        }
+
+        .dashboard-content {
+            min-width: 0;
+        }
+
+        @media (max-width: 960px) {
+            .main {
+                padding-top: 18px;
+            }
+
+            .dashboard-shell {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .project-sidebar {
+                position: static;
+                padding: 14px;
+                border-radius: 18px;
+            }
+
+            .project-sidebar-header {
+                margin-bottom: 12px;
+            }
+
+            .project-switch-list {
+                flex-direction: row;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-bottom: 4px;
+                margin-right: -2px;
+            }
+
+            .project-switch-list::-webkit-scrollbar {
+                display: none;
+            }
+
+            .project-switch-card {
+                flex: 0 0 242px;
+            }
+
+            .project-sidebar-new {
+                margin-top: 12px;
+            }
         }
 
         /* ── ERROR CARDS ── */
@@ -1035,22 +1175,6 @@
             <span class="nav-logo-name">errly</span>
         </a>
 
-        <div class="nav-sep"></div>
-
-        <div class="nav-projects">
-            <span th:each="p : ${projects}">
-                <a th:href="@{/dashboard(projectId=${p.id})}"
-                   th:text="${p.name}"
-                   th:classappend="${p.id == selectedProjectId ? ' active' : ''}"
-                   class="nav-project"></a>
-                <a th:if="${p.id == selectedProjectId}"
-                   th:href="@{/projects/{id}/settings(id=${p.id})}"
-                   class="nav-project-settings"
-                   title="Settings">⚙</a>
-            </span>
-            <a href="/projects/new" class="nav-new-project">+ New project</a>
-        </div>
-
         <div class="nav-right">
             <a href="/account/settings">Account</a>
             <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
@@ -1074,6 +1198,29 @@
 
     <!-- MAIN -->
     <main class="main">
+        <div class="dashboard-shell">
+            <aside class="project-sidebar">
+                <div class="project-sidebar-header">
+                    <p class="project-sidebar-eyebrow">Workspace</p>
+                    <h2 class="project-sidebar-title">Projects</h2>
+                </div>
+
+                <div class="project-switch-list">
+                    <div th:each="p : ${projects}"
+                         th:class="${p.id == selectedProjectId} ? 'project-switch-card active' : 'project-switch-card'">
+                        <a th:href="@{/dashboard(projectId=${p.id})}" class="project-switch-link">
+                            <span class="project-switch-name" th:text="${p.name}">Checkout API</span>
+                        </a>
+                        <a th:href="@{/projects/{id}/settings(id=${p.id})}"
+                           class="project-switch-settings"
+                           th:aria-label="|Project settings for ${p.name}|">⚙</a>
+                    </div>
+                </div>
+
+                <a href="/projects/new" class="project-sidebar-new">+ New project</a>
+            </aside>
+
+            <div class="dashboard-content">
 
         <div class="error-status-tabs" th:if="${currentErrors != null and ignoredErrors != null and resolvedErrors != null}">
             <button type="button" class="error-status-tab active" data-error-tab-button="current"
@@ -1603,6 +1750,8 @@
                     <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
                     <button type="button" class="btn-confirm" id="modal-confirm" onclick="confirmModal()">Confirm</button>
                 </div>
+            </div>
+        </div>
             </div>
         </div>
 
