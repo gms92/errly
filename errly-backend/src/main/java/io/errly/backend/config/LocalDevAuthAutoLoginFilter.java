@@ -31,6 +31,7 @@ public class LocalDevAuthAutoLoginFilter extends OncePerRequestFilter {
         if (properties.enabled()
                 && isLoopbackRequest(request)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
+            request.getSession(true);
             var authentication = new UsernamePasswordAuthenticationToken(
                     properties.email(),
                     null,

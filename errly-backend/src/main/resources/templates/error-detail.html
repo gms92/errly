@@ -288,6 +288,41 @@
             margin-bottom: 0;
         }
 
+        .analysis-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .ai-analysis-copy-btn {
+            flex-shrink: 0;
+            min-width: 38px;
+            height: 30px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .ai-analysis-copy-btn:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.14);
+            color: var(--text);
+        }
+
+        .ai-analysis-copy-btn.copied {
+            color: var(--green);
+            border-color: rgba(52,211,153,0.3);
+            background: rgba(52,211,153,0.12);
+            min-width: 72px;
+        }
+
         .analysis-list {
             margin-top: 0;
             padding-left: 18px;
@@ -476,11 +511,25 @@
                     <div class="analysis-box" th:text="${analysisCategory}"></div>
                 </div>
                 <div class="analysis-section" th:if="${analysisExplanation != null}">
-                    <p class="bodies-label">What is this error and why did it happen?</p>
+                    <div class="analysis-header">
+                        <p class="bodies-label">What is this error and why did it happen?</p>
+                        <button type="button" class="ai-analysis-copy-btn"
+                                aria-label="Copy AI analysis explanation"
+                                title="Copy"
+                                th:attr="data-copy-text=${analysisExplanation}"
+                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                    </div>
                     <div class="analysis-box" th:text="${analysisExplanation}"></div>
                 </div>
                 <div class="analysis-section" th:if="${analysisInvestigationPrompt != null}">
-                    <p class="bodies-label">Use this prompt in your AI agent to investigate and fix the error.</p>
+                    <div class="analysis-header">
+                        <p class="bodies-label">Use this prompt in your AI agent to investigate and fix the error.</p>
+                        <button type="button" class="ai-analysis-copy-btn"
+                                aria-label="Copy AI investigation prompt"
+                                title="Copy"
+                                th:attr="data-copy-text=${analysisInvestigationPrompt}"
+                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                    </div>
                     <div class="analysis-box" th:text="${analysisInvestigationPrompt}"></div>
                 </div>
             </div>
@@ -588,6 +637,22 @@
         document.querySelectorAll('.body-pre').forEach(function(pre) {
             try { pre.textContent = JSON.stringify(JSON.parse(pre.textContent), null, 2); } catch(e) {}
         });
+
+        function copyAiAnalysis(event, button) {
+            if (event) event.stopPropagation();
+            const text = button.getAttribute('data-copy-text');
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                const original = button.getAttribute('data-original-label') || button.textContent;
+                button.setAttribute('data-original-label', original);
+                button.textContent = 'Copied';
+                button.classList.add('copied');
+                setTimeout(() => {
+                    button.textContent = button.getAttribute('data-original-label') || '⧉';
+                    button.classList.remove('copied');
+                }, 1500);
+            });
+        }
     </script>
 
 </body>

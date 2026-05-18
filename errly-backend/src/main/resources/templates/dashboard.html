@@ -636,6 +636,15 @@
             animation: cardIn 0.3s ease both, spikeGlow 2s ease-in-out infinite;
         }
 
+        [data-error-tab-panel="ignored"] .error-card {
+            border-left-color: #fcd34d;
+        }
+
+        [data-error-tab-panel="ignored"] .error-card:hover,
+        [data-error-tab-panel="ignored"] .error-card.spike {
+            border-left-color: #fcd34d;
+        }
+
         @keyframes spikeGlow {
             0%, 100% { box-shadow: 0 0 0 1px rgba(224,52,52,0.15), 0 0 20px rgba(224,52,52,0.08); }
             50%       { box-shadow: 0 0 0 1px rgba(224,52,52,0.3),  0 0 32px rgba(224,52,52,0.18); }
@@ -656,6 +665,10 @@
             color: var(--red);
             line-height: 1;
             display: block;
+        }
+
+        [data-error-tab-panel="ignored"] .hit-num {
+            color: #fcd34d;
         }
 
         .hit-label {
@@ -966,6 +979,12 @@
             overflow: hidden;
         }
 
+        .ai-analysis-panel-header {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+        }
+
         .ai-analysis-toggle {
             width: 100%;
             display: flex;
@@ -978,6 +997,7 @@
             color: inherit;
             text-align: left;
             cursor: pointer;
+            flex: 1;
         }
 
         .ai-analysis-toggle-copy {
@@ -1012,6 +1032,32 @@
             flex-shrink: 0;
             color: #94a3b8;
             transition: transform .18s ease;
+        }
+
+        .ai-analysis-copy-btn {
+            flex-shrink: 0;
+            min-width: 42px;
+            width: auto;
+            padding: 0 10px;
+            border: 0;
+            border-left: 1px solid rgba(148,163,184,0.12);
+            background: rgba(255,255,255,0.02);
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .ai-analysis-copy-btn:hover {
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+        }
+
+        .ai-analysis-copy-btn.copied {
+            color: var(--green);
+            background: rgba(52,211,153,0.12);
+            min-width: 72px;
         }
 
         .ai-analysis-panel.is-open .ai-analysis-chevron {
@@ -1105,19 +1151,38 @@
         .btn-rule {
             font-size: 11px;
             font-family: var(--font-mono);
-            font-weight: 500;
-            padding: 4px 10px;
-            border-radius: 5px;
+            font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 7px;
             border: 1px solid var(--border);
-            background: transparent;
+            background: rgba(255,255,255,0.03);
             color: var(--text-muted);
             cursor: pointer;
-            transition: background 0.15s, color 0.15s, border-color 0.15s;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+            transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
         }
 
-        .btn-rule:hover { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--border-hover); }
-        .btn-rule.ignore:hover { border-color: rgba(245,158,11,0.4); color: #fcd34d; }
-        .btn-rule.resolve:hover { border-color: rgba(52,211,153,0.4); color: var(--green); }
+        .btn-rule.ignore {
+            border-color: rgba(245,158,11,0.32);
+            background: rgba(245,158,11,0.12);
+            color: #fcd34d;
+        }
+
+        .btn-rule.resolve {
+            border-color: rgba(52,211,153,0.32);
+            background: rgba(52,211,153,0.12);
+            color: var(--green);
+        }
+
+        .btn-rule:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            border-color: var(--border-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.22);
+        }
+        .btn-rule.ignore:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.18); color: #fde68a; }
+        .btn-rule.resolve:hover { border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.18); color: #6ee7b7; }
 
         /* ── MODAL ── */
         .modal-overlay {
@@ -1158,7 +1223,7 @@
             border: none; cursor: pointer; transition: opacity 0.15s;
         }
         .btn-confirm:hover { opacity: 0.85; }
-        .btn-confirm.ignore { background: #b45309; color: #fff; }
+        .btn-confirm.ignore { background: #fcd34d; color: #1f2937; }
         .btn-confirm.resolve { background: #065f46; color: #fff; }
     </style>
 </head>
@@ -1347,24 +1412,38 @@
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
                                      th:if="${explanationAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis explanation"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="prompt"
                                      th:if="${promptAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI investigation prompt"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisPrompt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1519,24 +1598,38 @@
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
                                      th:if="${explanationAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis explanation"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="prompt"
                                      th:if="${promptAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI investigation prompt"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisPrompt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1680,24 +1773,38 @@
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
                                      th:if="${explanationAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis explanation"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="prompt"
                                      th:if="${promptAvailable}">
-                                    <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
-                                        <span class="ai-analysis-toggle-copy">
-                                            <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
-                                            <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
-                                        </span>
-                                        <span class="ai-analysis-chevron">▼</span>
-                                    </button>
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI investigation prompt"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisPrompt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1732,12 +1839,10 @@
             <form th:id="'form-ignore-' + ${error.id}"
                   th:action="@{/errors/{id}/ignore(id=${error.id})}"
                   method="post" style="display:none;">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
             </form>
             <form th:id="'form-resolve-' + ${error.id}"
                   th:action="@{/errors/{id}/resolve(id=${error.id})}"
                   method="post" style="display:none;">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
             </form>
         </div>
 
@@ -1824,6 +1929,25 @@
             if (!panel) return;
             var isOpen = panel.classList.toggle('is-open');
             button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+
+        function copyAiAnalysis(event, button) {
+            if (event) event.stopPropagation();
+            var text = button.getAttribute('data-copy-text');
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(function() {
+                var original = button.getAttribute('data-original-label');
+                if (!original) {
+                    original = button.textContent;
+                    button.setAttribute('data-original-label', original);
+                }
+                button.textContent = 'Copied';
+                button.classList.add('copied');
+                setTimeout(function() {
+                    button.textContent = button.getAttribute('data-original-label') || '⧉';
+                    button.classList.remove('copied');
+                }, 1500);
+            });
         }
 
         function switchErrorTab(tabName) {

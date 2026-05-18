@@ -36,6 +36,19 @@ class LocalDevAuthAutoLoginFilterTest {
     }
 
     @Test
+    void createsSessionForLoopbackRequestWhenEnabled() throws ServletException, IOException {
+        LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")
+        );
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dashboard");
+        request.setRemoteAddr("127.0.0.1");
+
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+        assertThat(request.getSession(false)).isNotNull();
+    }
+
+    @Test
     void doesNotAuthenticateNonLoopbackRequest() throws ServletException, IOException {
         LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
                 new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")

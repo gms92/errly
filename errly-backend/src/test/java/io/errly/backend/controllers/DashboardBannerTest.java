@@ -386,6 +386,9 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString(STRUCTURED_EXPLANATION)))
             .andExpect(content().string(containsString(STRUCTURED_PROMPT)))
             .andExpect(content().string(containsString("toggleAiPanel(this)")))
+            .andExpect(content().string(containsString("copyAiAnalysis(event, this)")))
+            .andExpect(content().string(containsString("ai-analysis-copy-btn")))
+            .andExpect(content().string(containsString("data-copy-text")))
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(not(containsString("Analysis unavailable."))))
             .andExpect(content().string(containsString("data-ai-expandable=\"explanation\"")))
@@ -642,6 +645,64 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString("form-resolve-err-current")))
             .andExpect(content().string(not(containsString("form-ignore-err-ignored"))))
             .andExpect(content().string(not(containsString("form-resolve-err-ignored"))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersRuleActionsWithMoreProminentVisualTreatment() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument currentError = dashboardError();
+        currentError.setId("err-current");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(currentError),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(".btn-rule.ignore {")))
+            .andExpect(content().string(containsString("background: rgba(245,158,11,0.12);")))
+            .andExpect(content().string(containsString("color: #fcd34d;")))
+            .andExpect(content().string(containsString(".btn-rule.resolve {")))
+            .andExpect(content().string(containsString("background: rgba(52,211,153,0.12);")))
+            .andExpect(content().string(containsString("box-shadow: 0 8px 20px rgba(0,0,0,0.16);")))
+            .andExpect(content().string(containsString("transform: translateY(-1px);")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersIgnoreConfirmationButtonWithYellowTone() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument currentError = dashboardError();
+        currentError.setId("err-current");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(currentError),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(".btn-confirm.ignore { background: #fcd34d; color: #1f2937; }")));
     }
 
     @Test
