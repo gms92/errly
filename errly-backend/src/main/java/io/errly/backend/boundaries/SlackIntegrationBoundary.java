@@ -5,6 +5,7 @@ import io.errly.backend.application.usecase.slack.DisconnectSlackWorkspaceUseCas
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
 import io.errly.backend.application.usecase.slack.HandleSlackOAuthCallbackUseCase;
 import io.errly.backend.application.usecase.slack.ListSlackChannelsUseCase;
+import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.List;
 public class SlackIntegrationBoundary {
 
     private static final Logger log = LoggerFactory.getLogger(SlackIntegrationBoundary.class);
+    static final String SESSION_PROJECT_ID_KEY = "ERRLY_SLACK_PROJECT_ID";
 
     private final BuildSlackInstallUrlUseCase buildSlackInstallUrlUseCase;
     private final HandleSlackOAuthCallbackUseCase handleSlackOAuthCallbackUseCase;
@@ -43,8 +45,13 @@ public class SlackIntegrationBoundary {
     }
 
     @GetMapping("/connect")
-    public RedirectView connect(@RequestParam(required = false) String projectId, Principal principal) {
+    public RedirectView connect(@RequestParam(required = false) String projectId,
+                                Principal principal,
+                                HttpSession session) {
         log.info("Slack connect requested userEmail={} projectId={}", principal.getName(), projectId);
+        if (projectId != null && !projectId.isBlank()) {
+            session.setAttribute(SESSION_PROJECT_ID_KEY, projectId);
+        }
         BuildSlackInstallUrlUseCase.Output output = buildSlackInstallUrlUseCase.execute(
                 new BuildSlackInstallUrlUseCase.Input(principal.getName())
         );
@@ -55,12 +62,17 @@ public class SlackIntegrationBoundary {
     @GetMapping("/oauth/callback")
     public RedirectView callback(@RequestParam String code,
                                  @RequestParam(required = false) String projectId,
-                                 Principal principal) {
+                                 Principal principal,
+                                 HttpSession session) {
         log.info("Slack oauth callback received userEmail={} codePresent={} projectId={}",
                 principal.getName(), !code.isBlank(), projectId);
         handleSlackOAuthCallbackUseCase.execute(new HandleSlackOAuthCallbackUseCase.Input(principal.getName(), code));
-        String redirectPath = projectId != null && !projectId.isBlank()
-                ? "/projects/" + projectId + "/settings"
+        String resolvedProjectId = projectId != null && !projectId.isBlank()
+                ? projectId
+                : (String) session.getAttribute(SESSION_PROJECT_ID_KEY);
+        session.removeAttribute(SESSION_PROJECT_ID_KEY);
+        String redirectPath = resolvedProjectId != null && !resolvedProjectId.isBlank()
+                ? "/projects/" + resolvedProjectId + "/settings"
                 : "/dashboard";
         log.info("Slack oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
         return new RedirectView(redirectPath);

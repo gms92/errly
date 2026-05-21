@@ -90,6 +90,18 @@ class SlackIntegrationBoundaryTest {
     }
 
     @Test
+    void redirectsSlackCallbackBackToProjectSettingsUsingSessionProjectId() throws Exception {
+        mockMvc.perform(get("/slack/oauth/callback")
+                        .param("code", "code-123")
+                        .sessionAttr("ERRLY_SLACK_PROJECT_ID", "proj-1")
+                        .with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/projects/proj-1/settings"));
+
+        verify(handleSlackOAuthCallbackUseCase).execute(new HandleSlackOAuthCallbackUseCase.Input("user@example.com", "code-123"));
+    }
+
+    @Test
     void returnsWorkspaceSummary() throws Exception {
         when(getSlackWorkspaceSummaryUseCase.execute(any()))
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));

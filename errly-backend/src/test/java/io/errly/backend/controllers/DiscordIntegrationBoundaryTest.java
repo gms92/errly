@@ -100,6 +100,18 @@ class DiscordIntegrationBoundaryTest {
     }
 
     @Test
+    void redirectsDiscordCallbackBackToProjectSettingsUsingSessionProjectId() throws Exception {
+        mockMvc.perform(get("/discord/oauth/callback")
+                        .param("code", "code-123")
+                        .sessionAttr("ERRLY_DISCORD_PROJECT_ID", "proj-1")
+                        .with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/projects/proj-1/settings"));
+
+        verify(handleDiscordOAuthCallbackUseCase).execute(new HandleDiscordOAuthCallbackUseCase.Input("user@example.com", "code-123"));
+    }
+
+    @Test
     void returnsConnectionSummary() throws Exception {
         when(getDiscordConnectionSummaryUseCase.execute(any()))
                 .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));

@@ -7,6 +7,7 @@ import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryU
 import io.errly.backend.application.usecase.discord.HandleDiscordOAuthCallbackUseCase;
 import io.errly.backend.application.usecase.discord.ListDiscordChannelsUseCase;
 import io.errly.backend.application.usecase.discord.ListDiscordGuildsUseCase;
+import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,7 @@ import java.util.List;
 public class DiscordIntegrationBoundary {
 
     private static final Logger log = LoggerFactory.getLogger(DiscordIntegrationBoundary.class);
+    static final String SESSION_PROJECT_ID_KEY = "ERRLY_DISCORD_PROJECT_ID";
 
     private final BuildDiscordInstallUrlUseCase buildDiscordInstallUrlUseCase;
     private final BuildDiscordBotInviteUrlUseCase buildDiscordBotInviteUrlUseCase;
@@ -51,8 +53,13 @@ public class DiscordIntegrationBoundary {
     }
 
     @GetMapping("/connect")
-    public RedirectView connect(@RequestParam(required = false) String projectId, Principal principal) {
+    public RedirectView connect(@RequestParam(required = false) String projectId,
+                                Principal principal,
+                                HttpSession session) {
         log.info("Discord connect requested userEmail={} projectId={}", principal.getName(), projectId);
+        if (projectId != null && !projectId.isBlank()) {
+            session.setAttribute(SESSION_PROJECT_ID_KEY, projectId);
+        }
         BuildDiscordInstallUrlUseCase.Output output = buildDiscordInstallUrlUseCase.execute(
                 new BuildDiscordInstallUrlUseCase.Input(principal.getName())
         );
@@ -63,12 +70,17 @@ public class DiscordIntegrationBoundary {
     @GetMapping("/oauth/callback")
     public RedirectView callback(@RequestParam String code,
                                  @RequestParam(required = false) String projectId,
-                                 Principal principal) {
+                                 Principal principal,
+                                 HttpSession session) {
         log.info("Discord oauth callback received userEmail={} codePresent={} projectId={}",
                 principal.getName(), !code.isBlank(), projectId);
         handleDiscordOAuthCallbackUseCase.execute(new HandleDiscordOAuthCallbackUseCase.Input(principal.getName(), code));
-        String redirectPath = projectId != null && !projectId.isBlank()
-                ? "/projects/" + projectId + "/settings"
+        String resolvedProjectId = projectId != null && !projectId.isBlank()
+                ? projectId
+                : (String) session.getAttribute(SESSION_PROJECT_ID_KEY);
+        session.removeAttribute(SESSION_PROJECT_ID_KEY);
+        String redirectPath = resolvedProjectId != null && !resolvedProjectId.isBlank()
+                ? "/projects/" + resolvedProjectId + "/settings"
                 : "/dashboard";
         log.info("Discord oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
         return new RedirectView(redirectPath);
