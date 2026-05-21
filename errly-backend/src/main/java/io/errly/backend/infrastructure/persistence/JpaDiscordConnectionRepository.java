@@ -30,4 +30,9 @@ public class JpaDiscordConnectionRepository implements DiscordConnectionReposito
     public void delete(DiscordConnection connection) {
         springRepo.delete(connection);
     }
+
+    @Override
+    public void deleteByUserId(String userId) {
+        springRepo.deleteByUserId(userId);
+    }
 }

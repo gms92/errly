@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface OAuthAccountRepository extends JpaRepository<OAuthAccount, String> {
     Optional<OAuthAccount> findByProviderAndProviderId(String provider, String providerId);
+
+    void deleteByUserId(String userId);
 }

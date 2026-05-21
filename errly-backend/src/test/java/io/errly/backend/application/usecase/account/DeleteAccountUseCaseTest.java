@@ -16,6 +16,9 @@ class DeleteAccountUseCaseTest {
     ApiKeyRepositoryPort apiKeyRepo;
     ErrorDocumentRepositoryPort errorRepo;
     SubscriptionRepositoryPort subscriptionRepo;
+    SlackWorkspaceConnectionRepositoryPort slackRepo;
+    DiscordConnectionRepositoryPort discordRepo;
+    OAuthAccountRepositoryPort oAuthAccountRepo;
     UserRepositoryPort userRepo;
     DeleteAccountUseCase useCase;
 
@@ -25,8 +28,20 @@ class DeleteAccountUseCaseTest {
         apiKeyRepo = mock(ApiKeyRepositoryPort.class);
         errorRepo = mock(ErrorDocumentRepositoryPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
+        slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
+        discordRepo = mock(DiscordConnectionRepositoryPort.class);
+        oAuthAccountRepo = mock(OAuthAccountRepositoryPort.class);
         userRepo = mock(UserRepositoryPort.class);
-        useCase = new DeleteAccountUseCase(projectRepo, apiKeyRepo, errorRepo, subscriptionRepo, userRepo);
+        useCase = new DeleteAccountUseCase(
+                projectRepo,
+                apiKeyRepo,
+                errorRepo,
+                subscriptionRepo,
+                slackRepo,
+                discordRepo,
+                oAuthAccountRepo,
+                userRepo
+        );
     }
 
     private Project project(String id) {
@@ -58,6 +73,9 @@ class DeleteAccountUseCaseTest {
 
         verify(projectRepo).deleteByUserId("user1");
         verify(subscriptionRepo).deleteByUserId("user1");
+        verify(slackRepo).deleteByUserId("user1");
+        verify(discordRepo).deleteByUserId("user1");
+        verify(oAuthAccountRepo).deleteByUserId("user1");
         verify(userRepo).deleteById("user1");
     }
 
@@ -71,6 +89,9 @@ class DeleteAccountUseCaseTest {
         verify(errorRepo, never()).deleteByProjectId(any());
         verify(projectRepo).deleteByUserId("user1");
         verify(subscriptionRepo).deleteByUserId("user1");
+        verify(slackRepo).deleteByUserId("user1");
+        verify(discordRepo).deleteByUserId("user1");
+        verify(oAuthAccountRepo).deleteByUserId("user1");
         verify(userRepo).deleteById("user1");
     }
 }

@@ -24,4 +24,9 @@ public class JpaOAuthAccountRepository implements OAuthAccountRepositoryPort {
     public OAuthAccount save(OAuthAccount account) {
         return springRepo.save(account);
     }
+
+    @Override
+    public void deleteByUserId(String userId) {
+        springRepo.deleteByUserId(userId);
+    }
 }

@@ -14,17 +14,26 @@ public class DeleteAccountUseCase {
     private final ApiKeyRepositoryPort apiKeyRepo;
     private final ErrorDocumentRepositoryPort errorRepo;
     private final SubscriptionRepositoryPort subscriptionRepo;
+    private final SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepo;
+    private final DiscordConnectionRepositoryPort discordConnectionRepo;
+    private final OAuthAccountRepositoryPort oAuthAccountRepo;
     private final UserRepositoryPort userRepo;
 
     public DeleteAccountUseCase(ProjectRepositoryPort projectRepo,
                                 ApiKeyRepositoryPort apiKeyRepo,
                                 ErrorDocumentRepositoryPort errorRepo,
                                 SubscriptionRepositoryPort subscriptionRepo,
+                                SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepo,
+                                DiscordConnectionRepositoryPort discordConnectionRepo,
+                                OAuthAccountRepositoryPort oAuthAccountRepo,
                                 UserRepositoryPort userRepo) {
         this.projectRepo = projectRepo;
         this.apiKeyRepo = apiKeyRepo;
         this.errorRepo = errorRepo;
         this.subscriptionRepo = subscriptionRepo;
+        this.slackWorkspaceRepo = slackWorkspaceRepo;
+        this.discordConnectionRepo = discordConnectionRepo;
+        this.oAuthAccountRepo = oAuthAccountRepo;
         this.userRepo = userRepo;
     }
 
@@ -39,6 +48,9 @@ public class DeleteAccountUseCase {
         }
         projectRepo.deleteByUserId(input.userId());
         subscriptionRepo.deleteByUserId(input.userId());
+        slackWorkspaceRepo.deleteByUserId(input.userId());
+        discordConnectionRepo.deleteByUserId(input.userId());
+        oAuthAccountRepo.deleteByUserId(input.userId());
         userRepo.deleteById(input.userId());
     }
 }

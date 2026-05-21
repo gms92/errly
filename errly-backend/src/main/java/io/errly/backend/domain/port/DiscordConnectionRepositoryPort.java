@@ -8,4 +8,5 @@ public interface DiscordConnectionRepositoryPort {
     DiscordConnection save(DiscordConnection connection);
     Optional<DiscordConnection> findByUserId(String userId);
     void delete(DiscordConnection connection);
+    void deleteByUserId(String userId);
 }
