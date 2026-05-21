@@ -36,11 +36,6 @@ public class LegalController {
         return "legal/lgpd";
     }
 
-    @GetMapping("/subprocessors")
-    public String subprocessors() {
-        return "legal/subprocessors";
-    }
-
     @GetMapping("/docs")
     public String docs() {
         return "public/docs";

@@ -83,16 +83,6 @@ class LegalControllerTest {
     }
 
     @Test
-    void subprocessorsPageIsPublic() throws Exception {
-        mockMvc.perform(get("/subprocessors"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("legal/subprocessors"))
-                .andExpect(content().string(containsString("Subprocessors")))
-                .andExpect(content().string(containsString("Hetzner")))
-                .andExpect(content().string(containsString("MongoDB")));
-    }
-
-    @Test
     void docsPageIsPublic() throws Exception {
         mockMvc.perform(get("/docs"))
                 .andExpect(status().isOk())

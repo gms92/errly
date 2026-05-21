@@ -37,7 +37,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/errors", "/api/tracked-methods").permitAll()
                 .requestMatchers("/auth/login", "/auth/register").permitAll()
-                .requestMatchers("/privacy", "/cookies", "/terms", "/lgpd", "/subprocessors", "/docs", "/contact").permitAll()
+                .requestMatchers("/privacy", "/cookies", "/terms", "/lgpd", "/docs", "/contact").permitAll()
                 .requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
                 .requestMatchers("/billing/stripe/webhook").permitAll()
                 .anyRequest().authenticated()

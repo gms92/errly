@@ -55,7 +55,7 @@
         }
         .topbar-back, .topbar-link { color: var(--muted-strong); }
         .topbar-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .hero, .panel, .footer-group {
+        .hero, .panel, .footer-group, .contact-cta {
             background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-md);
         }
         .hero {
@@ -73,27 +73,31 @@
         }
         p, li { color: var(--muted); }
         strong { color: var(--text); }
-        .hero-copy { max-width: 720px; font-size: 18px; color: var(--muted-strong); margin-bottom: 18px; }
-        .contact-chip {
-            display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
-            background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text);
-            font-family: 'JetBrains Mono', monospace; font-size: 13px;
+        .contact-cta {
+            border-radius: 22px;
+            padding: 24px;
+            margin-bottom: 24px;
         }
-        .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-        .panel { border-radius: 22px; padding: 24px; }
+        .contact-list {
+            padding-left: 22px;
+            margin: 14px 0 18px;
+        }
+        .contact-list li {
+            margin-bottom: 8px;
+        }
         .footer {
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px;
         }
         .footer-group { padding: 20px 22px; border-radius: 20px; }
         .footer-links { display: flex; flex-wrap: wrap; gap: 10px 14px; color: var(--muted); }
-        .topbar-back:hover, .topbar-link:hover, .footer-links a:hover, .contact-chip:hover { color: #fff; }
+        .topbar-back:hover, .topbar-link:hover, .footer-links a:hover { color: #fff; }
         @media (max-width: 900px) {
-            .grid, .footer { grid-template-columns: 1fr; }
+            .footer { grid-template-columns: 1fr; }
         }
         @media (max-width: 720px) {
             .main { padding: 20px 16px 56px; }
             .topbar { flex-direction: column; align-items: flex-start; }
-            .hero, .panel, .footer-group { padding: 20px; }
+            .hero, .panel, .footer-group, .contact-cta { padding: 20px; }
         }
     </style>
 </head>
@@ -110,23 +114,17 @@
 
     <section class="hero">
         <h1>Support and Contact</h1>
-        <p class="hero-copy">Use this page to reach Errly for support, billing questions, and privacy-related requests.</p>
-        <div class="contact-chip">Primary contact: <strong th:text="${privacyContactEmail}">errly.alerts@gmail.com</strong></div>
     </section>
 
-    <section class="grid">
-        <article class="panel">
-            <h2>Support</h2>
-            <p>Use this channel for onboarding help, integration issues, and general account support.</p>
-        </article>
-        <article class="panel">
-            <h2>Billing and account</h2>
-            <p>For billing, subscription, or plan questions, include your account email so the request can be matched faster.</p>
-        </article>
-        <article class="panel">
-            <h2>Privacy</h2>
-            <p>Use the same contact for privacy requests, data deletion, and questions about personal data processing.</p>
-        </article>
+    <section class="contact-cta">
+        <h2>If you have any issues with:</h2>
+        <ul class="contact-list">
+            <li>Setup</li>
+            <li>Subscriptions and billing</li>
+            <li>Strange behavior</li>
+            <li>Privacy data</li>
+        </ul>
+        <p>You can send an email to <strong th:text="${privacyContactEmail}">errly.alerts@gmail.com</strong></p>
     </section>
 
     <div class="footer">
@@ -143,7 +141,6 @@
                 <a href="/privacy">Privacy</a>
                 <a href="/terms">Terms</a>
                 <a href="/cookies">Cookies</a>
-                <a href="/subprocessors">Subprocessors</a>
             </div>
         </div>
     </div>
