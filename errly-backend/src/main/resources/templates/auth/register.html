@@ -209,6 +209,25 @@
             border-color: var(--cyan);
         }
 
+        .legal-copy {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.7;
+            color: var(--text-muted);
+        }
+
+        .legal-copy a {
+            color: var(--text);
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .legal-copy a:hover {
+            color: var(--cyan);
+            border-color: var(--cyan);
+        }
+
         /* OAuth buttons */
         .oauth-divider {
             display: flex;
@@ -291,7 +310,7 @@
                 <button type="submit" class="btn-primary">Create account</button>
             </form>
 
-            <div class="oauth-divider">ou continue com</div>
+            <div class="oauth-divider">or continue with</div>
             <div class="oauth-buttons">
                 <a href="/oauth2/authorization/google" class="btn-oauth" aria-label="Continue with Google">
                     <svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -309,6 +328,18 @@
                     GitHub
                 </a>
             </div>
+
+            <p class="legal-copy">
+                By creating an account, you agree to the <a href="/terms">Terms</a> and acknowledge the
+                <a href="/privacy">Privacy Policy</a> and <a href="/cookies">Cookie Policy</a>.
+            </p>
+
+            <p class="legal-copy">
+                <a href="/docs">Docs</a> ·
+                <a href="/contact">Contact</a> ·
+                <a href="/privacy">Privacy</a> ·
+                <a href="/terms">Terms</a>
+            </p>
         </div>
 
         <div class="card-footer">

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Contact — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', sans-serif; background: #080a0e; color: #e8eaf0; line-height: 1.7; }
+        body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(255,45,45,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,45,45,0.025) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; }
+        .main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 40px 24px 64px; }
+        .box { background: #0f1117; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+        .topbar, .footer { color: #98a2b3; font-size: 13px; }
+        .topbar { display: flex; justify-content: space-between; margin-bottom: 24px; }
+        a { color: #e8eaf0; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.12); }
+        .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: #00e5ff; margin-bottom: 10px; }
+        h1 { font-size: 34px; letter-spacing: -0.04em; margin-bottom: 10px; }
+        h2 { font-size: 18px; margin-bottom: 10px; }
+        p, li { color: #98a2b3; }
+        ul { padding-left: 18px; }
+        strong { color: #e8eaf0; }
+    </style>
+</head>
+<body>
+<main class="main">
+    <div class="topbar">
+        <a href="/auth/login">← Back to login</a>
+        <span>Updated: 2026-05-17</span>
+    </div>
+
+    <section class="box">
+        <div class="eyebrow">Privacy</div>
+        <h1>Privacy Contact</h1>
+        <p>Channel for requests related to personal data, transparency, and data subject rights.</p>
+    </section>
+
+    <section class="box">
+        <h2>1. How to contact us</h2>
+        <p>
+            Send your request to <strong th:text="${privacyContactEmail}">errly.alerts@gmail.com</strong>. This channel can be used for access,
+            correction, deletion, information about sharing, and questions about data processing.
+        </p>
+    </section>
+
+    <section class="box">
+        <h2>2. Scope of requests</h2>
+        <ul>
+            <li>Data related to your Errly account.</li>
+            <li>Data related to integrations connected to your account.</li>
+            <li>Information about retention and deletion of stored technical content.</li>
+            <li>Questions about AI usage, cookies, and third-party providers.</li>
+        </ul>
+    </section>
+
+    <section class="box">
+        <h2>3. Important note</h2>
+        <p>
+            In many scenarios, Errly operates as a platform for data sent by customers from their own environments.
+            Requests related to error content sent by a customer company may require additional validation of ownership and context.
+        </p>
+    </section>
+
+    <div class="footer">
+        <a href="/privacy">Privacy</a> ·
+        <a href="/terms">Terms</a> ·
+        <a href="/cookies">Cookies</a> ·
+        <a href="/subprocessors">Subprocessors</a> ·
+        <a href="/contact">Contact</a>
+    </div>
+</main>
+</body>
+</html>

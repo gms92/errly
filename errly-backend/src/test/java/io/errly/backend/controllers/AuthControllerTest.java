@@ -1,0 +1,68 @@
+package io.errly.backend.controllers;
+
+import io.errly.backend.application.usecase.auth.RegisterUserUseCase;
+import io.errly.backend.config.RateLimitingConfig;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = AuthController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
+@Import(AuthControllerTest.TestSecurityConfig.class)
+class AuthControllerTest {
+
+    @TestConfiguration
+    @EnableWebSecurity
+    static class TestSecurityConfig {
+        @Bean
+        SecurityFilterChain testFilterChain(HttpSecurity http) throws Exception {
+            http.csrf(csrf -> csrf.disable())
+                    .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+            return http.build();
+        }
+    }
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockBean
+    RegisterUserUseCase registerUseCase;
+
+    @MockBean
+    RateLimitingConfig rateLimitingConfig;
+
+    @Test
+    void loginPageShowsFooterLinks() throws Exception {
+        mockMvc.perform(get("/auth/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/docs\"")))
+                .andExpect(content().string(containsString("href=\"/contact\"")))
+                .andExpect(content().string(containsString("href=\"/privacy\"")))
+                .andExpect(content().string(containsString("href=\"/terms\"")));
+    }
+
+    @Test
+    void registerPageShowsLegalLinksAndConsentCopy() throws Exception {
+        mockMvc.perform(get("/auth/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/docs\"")))
+                .andExpect(content().string(containsString("href=\"/contact\"")))
+                .andExpect(content().string(containsString("href=\"/privacy\"")))
+                .andExpect(content().string(containsString("href=\"/terms\"")))
+                .andExpect(content().string(containsString("href=\"/cookies\"")))
+                .andExpect(content().string(containsString("By creating an account")));
+    }
+}

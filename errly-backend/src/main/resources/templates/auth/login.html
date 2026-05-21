@@ -83,9 +83,16 @@
         /* Logo */
         .logo {
             display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .logo-row {
+            display: flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 40px;
         }
 
         .logo-mark {
@@ -101,6 +108,32 @@
             font-weight: 600;
             color: var(--text);
             letter-spacing: -0.5px;
+        }
+
+        .logo-focus {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #b8c0cf;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            line-height: 1;
+            letter-spacing: 0.2px;
+        }
+
+        .logo-focus svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            fill: none;
+            stroke: var(--red);
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
         /* Card */
@@ -247,6 +280,25 @@
             border-color: var(--cyan);
         }
 
+        .legal-copy {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .legal-copy a {
+            color: var(--text);
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .legal-copy a:hover {
+            color: var(--cyan);
+            border-color: var(--cyan);
+        }
+
         /* OAuth buttons */
         .oauth-divider {
             display: flex;
@@ -303,12 +355,24 @@
 <body>
     <div class="container">
         <div class="logo">
-            <svg class="logo-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#e03434"/>
-                <rect x="14.3" y="7.5" width="3.4" height="11.5" rx="1.7" fill="white"/>
-                <circle cx="16" cy="23" r="2" fill="white"/>
-            </svg>
-            <span class="logo-name">errly</span>
+            <div class="logo-row">
+                <svg class="logo-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#e03434"/>
+                    <rect x="14.3" y="7.5" width="3.4" height="11.5" rx="1.7" fill="white"/>
+                    <circle cx="16" cy="23" r="2" fill="white"/>
+                </svg>
+                <span class="logo-name">errly</span>
+            </div>
+            <div class="logo-focus">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 10h8v4a4 4 0 0 1-4 4 4 4 0 0 1-4-4v-4Z"/>
+                    <path d="M15 11h1.5a2.5 2.5 0 0 1 0 5H15"/>
+                    <path d="M8 21h8"/>
+                    <path d="M10 3c1 1 .3 1.8-.2 2.5-.4.5-.7 1-.3 1.5"/>
+                    <path d="M13 2c1.1 1 .6 1.9.1 2.7-.4.6-.7 1.1-.2 1.8"/>
+                </svg>
+                <span>Built first for Java and Spring environments</span>
+            </div>
         </div>
 
         <div class="card">
@@ -337,7 +401,7 @@
                 <button type="submit" class="btn-primary">Sign in</button>
             </form>
 
-            <div class="oauth-divider">ou continue com</div>
+            <div class="oauth-divider">or continue with</div>
             <div class="oauth-buttons">
                 <a href="/oauth2/authorization/google" class="btn-oauth" aria-label="Continue with Google">
                     <svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -355,6 +419,13 @@
                     GitHub
                 </a>
             </div>
+
+            <p class="legal-copy">
+                <a href="/docs">Docs</a> ·
+                <a href="/contact">Contact</a> ·
+                <a href="/privacy">Privacy</a> ·
+                <a href="/terms">Terms</a>
+            </p>
         </div>
 
         <div class="card-footer">

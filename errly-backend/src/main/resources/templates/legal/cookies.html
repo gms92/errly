@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cookie Policy — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', sans-serif; background: #080a0e; color: #e8eaf0; line-height: 1.7; }
+        body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(255,45,45,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,45,45,0.025) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; }
+        .main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 40px 24px 64px; }
+        .box { background: #0f1117; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+        .topbar, .footer { color: #98a2b3; font-size: 13px; }
+        .topbar { display: flex; justify-content: space-between; margin-bottom: 24px; }
+        a { color: #e8eaf0; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.12); }
+        .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: #00e5ff; margin-bottom: 10px; }
+        h1 { font-size: 34px; letter-spacing: -0.04em; margin-bottom: 10px; }
+        h2 { font-size: 18px; margin-bottom: 10px; }
+        p, li { color: #98a2b3; }
+        ul { padding-left: 18px; }
+    </style>
+</head>
+<body>
+<main class="main">
+    <div class="topbar">
+        <a href="/auth/login">← Back to login</a>
+        <span>Updated: 2026-05-17</span>
+    </div>
+
+    <section class="box">
+        <div class="eyebrow">Cookies</div>
+        <h1>Cookie Policy</h1>
+        <p>This page explains how Errly uses cookies and similar technologies in its web interfaces.</p>
+    </section>
+
+    <section class="box">
+        <h2>1. Cookies currently used</h2>
+        <p>
+            In the current product state, Errly mainly uses <strong>strictly necessary cookies</strong>,
+            such as the session cookie used to keep users signed in, protect navigation, and apply security controls.
+        </p>
+    </section>
+
+    <section class="box">
+        <h2>2. What we do not use by default</h2>
+        <p>
+            This interface does not rely by default on behavioral advertising, remarketing, or third-party analytics cookies
+            to enable the basic use of the product. If that changes, this policy should be updated.
+        </p>
+    </section>
+
+    <section class="box">
+        <h2>3. How to control cookies</h2>
+        <ul>
+            <li>You can end the session by signing out of your account.</li>
+            <li>You can also configure your browser to block or delete cookies, noting that this may affect sign-in and the behavior of the authenticated area.</li>
+        </ul>
+    </section>
+
+    <div class="footer">
+        <a href="/privacy">Privacy</a> ·
+        <a href="/terms">Terms</a> ·
+        <a href="/cookies">Cookies</a> ·
+        <a href="/subprocessors">Subprocessors</a> ·
+        <a href="/contact">Contact</a>
+    </div>
+</main>
+</body>
+</html>

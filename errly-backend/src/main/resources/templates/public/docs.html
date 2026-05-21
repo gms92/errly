@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docs — Errly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080a0e;
+            --bg-accent: #0b0e14;
+            --surface: rgba(15, 17, 23, 0.9);
+            --surface-strong: #0f1117;
+            --surface-soft: #131925;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(0, 229, 255, 0.32);
+            --text: #e8eaf0;
+            --muted: #8a93a6;
+            --muted-strong: #c3ccda;
+            --brand: #e03434;
+            --brand-deep: #ff4c4c;
+            --brand-soft: rgba(224, 52, 52, 0.12);
+            --success: #00e5ff;
+            --success-soft: rgba(0, 229, 255, 0.12);
+            --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.35);
+            --shadow-md: 0 18px 40px rgba(0, 0, 0, 0.24);
+            --radius-xl: 28px;
+            --radius-lg: 20px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(224, 52, 52, 0.16), transparent 28%),
+                radial-gradient(circle at top right, rgba(0, 229, 255, 0.1), transparent 24%),
+                linear-gradient(180deg, var(--bg-accent) 0%, var(--bg) 42%, #07090d 100%);
+            line-height: 1.7;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 45, 45, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 45, 45, 0.03) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 85%);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        code, pre {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 28px 24px 72px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .topbar-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--muted-strong);
+        }
+
+        .topbar-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .topbar-link,
+        .topbar-updated {
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 34px;
+            margin-bottom: 22px;
+            border-radius: var(--radius-xl);
+            background:
+                linear-gradient(180deg, rgba(0, 229, 255, 0.06), rgba(255, 255, 255, 0.01)),
+                linear-gradient(135deg, rgba(224, 52, 52, 0.08), rgba(0, 229, 255, 0.05)),
+                rgba(15, 17, 23, 0.92);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            right: -80px;
+            top: -110px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(224, 52, 52, 0.22), rgba(224, 52, 52, 0));
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--muted-strong);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        h1 {
+            max-width: 760px;
+            font-size: clamp(1.95rem, 3.2vw, 3rem);
+            line-height: 1.08;
+            letter-spacing: -0.05em;
+            margin-bottom: 14px;
+        }
+
+        .hero-copy {
+            max-width: 720px;
+            font-size: 18px;
+            color: var(--muted-strong);
+            margin-bottom: 26px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .button,
+        .button-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .button {
+            color: #fff;
+            background: linear-gradient(135deg, var(--brand), var(--brand-deep));
+            box-shadow: 0 16px 32px rgba(224, 52, 52, 0.24);
+        }
+
+        .button-secondary {
+            color: var(--muted-strong);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+        }
+
+        .button:hover,
+        .button-secondary:hover {
+            transform: translateY(-1px);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .summary-card,
+        .box,
+        .sidebar-card {
+            background: var(--surface);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+        }
+
+        .summary-card {
+            padding: 20px;
+            border-radius: var(--radius-lg);
+        }
+
+        .summary-card h2 {
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .summary-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 14px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--muted-strong);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .docs-shell {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .docs-sidebar {
+            position: sticky;
+            top: 24px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .sidebar-card {
+            border-radius: 22px;
+            padding: 22px;
+        }
+
+        .sidebar-card h2 {
+            font-size: 13px;
+            margin-bottom: 14px;
+            color: var(--muted-strong);
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .sidebar-card p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .docs-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .docs-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            color: var(--muted);
+            border: 1px solid transparent;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .docs-nav a::after {
+            content: '→';
+            color: rgba(20, 32, 51, 0.34);
+        }
+
+        .docs-nav a:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--border);
+        }
+
+        .docs-content {
+            min-width: 0;
+            display: grid;
+            gap: 18px;
+        }
+
+        .box {
+            border-radius: 24px;
+            padding: 28px;
+        }
+
+        .box h2 {
+            font-size: 24px;
+            letter-spacing: -0.03em;
+            margin-bottom: 10px;
+        }
+
+        .box h3 {
+            font-size: 17px;
+            margin-top: 18px;
+            margin-bottom: 10px;
+        }
+
+        .box p,
+        .box li {
+            color: var(--muted);
+        }
+
+        .box ul {
+            padding-left: 20px;
+        }
+
+        .box ul li + li {
+            margin-top: 8px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .section-header-copy p {
+            max-width: 700px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            margin-bottom: 8px;
+            color: var(--brand-deep);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .quickstart-layout,
+        .configuration-layout,
+        .overview-grid,
+        .limits-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .quickstart-layout,
+        .configuration-layout {
+            grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+        }
+
+        .overview-grid,
+        .limits-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .spring-boot-stack {
+            display: grid;
+            gap: 16px;
+        }
+
+        .pane,
+        .mini-card,
+        .callout {
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: var(--surface-strong);
+        }
+
+        .pane {
+            padding: 20px;
+        }
+
+        .mini-card {
+            padding: 18px;
+        }
+
+        .mini-card h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .mini-card p {
+            font-size: 14px;
+        }
+
+        .callout {
+            padding: 18px;
+            background: linear-gradient(180deg, rgba(0, 229, 255, 0.05), rgba(255, 255, 255, 0.02));
+        }
+
+        .callout h3 {
+            margin-top: 0;
+        }
+
+        .callout p + p {
+            margin-top: 10px;
+        }
+
+        .step-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .step-item {
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr);
+            gap: 12px;
+            align-items: start;
+            padding: 14px;
+            border-radius: 16px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--brand-soft);
+            color: var(--brand-deep);
+            font-weight: 700;
+        }
+
+        .step-copy strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text);
+        }
+
+        .step-copy p {
+            font-size: 14px;
+        }
+
+        .label-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .label-required {
+            background: rgba(255, 90, 54, 0.12);
+            color: var(--brand-deep);
+        }
+
+        .label-optional {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .code {
+            overflow-x: auto;
+            margin-top: 14px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: #0f172a;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(226, 232, 240, 0.8);
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .code-header::before {
+            content: '•••';
+            letter-spacing: 0.24em;
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .code-header-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .copy-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 76px;
+            padding: 7px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(226, 232, 240, 0.88);
+            cursor: pointer;
+            font: inherit;
+            font-size: 11px;
+            text-transform: none;
+            letter-spacing: 0;
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+        }
+
+        .copy-button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(0, 229, 255, 0.28);
+            color: #ffffff;
+        }
+
+        .copy-button.is-copied {
+            border-color: rgba(0, 229, 255, 0.35);
+            color: #a8f3ff;
+        }
+
+        .copy-button svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        pre {
+            margin: 0;
+            padding: 18px;
+            color: #e2e8f0;
+            font-size: 13px;
+            line-height: 1.75;
+            white-space: pre;
+        }
+
+        code {
+            color: #dbe4f0;
+        }
+
+        .inline-code {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--muted-strong);
+        }
+
+        .split-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .footer {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .footer-group {
+            padding: 20px 22px;
+            border-radius: 20px;
+            background: rgba(15, 17, 23, 0.86);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+        }
+
+        .footer-group h3 {
+            margin-bottom: 10px;
+            color: var(--muted-strong);
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+            color: var(--muted);
+        }
+
+        .footer-links a:hover,
+        .topbar-link:hover,
+        .topbar-back:hover {
+            color: var(--brand-deep);
+        }
+
+        @media (max-width: 1160px) {
+            .summary-grid,
+            .overview-grid,
+            .limits-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .docs-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .docs-sidebar {
+                position: static;
+            }
+
+            .docs-nav {
+                flex-direction: row;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 4px;
+            }
+
+            .docs-nav a {
+                white-space: nowrap;
+                min-width: max-content;
+            }
+        }
+
+        @media (max-width: 860px) {
+            .quickstart-layout,
+            .configuration-layout,
+            .split-list,
+            .footer {
+                grid-template-columns: 1fr;
+            }
+
+            .hero {
+                padding: 26px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .main {
+                padding: 20px 16px 56px;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .summary-grid,
+            .overview-grid,
+            .limits-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .box,
+            .sidebar-card,
+            .summary-card {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="main">
+    <div class="topbar">
+        <a class="topbar-back" href="/auth/login">← Back to login</a>
+        <div class="topbar-links">
+            <a class="topbar-link" href="/contact">Contact</a>
+            <a class="topbar-link" href="/privacy">Privacy</a>
+            <span class="topbar-updated">Updated: 2026-05-20</span>
+        </div>
+    </div>
+
+    <section class="hero">
+        <h1>Errly Docs for Java and Spring environments.</h1>
+        <p class="hero-copy">
+            Errly was designed to keep configuration intentionally simple: connect an API key, capture the first
+            error quickly, and then understand ingestion, alerts, and simple troubleshooting.
+        </p>
+        <div class="hero-actions">
+            <a class="button" href="#quickstart">Start with quickstart</a>
+            <a class="button-secondary" href="#troubleshooting">Go to troubleshooting</a>
+        </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Documentation highlights">
+        <article class="summary-card">
+            <div class="summary-badge">MVP Setup</div>
+            <h2>Minimal configuration</h2>
+            <p>Start with an API key only. The SDK handles the default ingestion route automatically.</p>
+        </article>
+        <article class="summary-card">
+            <div class="summary-badge">Java Support</div>
+            <h2>Spring Boot 2, 3, and plain Java</h2>
+            <p>Choose the package that matches your runtime and integrate without custom platform setup.</p>
+        </article>
+        <article class="summary-card">
+            <div class="summary-badge">Operations</div>
+            <h2>Ingestion and alerts</h2>
+            <p>Understand what gets captured, which channels can notify, and where plan limits apply.</p>
+        </article>
+        <article class="summary-card">
+            <div class="summary-badge">Support</div>
+            <h2>Troubleshoot faster</h2>
+            <p>Verify installation, activation, and dashboard visibility with the shortest debugging path.</p>
+        </article>
+    </section>
+
+    <div class="docs-shell">
+        <aside class="docs-sidebar">
+            <section class="sidebar-card">
+                <h2>On this page</h2>
+                <nav class="docs-nav" aria-label="Documentation sections">
+                    <a href="#overview">Overview</a>
+                    <a href="#quickstart">Quickstart</a>
+                    <a href="#spring-boot">Spring Boot Setup</a>
+                    <a href="#plain-java">Plain Java Setup</a>
+                    <a href="#configuration">Configuration</a>
+                    <a href="#alerts">Alerts</a>
+                    <a href="#retention">Retention and Limits</a>
+                    <a href="#troubleshooting">Troubleshooting</a>
+                </nav>
+            </section>
+
+            <section class="sidebar-card">
+                <h2>Recommended Path</h2>
+                <p>Create a project, copy the API key, install the matching package, then trigger a first exception to validate the integration end to end.</p>
+            </section>
+        </aside>
+
+        <div class="docs-content">
+            <section class="box" id="overview">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Overview</span>
+                        <h2>What this documentation covers</h2>
+                        <p>Everything needed for the main integration path, from installation to first ingestion and follow-up operational topics.</p>
+                    </div>
+                </div>
+                <div class="overview-grid">
+                    <article class="mini-card">
+                        <h3>Getting started</h3>
+                        <p>Create a project, generate an API key, and verify the first captured error on the dashboard.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>Java integration</h3>
+                        <p>Use the starter that matches Spring Boot 2 or 3, or fall back to plain Java when auto-configuration is not available.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>Product areas</h3>
+                        <p>Review ingestion flow, alert channels, retention behavior, AI analysis, and common troubleshooting checks.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="box" id="quickstart">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Quickstart</span>
+                        <h2>Fastest path to the first captured error</h2>
+                        <p>Use this path when the goal is to validate the integration end to end as quickly as possible.</p>
+                    </div>
+                </div>
+                <div class="quickstart-layout">
+                    <div class="pane">
+                        <div class="step-list">
+                            <article class="step-item">
+                                <div class="step-number">1</div>
+                                <div class="step-copy">
+                                    <strong>Create a project and copy the API key.</strong>
+                                    <p>The API key is the only mandatory setting for the MVP.</p>
+                                </div>
+                            </article>
+                            <article class="step-item">
+                                <div class="step-number">2</div>
+                                <div class="step-copy">
+                                    <strong>Install the Spring Boot starter or the plain Java package.</strong>
+                                    <p>Choose the setup path that matches your runtime and add the dependency.</p>
+                                </div>
+                            </article>
+                            <article class="step-item">
+                                <div class="step-number">3</div>
+                                <div class="step-copy">
+                                    <strong>Trigger a test exception and confirm it appears on the dashboard.</strong>
+                                    <p>If the event does not show up, continue with the troubleshooting checks below.</p>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box" id="spring-boot">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Spring Boot Setup</span>
+                        <h2>Use the starter that matches your runtime</h2>
+                        <p>Spring Boot is the recommended integration path because it gives you the shortest setup with built-in framework hooks.</p>
+                    </div>
+                </div>
+
+                <div class="spring-boot-stack">
+                    <article class="mini-card">
+                        <h3>Spring Boot 2</h3>
+                        <div class="code">
+                            <div class="code-header"><span class="code-header-label">Gradle</span></div>
+                            <pre>implementation 'io.github.gms92:errly-spring-boot2:0.1.1'</pre>
+                        </div>
+                        <div class="code">
+                            <div class="code-header"><span class="code-header-label">Maven</span></div>
+                            <pre>&lt;dependency&gt;
+  &lt;groupId&gt;io.github.gms92&lt;/groupId&gt;
+  &lt;artifactId&gt;errly-spring-boot2&lt;/artifactId&gt;
+  &lt;version&gt;0.1.1&lt;/version&gt;
+&lt;/dependency&gt;</pre>
+                        </div>
+                    </article>
+
+                    <article class="mini-card">
+                        <h3>Spring Boot 3</h3>
+                        <div class="code">
+                            <div class="code-header"><span class="code-header-label">Gradle</span></div>
+                            <pre>implementation 'io.github.gms92:errly-spring-boot3:0.1.1'</pre>
+                        </div>
+                        <div class="code">
+                            <div class="code-header"><span class="code-header-label">Maven</span></div>
+                            <pre>&lt;dependency&gt;
+  &lt;groupId&gt;io.github.gms92&lt;/groupId&gt;
+  &lt;artifactId&gt;errly-spring-boot3&lt;/artifactId&gt;
+  &lt;version&gt;0.1.1&lt;/version&gt;
+&lt;/dependency&gt;</pre>
+                        </div>
+                    </article>
+
+                    <article class="mini-card">
+                        <h3>Enable Errly</h3>
+                        <p>Add the annotation <span class="inline-code">@EnableErrly</span> once the dependency is installed.</p>
+                        <div class="code">
+                            <div class="code-header"><span class="code-header-label">Application.java</span></div>
+                            <pre>import io.errly.EnableErrly;
+
+@EnableErrly
+@SpringBootApplication
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}</pre>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="box" id="plain-java">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Plain Java Setup</span>
+                        <h2>Use manual sending outside Spring Boot auto-configuration</h2>
+                        <p>If your application does not use Spring Boot auto-configuration, send errors explicitly through the core package.</p>
+                    </div>
+                </div>
+
+                <div class="split-list">
+                    <div class="pane">
+                        <h3>Dependency</h3>
+                        <div class="code">
+                            <div class="code-header">Gradle</div>
+                            <pre>implementation 'io.github.gms92:errly-core:0.1.1'</pre>
+                        </div>
+                        <div class="code">
+                            <div class="code-header">Maven</div>
+                            <pre>&lt;dependency&gt;
+  &lt;groupId&gt;io.github.gms92&lt;/groupId&gt;
+  &lt;artifactId&gt;errly-core&lt;/artifactId&gt;
+  &lt;version&gt;0.1.1&lt;/version&gt;
+&lt;/dependency&gt;</pre>
+                        </div>
+                    </div>
+
+                    <div class="pane">
+                        <h3>Manual capture</h3>
+                        <div class="code">
+                            <div class="code-header">Java</div>
+                            <pre>ErrorSender errly = new ErrorSender(
+    "https://api.errly.io/errors",
+    "YOUR_API_KEY"
+);
+
+try {
+    runApplication();
+} catch (Exception ex) {
+    errly.sendAsync(ErrorPayload.from(ex));
+    throw ex;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box" id="configuration">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Configuration</span>
+                        <h2>MVP configuration surface</h2>
+                        <p>Keep setup intentionally small. Most operational behavior already uses SDK defaults and does not need to be configured for initial rollout.</p>
+                    </div>
+                </div>
+
+                <div class="configuration-layout">
+                    <div class="pane">
+                        <div class="code">
+                            <div class="code-header">application.yml</div>
+                            <pre>errly:
+  api-key: YOUR_API_KEY
+  enabled: false</pre>
+                        </div>
+                    </div>
+
+                    <div class="callout">
+                        <h3>Parameter guide</h3>
+                        <ul>
+                            <li><span class="inline-code">api-key</span> <span class="label label-required">Required</span>: project key generated by Errly. This is the only parameter you need to send errors.</li>
+                            <li><span class="inline-code">enabled</span> <span class="label label-optional">Optional</span>: SDK master switch. The default is <span class="inline-code">true</span>; set it to <span class="inline-code">false</span> only when you want to disable Errly explicitly, such as in local development.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box" id="alerts">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Alerts</span>
+                        <h2>Delivery channels and alert behavior</h2>
+                        <p>Errly supports multiple notification paths depending on plan and project settings.</p>
+                    </div>
+                </div>
+                <div class="overview-grid">
+                    <article class="mini-card">
+                        <h3>Email alerts</h3>
+                        <p>Email notifications are available for new errors and returned resolved errors.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>Chat integrations</h3>
+                        <p>Slack alerts work for connected Pro workspaces and Discord alerts work for connected Pro servers.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>Spike detection</h3>
+                        <p>Spike alerts can notify when the same error accelerates inside the recent time window.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="box" id="retention">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Retention and Limits</span>
+                        <h2>Plan boundaries at a glance</h2>
+                        <p>Retention, volume, and AI analysis availability change by subscription plan.</p>
+                    </div>
+                </div>
+                <div class="limits-grid">
+                    <article class="mini-card">
+                        <h3>Free plan</h3>
+                        <p>5,000 errors per period, 7-day retention, and 1 project.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>Pro plan</h3>
+                        <p>50,000 errors per period, 30-day retention, and 10 projects.</p>
+                    </article>
+                    <article class="mini-card">
+                        <h3>AI analysis</h3>
+                        <p>Available on Pro with a monthly analysis quota.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="box" id="troubleshooting">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Troubleshooting</span>
+                        <h2>Start with the shortest checks</h2>
+                        <p>When ingestion or activation does not behave as expected, validate the setup in this order.</p>
+                    </div>
+                </div>
+                <div class="step-list">
+                    <article class="step-item">
+                        <div class="step-number">1</div>
+                        <div class="step-copy">
+                            <strong>Verify the API key first.</strong>
+                            <p>If nothing appears on the dashboard, the API key is the first value to confirm.</p>
+                        </div>
+                    </article>
+                    <article class="step-item">
+                        <div class="step-number">2</div>
+                        <div class="step-copy">
+                            <strong>Confirm the Spring Boot integration activates.</strong>
+                            <p>Make sure <span class="inline-code">@EnableErrly</span> is present when you expect the starter to wire itself automatically.</p>
+                        </div>
+                    </article>
+                    <article class="step-item">
+                        <div class="step-number">3</div>
+                        <div class="step-copy">
+                            <strong>Retry with a controlled test exception.</strong>
+                            <p>A deliberate failure gives the fastest signal about whether ingestion is wired correctly end to end.</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="box">
+                <div class="section-header">
+                    <div class="section-header-copy">
+                        <span class="kicker">Next</span>
+                        <h2>Where to continue</h2>
+                        <p>This version keeps the main integration path compact. The next iteration can split this page into dedicated guides for Java setup, API behavior, alerts, and troubleshooting examples.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-group">
+            <h3>Product</h3>
+            <div class="footer-links">
+                <a href="/docs">Docs</a>
+                <a href="/contact">Contact</a>
+            </div>
+        </div>
+        <div class="footer-group">
+            <h3>Legal</h3>
+            <div class="footer-links">
+                <a href="/privacy">Privacy</a>
+                <a href="/terms">Terms</a>
+                <a href="/cookies">Cookies</a>
+                <a href="/subprocessors">Subprocessors</a>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+    document.querySelectorAll('.code').forEach((block) => {
+        const header = block.querySelector('.code-header');
+        const pre = block.querySelector('pre');
+        if (!header || !pre) return;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'copy-button';
+        button.setAttribute('aria-label', 'Copy code');
+        button.innerHTML = `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 1H6a2 2 0 0 0-2 2v12h2V3h10V1Zm3 4H10a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H10V7h9v14Z"></path>
+            </svg>
+            <span>Copy</span>
+        `;
+
+        button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(pre.textContent);
+                button.classList.add('is-copied');
+                button.querySelector('span').textContent = 'Copied';
+                window.setTimeout(() => {
+                    button.classList.remove('is-copied');
+                    button.querySelector('span').textContent = 'Copy';
+                }, 1800);
+            } catch (error) {
+                button.querySelector('span').textContent = 'Failed';
+                window.setTimeout(() => {
+                    button.querySelector('span').textContent = 'Copy';
+                }, 1800);
+            }
+        });
+
+        header.appendChild(button);
+    });
+</script>
+</body>
+</html>

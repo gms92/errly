@@ -51,6 +51,7 @@ spring:
 
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
+  privacy-contact-email: ${APP_PRIVACY_CONTACT_EMAIL:errly.alerts@gmail.com}
 
 errly:
   ingestion:

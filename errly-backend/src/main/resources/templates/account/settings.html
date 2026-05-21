@@ -276,6 +276,25 @@
             background: rgba(224,52,52,0.25);
             border-color: rgba(224,52,52,0.5);
         }
+
+        .legal-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+        }
+
+        .legal-links a {
+            font-size: 14px;
+            color: var(--text);
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            padding-bottom: 2px;
+        }
+
+        .legal-links a:hover {
+            color: #00e5ff;
+            border-color: #00e5ff;
+        }
     </style>
 </head>
 <body>
@@ -292,6 +311,8 @@
         <div class="nav-sep"></div>
         <a href="/dashboard" class="nav-link">← Dashboard</a>
         <div class="nav-right">
+            <a href="/docs">Docs</a>
+            <a href="/contact">Support</a>
             <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
             <a href="/auth/logout">Sign out</a>
         </div>
@@ -311,6 +332,17 @@
         <div class="card">
             <p class="section-label">Your account</p>
             <p class="info-row">Email: <span th:text="${email}"></span></p>
+        </div>
+
+        <div class="card">
+            <p class="section-label">Privacy and legal</p>
+            <div class="legal-links">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Use</a>
+                <a href="/cookies">Cookie Policy</a>
+                <a href="/subprocessors">Subprocessors</a>
+                <a href="/lgpd">Privacy Contact</a>
+            </div>
         </div>
 
         <div class="card plan" th:if="${plan != null and plan.name() == 'FREE'}">
