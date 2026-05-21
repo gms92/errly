@@ -18,10 +18,14 @@ import java.io.IOException;
 @Profile("dev")
 public class LocalDevAuthAutoLoginFilter extends OncePerRequestFilter {
 
-    private final LocalDevAuthProperties properties;
+    public static final String SESSION_EMAIL_KEY = "ERRLY_LOCAL_DEV_EMAIL";
 
-    public LocalDevAuthAutoLoginFilter(LocalDevAuthProperties properties) {
+    private final LocalDevAuthProperties properties;
+    private final LocalDevAccountCatalog accountCatalog;
+
+    public LocalDevAuthAutoLoginFilter(LocalDevAuthProperties properties, LocalDevAccountCatalog accountCatalog) {
         this.properties = properties;
+        this.accountCatalog = accountCatalog;
     }
 
     @Override
@@ -31,9 +35,9 @@ public class LocalDevAuthAutoLoginFilter extends OncePerRequestFilter {
         if (properties.enabled()
                 && isLoopbackRequest(request)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
-            request.getSession(true);
+            String email = resolveSessionEmail(request);
             var authentication = new UsernamePasswordAuthenticationToken(
-                    properties.email(),
+                    email,
                     null,
                     AuthorityUtils.createAuthorityList("ROLE_USER")
             );
@@ -42,6 +46,19 @@ public class LocalDevAuthAutoLoginFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String resolveSessionEmail(HttpServletRequest request) {
+        var session = request.getSession(true);
+        Object email = session.getAttribute(SESSION_EMAIL_KEY);
+        if (email instanceof String sessionEmail) {
+            return accountCatalog.findByEmail(sessionEmail)
+                    .map(LocalDevAccount::email)
+                    .orElseGet(accountCatalog::defaultEmail);
+        }
+        String defaultEmail = accountCatalog.defaultEmail();
+        session.setAttribute(SESSION_EMAIL_KEY, defaultEmail);
+        return defaultEmail;
     }
 
     private boolean isLoopbackRequest(HttpServletRequest request) {

@@ -25,15 +25,18 @@ import java.util.Map;
 public class LocalDevSampleDataBootstrap implements ApplicationRunner {
 
     private final LocalDevAuthProperties properties;
+    private final LocalDevAccountCatalog accountCatalog;
     private final UserRepositoryPort userRepository;
     private final ProjectRepositoryPort projectRepository;
     private final ErrorDocumentRepositoryPort errorRepository;
 
     public LocalDevSampleDataBootstrap(LocalDevAuthProperties properties,
+                                       LocalDevAccountCatalog accountCatalog,
                                        UserRepositoryPort userRepository,
                                        ProjectRepositoryPort projectRepository,
                                        ErrorDocumentRepositoryPort errorRepository) {
         this.properties = properties;
+        this.accountCatalog = accountCatalog;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.errorRepository = errorRepository;
@@ -45,13 +48,16 @@ public class LocalDevSampleDataBootstrap implements ApplicationRunner {
             return;
         }
 
-        User user = userRepository.findByEmail(properties.email().trim().toLowerCase()).orElse(null);
-        if (user == null) {
-            return;
-        }
+        for (LocalDevAccount account : accountCatalog.accounts()) {
+            User user = userRepository.findByEmail(account.email()).orElse(null);
+            if (user == null) {
+                continue;
+            }
 
-        Map<String, Project> projectsByName = ensureProjects(user);
-        seedErrors(projectsByName);
+            String accountKey = account.email().replace('@', '-').replace('.', '-');
+            Map<String, Project> projectsByName = ensureProjects(user);
+            seedErrors(accountKey, projectsByName);
+        }
     }
 
     private Map<String, Project> ensureProjects(User user) {
@@ -78,65 +84,65 @@ public class LocalDevSampleDataBootstrap implements ApplicationRunner {
         byName.put(projectName, projectRepository.save(project));
     }
 
-    private void seedErrors(Map<String, Project> projectsByName) {
-        seedError("seed-error-001", projectsByName.get("java-invoice"), "java.lang.NullPointerException",
+    private void seedErrors(String accountKey, Map<String, Project> projectsByName) {
+        seedError(accountKey + "-seed-error-001", projectsByName.get("java-invoice"), "java.lang.NullPointerException",
                 "Cannot invoke InvoiceMapper.toDto() because invoice is null",
                 "com.errly.invoice.InvoiceService", "render", 87, 18, 4,
                 ErrorAnalysisStatus.COMPLETED, "Backend Bug",
                 "The invoice rendering path dereferences a null invoice before validating the repository result.",
                 "Inspect InvoiceService.render and validate the repository lookup before calling InvoiceMapper.toDto.",
                 "/api/invoices/884/download", "GET");
-        seedError("seed-error-002", projectsByName.get("java-invoice"), "org.postgresql.util.PSQLException",
+        seedError(accountKey + "-seed-error-002", projectsByName.get("java-invoice"), "org.postgresql.util.PSQLException",
                 "ERROR: deadlock detected",
                 "com.errly.invoice.PaymentSettlementJob", "run", 58, 9, 14,
                 ErrorAnalysisStatus.COMPLETED, "Database",
                 "Concurrent settlement updates are locking rows in conflicting order.",
                 "Review transactional ordering in PaymentSettlementJob and enforce deterministic row update sequence.",
                 "/jobs/payment-settlement", "POST");
-        seedError("seed-error-003", projectsByName.get("java-invoice"), "org.springframework.web.client.HttpServerErrorException$BadGateway",
+        seedError(accountKey + "-seed-error-003", projectsByName.get("java-invoice"), "org.springframework.web.client.HttpServerErrorException$BadGateway",
                 "502 Bad Gateway from tax provider",
                 "com.errly.invoice.TaxProviderClient", "issue", 112, 11, 8,
                 ErrorAnalysisStatus.FAILED, null, null, null,
                 "/api/invoices/issue", "POST");
-        seedError("seed-error-004", projectsByName.get("checkout-api"), "java.lang.IllegalStateException",
+        seedError(accountKey + "-seed-error-004", projectsByName.get("checkout-api"), "java.lang.IllegalStateException",
                 "Stripe customer id missing for paid subscription",
                 "com.errly.checkout.BillingService", "createPortal", 64, 7, 18,
                 ErrorAnalysisStatus.COMPLETED, "Billing",
                 "The paid subscription path reaches Stripe portal creation without a persisted customer id.",
                 "Inspect subscription upgrade flow and ensure Stripe customer id is stored before allowing portal access.",
                 "/billing/portal", "POST");
-        seedError("seed-error-005", projectsByName.get("checkout-api"), "java.net.SocketTimeoutException",
+        seedError(accountKey + "-seed-error-005", projectsByName.get("checkout-api"), "java.net.SocketTimeoutException",
                 "Read timed out",
                 "com.errly.checkout.InventoryGateway", "reserve", 91, 14, 6,
                 ErrorAnalysisStatus.COMPLETED, "External Dependency",
                 "Inventory reservation waits too long on an external service and exhausts the read timeout.",
                 "Check latency and timeout settings for InventoryGateway.reserve and consider retries or circuit breaking.",
                 "/api/checkout", "POST");
-        seedError("seed-error-006", projectsByName.get("checkout-api"), "com.fasterxml.jackson.core.JsonParseException",
+        seedError(accountKey + "-seed-error-006", projectsByName.get("checkout-api"), "com.fasterxml.jackson.core.JsonParseException",
                 "Unexpected character ('<' (code 60))",
                 "com.errly.checkout.WebhookController", "handle", 52, 5, 90,
                 ErrorAnalysisStatus.SKIPPED, null, null, null,
                 "/webhooks/partner", "POST");
-        seedError("seed-error-007", projectsByName.get("worker-sync"), "java.lang.IllegalArgumentException",
+        seedError(accountKey + "-seed-error-007", projectsByName.get("worker-sync"), "java.lang.IllegalArgumentException",
                 "Kafka offset 4412 is behind committed offset 4418",
                 "com.errly.sync.OffsetCoordinator", "commit", 33, 6, 40,
                 ErrorAnalysisStatus.COMPLETED, "Concurrency",
                 "A stale worker is attempting to commit an older Kafka offset after another worker already advanced the stream.",
                 "Trace worker ownership and rebalance handling around OffsetCoordinator.commit to prevent stale offset commits.",
                 "/workers/sync/commit", "POST");
-        seedError("seed-error-008", projectsByName.get("worker-sync"), "com.mongodb.MongoSocketReadTimeoutException",
+        seedError(accountKey + "-seed-error-008", projectsByName.get("worker-sync"), "com.mongodb.MongoSocketReadTimeoutException",
                 "Timeout while receiving message",
                 "com.errly.sync.SyncProjectionRepository", "persist", 74, 4, 55,
                 ErrorAnalysisStatus.FAILED, null, null, null,
                 "/workers/sync/projection", "POST");
-        seedError("seed-error-009", projectsByName.get("discord-bot"), "discord4j.rest.http.client.ClientException",
+        seedError(accountKey + "-seed-error-009", projectsByName.get("discord-bot"), "discord4j.rest.http.client.ClientException",
                 "Missing Access",
                 "com.errly.discord.DiscordAlertPublisher", "send", 49, 12, 13,
                 ErrorAnalysisStatus.COMPLETED, "Permissions",
                 "The bot is trying to publish into a channel where it no longer has permission.",
                 "Verify bot role permissions and channel access before publishing Discord alerts.",
                 "/alerts/discord/send", "POST");
-        seedError("seed-error-010", projectsByName.get("discord-bot"), "java.lang.RuntimeException",
+        seedError(accountKey + "-seed-error-010", projectsByName.get("discord-bot"), "java.lang.RuntimeException",
                 "AI summary payload exceeded Discord message limit",
                 "com.errly.discord.DiscordMessageFormatter", "format", 28, 3, 200,
                 ErrorAnalysisStatus.COMPLETED, "Formatting",

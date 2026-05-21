@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev Accounts — Errly</title>
+    <style>
+        :root {
+            --bg: #090b10;
+            --surface: #121722;
+            --border: rgba(255,255,255,0.08);
+            --text: #edf1f7;
+            --muted: #94a0b2;
+            --accent: #00e5ff;
+            --accent-2: #e03434;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "DM Sans", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(224,52,52,0.15), transparent 26%),
+                radial-gradient(circle at top right, rgba(0,229,255,0.08), transparent 22%),
+                linear-gradient(180deg, #0d1118 0%, var(--bg) 100%);
+            color: var(--text);
+        }
+        .page {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 32px 20px 56px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.3);
+        }
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2rem, 4vw, 3rem);
+            letter-spacing: -0.04em;
+        }
+        p {
+            color: var(--muted);
+            margin: 0 0 18px;
+            line-height: 1.6;
+        }
+        .list {
+            display: grid;
+            gap: 14px;
+            margin-top: 22px;
+        }
+        .account {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: center;
+            padding: 18px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.02);
+        }
+        .account.is-active {
+            border-color: rgba(0,229,255,0.4);
+            background: rgba(0,229,255,0.06);
+        }
+        .meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .label {
+            font-weight: 700;
+            color: var(--text);
+        }
+        .email, .plan {
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge {
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            background: rgba(224,52,52,0.14);
+            color: #ff8f8f;
+        }
+        .badge.pro {
+            background: rgba(0,229,255,0.14);
+            color: var(--accent);
+        }
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 0 16px;
+            border-radius: 999px;
+            text-decoration: none;
+            color: #071017;
+            background: var(--accent);
+            font-weight: 700;
+        }
+        .button.secondary {
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+        }
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+        @media (max-width: 720px) {
+            .account {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page">
+    <section class="card">
+        <h1>Dev Accounts</h1>
+        <p>Use this page in the local dev environment to switch quickly between the seeded FREE and PRO accounts.</p>
+
+        <div class="top-actions">
+            <a class="button secondary" href="/dashboard">Back to dashboard</a>
+        </div>
+
+        <div class="list">
+            <div th:each="account : ${accounts}"
+                 class="account"
+                 th:classappend="${account.email() == currentEmail} ? ' is-active' : ''">
+                <div class="meta">
+                    <span class="label" th:text="${account.label()}">Local Dev PRO</span>
+                    <span class="email" th:text="${account.email()}">localdev@errly.local</span>
+                    <span class="plan">Plan: <span th:text="${account.plan()}">PRO</span></span>
+                </div>
+                <div class="actions">
+                    <span class="badge"
+                          th:classappend="${account.plan().name() == 'PRO'} ? ' pro' : ''"
+                          th:text="${account.plan()}">PRO</span>
+                    <a class="button"
+                       th:if="${account.email() != currentEmail}"
+                       th:href="@{/dev/accounts/switch(email=${account.email()},redirectTo='/dashboard')}">Use this account</a>
+                    <span th:if="${account.email() == currentEmail}" class="button secondary">Current account</span>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

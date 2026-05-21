@@ -22,15 +22,18 @@ import java.time.ZoneOffset;
 public class LocalDevAuthBootstrap implements ApplicationRunner {
 
     private final LocalDevAuthProperties properties;
+    private final LocalDevAccountCatalog accountCatalog;
     private final UserRepositoryPort userRepository;
     private final SubscriptionRepositoryPort subscriptionRepository;
     private final PasswordEncoderPort passwordEncoder;
 
     public LocalDevAuthBootstrap(LocalDevAuthProperties properties,
+                                 LocalDevAccountCatalog accountCatalog,
                                  UserRepositoryPort userRepository,
                                  SubscriptionRepositoryPort subscriptionRepository,
                                  PasswordEncoderPort passwordEncoder) {
         this.properties = properties;
+        this.accountCatalog = accountCatalog;
         this.userRepository = userRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.passwordEncoder = passwordEncoder;
@@ -42,29 +45,32 @@ public class LocalDevAuthBootstrap implements ApplicationRunner {
             return;
         }
 
-        String normalizedEmail = properties.email().trim().toLowerCase();
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseGet(() -> createUser(normalizedEmail));
+        for (LocalDevAccount account : accountCatalog.accounts()) {
+            User user = userRepository.findByEmail(account.email())
+                    .orElseGet(() -> createUser(account));
 
-        if (subscriptionRepository.findByUserId(user.getId()).isEmpty()) {
-            subscriptionRepository.save(newSubscription(user.getId()));
+            Subscription subscription = subscriptionRepository.findByUserId(user.getId())
+                    .orElseGet(() -> newSubscription(user.getId(), account.plan()));
+
+            subscription.setPlan(account.plan());
+            subscriptionRepository.save(subscription);
         }
     }
 
-    private User createUser(String email) {
+    private User createUser(LocalDevAccount account) {
         User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(properties.password()));
+        user.setEmail(account.email());
+        user.setPasswordHash(passwordEncoder.encode(account.password()));
         return userRepository.save(user);
     }
 
-    private Subscription newSubscription(String userId) {
+    private Subscription newSubscription(String userId, Plan plan) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         int anchorDay = Math.min(today.getDayOfMonth(), 28);
 
         Subscription subscription = new Subscription();
         subscription.setUserId(userId);
-        subscription.setPlan(Plan.FREE);
+        subscription.setPlan(plan);
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setBillingAnchorDay(anchorDay);
         subscription.setCurrentPeriodStart(today);

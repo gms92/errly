@@ -23,7 +23,8 @@ class LocalDevAuthAutoLoginFilterTest {
     @Test
     void authenticatesLoopbackRequestWhenEnabled() throws ServletException, IOException {
         LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
-                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"),
+                new LocalDevAccountCatalog(new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"))
         );
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dashboard");
         request.setRemoteAddr("127.0.0.1");
@@ -38,7 +39,8 @@ class LocalDevAuthAutoLoginFilterTest {
     @Test
     void createsSessionForLoopbackRequestWhenEnabled() throws ServletException, IOException {
         LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
-                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"),
+                new LocalDevAccountCatalog(new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"))
         );
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dashboard");
         request.setRemoteAddr("127.0.0.1");
@@ -51,7 +53,8 @@ class LocalDevAuthAutoLoginFilterTest {
     @Test
     void doesNotAuthenticateNonLoopbackRequest() throws ServletException, IOException {
         LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
-                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"),
+                new LocalDevAccountCatalog(new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"))
         );
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dashboard");
         request.setRemoteAddr("192.168.0.10");
@@ -64,7 +67,8 @@ class LocalDevAuthAutoLoginFilterTest {
     @Test
     void preservesExistingAuthentication() throws ServletException, IOException {
         LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
-                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123")
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"),
+                new LocalDevAccountCatalog(new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"))
         );
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("real-user@example.com", null)
@@ -76,5 +80,22 @@ class LocalDevAuthAutoLoginFilterTest {
 
         assertThat(SecurityContextHolder.getContext().getAuthentication().getName())
                 .isEqualTo("real-user@example.com");
+    }
+
+    @Test
+    void usesSessionSelectedDevAccountWhenPresent() throws ServletException, IOException {
+        LocalDevAuthAutoLoginFilter filter = new LocalDevAuthAutoLoginFilter(
+                new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"),
+                new LocalDevAccountCatalog(new LocalDevAuthProperties(true, "localdev@errly.local", "secret123"))
+        );
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dashboard");
+        request.setRemoteAddr("127.0.0.1");
+        request.getSession(true).setAttribute(LocalDevAuthAutoLoginFilter.SESSION_EMAIL_KEY, "localdev-free@errly.local");
+
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getName())
+                .isEqualTo("localdev-free@errly.local");
     }
 }
