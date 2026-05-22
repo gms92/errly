@@ -137,6 +137,61 @@
             margin-bottom: 20px;
         }
 
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+            color: var(--text);
+            flex-shrink: 0;
+        }
+
+        .section-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .section-icon--email {
+            border-color: rgba(224,52,52,0.22);
+            background: linear-gradient(180deg, rgba(224,52,52,0.18), rgba(255,255,255,0.03));
+        }
+
+        .section-icon--slack {
+            border-color: rgba(224,52,52,0.22);
+            background: linear-gradient(180deg, rgba(224,52,52,0.18), rgba(255,255,255,0.03));
+        }
+
+        .section-icon--discord {
+            border-color: rgba(224,52,52,0.22);
+            background: linear-gradient(180deg, rgba(224,52,52,0.18), rgba(255,255,255,0.03));
+        }
+
+        .section-heading-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .section-heading-title {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            line-height: 1.1;
+        }
+
         /* Toggle row */
         .toggle-row {
             display: flex;
@@ -516,7 +571,17 @@
 
         <div class="stack">
         <div class="card">
-            <p class="section-label">Email alerts</p>
+            <div class="section-heading">
+                <span class="section-icon section-icon--email" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3.75 6.75h16.5v10.5H3.75V6.75Z" stroke="currentColor" stroke-width="1.7" rx="2"/>
+                        <path d="m5.25 8.25 6.75 5.25 6.75-5.25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <div class="section-heading-text">
+                    <p class="section-heading-title">Email alerts</p>
+                </div>
+            </div>
 
             <form id="alert-form">
                 <div class="toggle-row">
@@ -545,7 +610,23 @@
             </form>
         </div>
         <div class="card">
-            <p class="section-label">Slack alerts</p>
+            <div class="section-heading">
+                <span class="section-icon section-icon--slack" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="9.2" width="7.2" height="3.6" rx="1.8" fill="#36C5F0"/>
+                        <rect x="7.6" y="4" width="3.6" height="7.2" rx="1.8" fill="#36C5F0"/>
+                        <rect x="12.8" y="4" width="3.6" height="7.2" rx="1.8" fill="#2EB67D"/>
+                        <rect x="12.8" y="9.2" width="7.2" height="3.6" rx="1.8" fill="#2EB67D"/>
+                        <rect x="12.8" y="12.8" width="7.2" height="3.6" rx="1.8" fill="#ECB22E"/>
+                        <rect x="12.8" y="12.8" width="3.6" height="7.2" rx="1.8" fill="#ECB22E"/>
+                        <rect x="7.6" y="12.8" width="3.6" height="7.2" rx="1.8" fill="#E01E5A"/>
+                        <rect x="4" y="12.8" width="7.2" height="3.6" rx="1.8" fill="#E01E5A"/>
+                    </svg>
+                </span>
+                <div class="section-heading-text">
+                    <p class="section-heading-title">Slack alerts</p>
+                </div>
+            </div>
             <form id="slack-alert-form">
                 <div class="status-box">
                     <strong>Plan</strong>
@@ -608,7 +689,19 @@
             </form>
         </div>
         <div class="card">
-            <p class="section-label">Discord alerts</p>
+            <div class="section-heading">
+                <span class="section-icon section-icon--discord" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M7.05 7.2c1.42-.66 3.08-1 4.95-1 1.87 0 3.53.34 4.95 1l1.28 2.6c.86 1.02 1.32 2.22 1.32 3.53 0 1.16-.21 2.2-.63 3.13l-2.7 1.67-1.05-1.67c-1 .27-2.05.4-3.17.4-1.12 0-2.17-.13-3.17-.4l-1.05 1.67-2.7-1.67c-.42-.93-.63-1.97-.63-3.13 0-1.31.46-2.51 1.32-3.53l1.28-2.6Z" fill="currentColor"/>
+                        <circle cx="10.45" cy="12.8" r="1.05" fill="#0f1117"/>
+                        <circle cx="13.55" cy="12.8" r="1.05" fill="#0f1117"/>
+                        <path d="M8.65 14.75c1.14.7 2.26 1 3.35 1 1.09 0 2.21-.3 3.35-1" stroke="#0f1117" stroke-width="1.25" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div class="section-heading-text">
+                    <p class="section-heading-title">Discord alerts</p>
+                </div>
+            </div>
             <form id="discord-alert-form">
                 <div class="status-box">
                     <strong>Plan</strong>
