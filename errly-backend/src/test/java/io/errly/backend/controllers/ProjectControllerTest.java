@@ -145,9 +145,7 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Add Errly bot to this server")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordBotAccess(errorBody.message, errorBody.botInviteUrl)")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("clearDiscordBotAccess()")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("setButtonLoading(refreshChannelsBtn, true, 'Refreshing…')")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("setButtonLoading(refreshDiscordGuildsBtn, true, 'Refreshing…')")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("clearDiscordBotAccess()")));
     }
 
     @Test

@@ -706,7 +706,6 @@
                         <div class="slack-actions">
                             <a th:href="@{/slack/connect(projectId=${project.id})}" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
                             <button type="button" id="disconnect-slack-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Disconnect workspace</button>
-                            <button type="button" id="refresh-channels-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Refresh channels</button>
                         </div>
 
                         <div id="slack-channel-fields"
@@ -793,7 +792,6 @@
                         <div class="slack-actions">
                             <a th:href="@{/discord/connect(projectId=${project.id})}" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
                             <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
-                            <button type="button" id="refresh-discord-guilds-btn" class="secondary-btn" th:if="${discordConnection != null}">Refresh servers</button>
                         </div>
 
                         <div id="discord-channel-fields"
@@ -861,7 +859,6 @@
         const slackAdvancedSection = document.getElementById('slack-advanced-section');
         const slackFeedback = document.getElementById('slack-feedback');
         const disconnectSlackBtn = document.getElementById('disconnect-slack-btn');
-        const refreshChannelsBtn = document.getElementById('refresh-channels-btn');
         const discordForm = document.getElementById('discord-alert-form');
         const discordToggle = document.getElementById('discord-alerts-toggle');
         const discordGuildSelect = document.getElementById('discord-guild-select');
@@ -874,7 +871,6 @@
         const discordBotAccessMessage = document.getElementById('discord-bot-access-message');
         const discordBotInviteBtn = document.getElementById('discord-bot-invite-btn');
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
-        const refreshDiscordGuildsBtn = document.getElementById('refresh-discord-guilds-btn');
         const emailFields = document.getElementById('email-fields');
         let slackChannels = [];
 
@@ -1049,7 +1045,6 @@
                 }
                 if (plan !== 'FREE' && slackToggle && slackToggle.checked && slackChannels.length > 0 && !findSlackChannel(slackChannelInput.value)) {
                     const message = `Slack channel not found: ${slackChannelInput.value.trim()}`;
-                    showSlackFeedback(message);
                     showSlackChannelError(message);
                     return;
                 }
@@ -1302,17 +1297,6 @@
             }
         }
 
-        if (refreshChannelsBtn) {
-            refreshChannelsBtn.addEventListener('click', async () => {
-                setButtonLoading(refreshChannelsBtn, true, 'Refreshing…');
-                try {
-                    await loadSlackChannels();
-                } finally {
-                    setButtonLoading(refreshChannelsBtn, false, 'Refreshing…');
-                }
-            });
-        }
-
         if (slackChannelInput) {
             slackChannelInput.addEventListener('input', () => {
                 clearSlackFeedback();
@@ -1332,18 +1316,6 @@
                     }
                 } finally {
                     setButtonLoading(disconnectSlackBtn, false, 'Disconnecting…');
-                }
-            });
-        }
-
-        if (refreshDiscordGuildsBtn) {
-            refreshDiscordGuildsBtn.addEventListener('click', async () => {
-                setButtonLoading(refreshDiscordGuildsBtn, true, 'Refreshing…');
-                try {
-                    await loadDiscordGuilds();
-                    await loadDiscordChannels();
-                } finally {
-                    setButtonLoading(refreshDiscordGuildsBtn, false, 'Refreshing…');
                 }
             });
         }
