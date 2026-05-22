@@ -114,6 +114,7 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-channel-fields")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Slack channel")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("private-incidents")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"slack-advanced-section\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-heading")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--email")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--slack")))
@@ -123,14 +124,18 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("box-shadow: 0 10px 24px rgba(0,0,0,0.22)")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.hidden = !shouldShow")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.style.display = shouldShow ? 'block' : 'none'")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("updateSlackAdvancedSectionVisibility()")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"discord-advanced-section\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discordChannelFields.hidden = !shouldShow")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("updateDiscordAdvancedSectionVisibility()")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Discord channel")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("prod-errors")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-guild-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-error")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("integration-feedback integration-feedback--error")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-bot-access-panel")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Add Errly bot to this server")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")))
@@ -158,6 +163,36 @@ class ProjectControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/slack/connect?projectId=proj-1\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/discord/connect?projectId=proj-1\"")));
+    }
+
+    @Test
+    void settingsPageSavesEachAlertSectionIndependently() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.PRO, "user-1");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectEmailSettings(), 'email');")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectSlackSettings(), 'slack');")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectDiscordSettings(), 'discord');")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-text-input")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectSlackSettings()"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectDiscordSettings()"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Type a Slack channel before enabling Slack alerts.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('The typed Slack channel does not exist in this workspace.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Select a Discord server before enabling Discord alerts.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Select a Discord channel before enabling Discord alerts.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Slack workspace.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Discord.')"))));
     }
 
     @Test

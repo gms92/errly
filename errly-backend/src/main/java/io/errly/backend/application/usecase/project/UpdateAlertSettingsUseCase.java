@@ -49,15 +49,15 @@ public class UpdateAlertSettingsUseCase {
         this.slackProperties = slackProperties;
     }
 
-    public record Input(String projectId, String requestingUserId, boolean alertsEnabled,
+    public record Input(String projectId, String requestingUserId, Boolean alertsEnabled,
                         List<String> alertEmails,
-                        boolean slackAlertsEnabled, String slackChannelId, String slackChannelName,
-                        boolean discordAlertsEnabled, String discordGuildId, String discordGuildName,
+                        Boolean slackAlertsEnabled, String slackChannelId, String slackChannelName,
+                        Boolean discordAlertsEnabled, String discordGuildId, String discordGuildName,
                         String discordChannelId, String discordChannelName) {}
 
     public void execute(Input input) {
         log.info("Updating alert settings projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={}",
-                input.projectId(), input.requestingUserId(), input.alertsEnabled(), input.alertEmails().size(),
+                input.projectId(), input.requestingUserId(), input.alertsEnabled(), input.alertEmails() != null ? input.alertEmails().size() : null,
                 input.slackAlertsEnabled(), input.discordAlertsEnabled());
         Project project = projectRepository.findById(input.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + input.projectId()));
@@ -69,20 +69,30 @@ public class UpdateAlertSettingsUseCase {
 
         Subscription subscription = subscriptionRepository.findByUserId(input.requestingUserId())
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
-        validateEmailSettings(input, subscription.getPlan());
+        boolean emailSettingsRequested = emailSettingsRequested(input);
+        boolean slackSettingsRequested = slackSettingsRequested(input);
+        boolean discordSettingsRequested = discordSettingsRequested(input);
+
+        validateEmailSettings(input, subscription.getPlan(), emailSettingsRequested);
         ResolvedSlackChannel resolvedSlackChannel = resolveSlackChannel(input, subscription.getPlan());
         ResolvedDiscordChannel resolvedDiscordChannel = resolveDiscordChannel(input, subscription.getPlan());
 
-        project.setAlertEmailsEnabled(input.alertsEnabled());
-        project.setAlertEmails(input.alertEmails());
-        project.setSlackAlertsEnabled(input.slackAlertsEnabled());
-        project.setSlackChannelId(resolvedSlackChannel != null ? resolvedSlackChannel.id() : null);
-        project.setSlackChannelName(resolvedSlackChannel != null ? resolvedSlackChannel.name() : null);
-        project.setDiscordAlertsEnabled(input.discordAlertsEnabled());
-        project.setDiscordGuildId(resolvedDiscordChannel != null ? resolvedDiscordChannel.guildId() : null);
-        project.setDiscordGuildName(resolvedDiscordChannel != null ? resolvedDiscordChannel.guildName() : null);
-        project.setDiscordChannelId(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelId() : null);
-        project.setDiscordChannelName(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelName() : null);
+        if (emailSettingsRequested) {
+            project.setAlertEmailsEnabled(Boolean.TRUE.equals(input.alertsEnabled()));
+            project.setAlertEmails(input.alertEmails() != null ? input.alertEmails() : List.of());
+        }
+        if (slackSettingsRequested) {
+            project.setSlackAlertsEnabled(Boolean.TRUE.equals(input.slackAlertsEnabled()));
+            project.setSlackChannelId(resolvedSlackChannel != null ? resolvedSlackChannel.id() : null);
+            project.setSlackChannelName(resolvedSlackChannel != null ? resolvedSlackChannel.name() : null);
+        }
+        if (discordSettingsRequested) {
+            project.setDiscordAlertsEnabled(Boolean.TRUE.equals(input.discordAlertsEnabled()));
+            project.setDiscordGuildId(resolvedDiscordChannel != null ? resolvedDiscordChannel.guildId() : null);
+            project.setDiscordGuildName(resolvedDiscordChannel != null ? resolvedDiscordChannel.guildName() : null);
+            project.setDiscordChannelId(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelId() : null);
+            project.setDiscordChannelName(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelName() : null);
+        }
         projectRepository.save(project);
         log.info("Alert settings persisted projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={}",
                 project.getId(), input.requestingUserId(), project.isAlertEmailsEnabled(), project.getAlertEmails().size(),
@@ -91,17 +101,19 @@ public class UpdateAlertSettingsUseCase {
                 project.getDiscordChannelId(), project.getDiscordChannelName());
     }
 
-    private void validateEmailSettings(Input input, Plan plan) {
+    private void validateEmailSettings(Input input, Plan plan, boolean emailSettingsRequested) {
+        if (!emailSettingsRequested) {
+            return;
+        }
         int alertEmailLimit = PlanLimits.alertEmailRecipientLimitForPlan(plan);
-        if (input.alertEmails().size() > alertEmailLimit) {
+        int requestedAlertEmailCount = input.alertEmails() != null ? input.alertEmails().size() : 0;
+        if (requestedAlertEmailCount > alertEmailLimit) {
             throw new IllegalStateException("Alert email recipient limit reached for current plan");
         }
     }
 
     private ResolvedSlackChannel resolveSlackChannel(Input input, Plan plan) {
-        boolean requestedSlackConfiguration = input.slackAlertsEnabled()
-                || trimToNull(input.slackChannelId()) != null
-                || trimToNull(input.slackChannelName()) != null;
+        boolean requestedSlackConfiguration = slackSettingsRequested(input);
 
         if (!requestedSlackConfiguration) {
             log.info("Slack alert configuration skipped userId={} reason=no_slack_settings_requested", input.requestingUserId());
@@ -115,9 +127,13 @@ public class UpdateAlertSettingsUseCase {
 
         String requestedChannelId = trimToNull(input.slackChannelId());
         String requestedChannelName = trimToNull(input.slackChannelName());
-        if (input.slackAlertsEnabled() && requestedChannelId == null && requestedChannelName == null) {
+        if (Boolean.TRUE.equals(input.slackAlertsEnabled()) && requestedChannelId == null && requestedChannelName == null) {
             log.warn("Slack alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
             throw new IllegalArgumentException("Slack channel is required");
+        }
+
+        if (!Boolean.TRUE.equals(input.slackAlertsEnabled())) {
+            return null;
         }
 
         List<SlackApiClient.Channel> channels = listAvailableSlackChannels(input.requestingUserId());
@@ -164,11 +180,7 @@ public class UpdateAlertSettingsUseCase {
     }
 
     private ResolvedDiscordChannel resolveDiscordChannel(Input input, Plan plan) {
-        boolean requestedDiscordConfiguration = input.discordAlertsEnabled()
-                || trimToNull(input.discordGuildId()) != null
-                || trimToNull(input.discordGuildName()) != null
-                || trimToNull(input.discordChannelId()) != null
-                || trimToNull(input.discordChannelName()) != null;
+        boolean requestedDiscordConfiguration = discordSettingsRequested(input);
 
         if (!requestedDiscordConfiguration) {
             log.info("Discord alert configuration skipped userId={} reason=no_discord_settings_requested", input.requestingUserId());
@@ -189,14 +201,18 @@ public class UpdateAlertSettingsUseCase {
         log.info("Resolving Discord alert target userId={} requestedGuildId={} requestedGuildName={} requestedChannelId={} requestedChannelName={}",
                 input.requestingUserId(), requestedGuildId, requestedGuildName, requestedChannelId, requestedChannelName);
 
-        if (input.discordAlertsEnabled() && requestedGuildId == null && requestedGuildName == null) {
+        if (Boolean.TRUE.equals(input.discordAlertsEnabled()) && requestedGuildId == null && requestedGuildName == null) {
             log.warn("Discord alert configuration rejected userId={} reason=missing_guild_selection", input.requestingUserId());
             throw new IllegalArgumentException("Discord guild is required");
         }
 
-        if (input.discordAlertsEnabled() && requestedChannelId == null && requestedChannelName == null) {
+        if (Boolean.TRUE.equals(input.discordAlertsEnabled()) && requestedChannelId == null && requestedChannelName == null) {
             log.warn("Discord alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
             throw new IllegalArgumentException("Discord channel is required");
+        }
+
+        if (!Boolean.TRUE.equals(input.discordAlertsEnabled())) {
+            return null;
         }
 
         List<DiscordApiClient.Guild> guilds = discordApiClient.listGuilds(connection.getAccessToken());
@@ -240,6 +256,24 @@ public class UpdateAlertSettingsUseCase {
 
     private String requestedDiscordValue(String requestedId, String requestedName) {
         return requestedName != null ? requestedName : requestedId;
+    }
+
+    private boolean emailSettingsRequested(Input input) {
+        return input.alertsEnabled() != null || input.alertEmails() != null;
+    }
+
+    private boolean slackSettingsRequested(Input input) {
+        return input.slackAlertsEnabled() != null
+                || trimToNull(input.slackChannelId()) != null
+                || trimToNull(input.slackChannelName()) != null;
+    }
+
+    private boolean discordSettingsRequested(Input input) {
+        return input.discordAlertsEnabled() != null
+                || trimToNull(input.discordGuildId()) != null
+                || trimToNull(input.discordGuildName()) != null
+                || trimToNull(input.discordChannelId()) != null
+                || trimToNull(input.discordChannelName()) != null;
     }
 
     private String trimToNull(String value) {

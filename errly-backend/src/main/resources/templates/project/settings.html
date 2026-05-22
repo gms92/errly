@@ -267,6 +267,9 @@
         #email-fields.visible { display: block; }
         .channel-fields[hidden] { display: none !important; }
         .channel-fields.visible { display: block; }
+        .integration-advanced-section[hidden] { display: none !important; }
+        .integration-advanced-section.visible { display: block; }
+        .integration-advanced-section { margin-top: 18px; }
 
         .email-chips {
             display: flex;
@@ -445,7 +448,7 @@
             box-shadow: none;
         }
 
-        .slack-select {
+        .integration-control {
             width: 100%;
             background: rgba(8,10,14,0.92);
             border: 1px solid var(--border);
@@ -454,13 +457,33 @@
             color: var(--text);
             margin-bottom: 16px;
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+            font: inherit;
         }
 
-        input.slack-select {
+        select.integration-control {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image:
+                linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+            background-position:
+                calc(100% - 18px) calc(50% - 2px),
+                calc(100% - 12px) calc(50% - 2px);
+            background-size: 6px 6px, 6px 6px;
+            background-repeat: no-repeat;
+            padding-right: 36px;
+        }
+
+        input.integration-control.slack-text-input {
             appearance: none;
             -webkit-appearance: none;
             -moz-appearance: none;
             background-image: none;
+        }
+
+        input.integration-control.slack-text-input::-webkit-calendar-picker-indicator {
+            display: none !important;
         }
 
         .field-help {
@@ -473,6 +496,20 @@
             margin: -8px 0 12px;
             font-size: 12px;
             color: #ff8f8f;
+        }
+
+        .integration-feedback {
+            margin: 0 0 14px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .integration-feedback--error {
+            border: 1px solid rgba(224,52,52,0.28);
+            background: rgba(224,52,52,0.08);
+            color: #ffb4b4;
         }
 
         .paid-note {
@@ -628,63 +665,70 @@
                 </div>
             </div>
             <form id="slack-alert-form">
-                <div class="status-box">
-                    <strong>Plan</strong>
-                    <span th:text="${plan}"></span>
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Send Slack alerts for this project</div>
+                        <div class="toggle-desc">Use one Slack channel for new errors, spikes and returned errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="slack-alerts-toggle" th:checked="${project.slackAlertsEnabled}">
+                        <span class="toggle-slider"></span>
+                    </label>
                 </div>
 
-                <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                    Slack alerts are available only on errly Pro. Upgrade to connect a workspace and choose a channel for this project.
-                    <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-                </div>
-
-                <div th:if="${plan.name() != 'FREE'}">
-                    <div class="status-box" id="slack-workspace-status">
-                        <strong>Workspace</strong>
-                        <span th:text="${slackWorkspace != null ? slackWorkspace.teamName() : 'No workspace connected'}"></span>
+                <div id="slack-advanced-section"
+                     class="integration-advanced-section"
+                     th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
+                     th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
+                    <div class="status-box">
+                        <strong>Plan</strong>
+                        <span th:text="${plan}"></span>
                     </div>
 
-                    <div class="status-box" id="slack-channel-status">
-                        <strong>Current Slack channel</strong>
-                        <span th:text="${project.slackChannelName != null ? project.slackChannelName : (project.slackChannelId != null ? project.slackChannelId : 'No Slack channel configured')}"></span>
+                    <div id="slack-feedback" class="integration-feedback integration-feedback--error" hidden></div>
+
+                    <div th:if="${plan.name() == 'FREE'}" class="paid-note">
+                        Slack alerts are available only on errly Pro. Upgrade to connect a workspace and choose a channel for this project.
+                        <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
                     </div>
 
-                    <div class="slack-actions">
-                        <a th:href="@{/slack/connect(projectId=${project.id})}" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
-                        <button type="button" id="disconnect-slack-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Disconnect workspace</button>
-                        <button type="button" id="refresh-channels-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Refresh channels</button>
-                    </div>
-
-                    <div class="toggle-row">
-                        <div class="toggle-info">
-                            <div class="toggle-label">Send Slack alerts for this project</div>
-                            <div class="toggle-desc">Use one Slack channel for new errors, spikes and returned errors</div>
+                    <div th:if="${plan.name() != 'FREE'}">
+                        <div class="status-box" id="slack-workspace-status">
+                            <strong>Workspace</strong>
+                            <span th:text="${slackWorkspace != null ? slackWorkspace.teamName() : 'No workspace connected'}"></span>
                         </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="slack-alerts-toggle" th:checked="${project.slackAlertsEnabled}" th:disabled="${slackWorkspace == null}">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
 
-                    <div id="slack-channel-fields"
-                         class="channel-fields"
-                         th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
-                         th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
-                        <input id="slack-channel-input"
-                               class="slack-select"
-                               list="slack-channel-options"
-                               type="text"
-                               placeholder="Type a Slack channel"
-                               th:value="${project.slackChannelName != null ? project.slackChannelName : project.slackChannelId}"
-                               th:disabled="${slackWorkspace == null}"
-                               autocomplete="off"
-                               spellcheck="false">
-                        <datalist id="slack-channel-options"></datalist>
-                        <div class="field-help">Type the channel name. Matching ignores spaces around the value, leading <code>#</code> and uppercase letters.</div>
-                        <div id="slack-channel-error" class="field-error" hidden></div>
-                    </div>
+                        <div class="status-box" id="slack-channel-status">
+                            <strong>Current Slack channel</strong>
+                            <span th:text="${project.slackChannelName != null ? project.slackChannelName : (project.slackChannelId != null ? project.slackChannelId : 'No Slack channel configured')}"></span>
+                        </div>
 
-                    <button type="submit" class="save-btn">Save Slack settings</button>
+                        <div class="slack-actions">
+                            <a th:href="@{/slack/connect(projectId=${project.id})}" class="secondary-btn" th:if="${slackWorkspace == null}">Connect Slack</a>
+                            <button type="button" id="disconnect-slack-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Disconnect workspace</button>
+                            <button type="button" id="refresh-channels-btn" class="secondary-btn" th:if="${slackWorkspace != null}">Refresh channels</button>
+                        </div>
+
+                        <div id="slack-channel-fields"
+                             class="channel-fields"
+                             th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
+                             th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
+                            <input id="slack-channel-input"
+                                   class="integration-control slack-text-input"
+                                   list="slack-channel-options"
+                                   type="text"
+                                   placeholder="Type a Slack channel"
+                                   th:value="${project.slackChannelName != null ? project.slackChannelName : project.slackChannelId}"
+                                   th:disabled="${slackWorkspace == null}"
+                                   autocomplete="off"
+                                   spellcheck="false">
+                            <datalist id="slack-channel-options"></datalist>
+                            <div class="field-help">Type the channel name. Matching ignores spaces around the value, leading <code>#</code> and uppercase letters.</div>
+                            <div id="slack-channel-error" class="field-error" hidden></div>
+                        </div>
+
+                        <button type="submit" class="save-btn">Save Slack settings</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -703,78 +747,85 @@
                 </div>
             </div>
             <form id="discord-alert-form">
-                <div class="status-box">
-                    <strong>Plan</strong>
-                    <span th:text="${plan}"></span>
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Send Discord alerts for this project</div>
+                        <div class="toggle-desc">Use one Discord channel for new errors, spikes and returned errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="discord-alerts-toggle" th:checked="${project.discordAlertsEnabled}">
+                        <span class="toggle-slider"></span>
+                    </label>
                 </div>
 
-                <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                    Discord alerts are available only on errly Pro. Upgrade to connect Discord and choose a server and channel for this project.
-                    <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-                </div>
-
-                <div th:if="${plan.name() != 'FREE'}">
-                    <div class="status-box" id="discord-connection-status">
-                        <strong>Connection</strong>
-                        <span th:text="${discordConnection != null ? discordConnection.username() : 'No Discord account connected'}"></span>
+                <div id="discord-advanced-section"
+                     class="integration-advanced-section"
+                     th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''"
+                     th:attr="hidden=${project.discordAlertsEnabled} ? null : 'hidden'">
+                    <div class="status-box">
+                        <strong>Plan</strong>
+                        <span th:text="${plan}"></span>
                     </div>
 
-                    <div class="status-box" id="discord-guild-status">
-                        <strong>Current Discord server</strong>
-                        <span th:text="${project.discordGuildName != null ? project.discordGuildName : (project.discordGuildId != null ? project.discordGuildId : 'No Discord server configured')}"></span>
+                    <div id="discord-feedback" class="integration-feedback integration-feedback--error" hidden></div>
+
+                    <div th:if="${plan.name() == 'FREE'}" class="paid-note">
+                        Discord alerts are available only on errly Pro. Upgrade to connect Discord and choose a server and channel for this project.
+                        <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
                     </div>
 
-                    <div class="status-box" id="discord-channel-status">
-                        <strong>Current Discord channel</strong>
-                        <span th:text="${project.discordChannelName != null ? project.discordChannelName : (project.discordChannelId != null ? project.discordChannelId : 'No Discord channel configured')}"></span>
-                    </div>
-
-                    <div class="slack-actions">
-                        <a th:href="@{/discord/connect(projectId=${project.id})}" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
-                        <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
-                        <button type="button" id="refresh-discord-guilds-btn" class="secondary-btn" th:if="${discordConnection != null}">Refresh servers</button>
-                    </div>
-
-                    <div class="toggle-row">
-                        <div class="toggle-info">
-                            <div class="toggle-label">Send Discord alerts for this project</div>
-                            <div class="toggle-desc">Use one Discord channel for new errors, spikes and returned errors</div>
+                    <div th:if="${plan.name() != 'FREE'}">
+                        <div class="status-box" id="discord-connection-status">
+                            <strong>Connection</strong>
+                            <span th:text="${discordConnection != null ? discordConnection.username() : 'No Discord account connected'}"></span>
                         </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="discord-alerts-toggle" th:checked="${project.discordAlertsEnabled}" th:disabled="${discordConnection == null}">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
 
-                    <div id="discord-channel-fields"
-                         class="channel-fields"
-                         th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''"
-                         th:attr="hidden=${project.discordAlertsEnabled} ? null : 'hidden'">
-                        <select id="discord-guild-select" class="slack-select" th:disabled="${discordConnection == null}">
-                            <option value="">Select a Discord server</option>
-                            <option th:if="${project.discordGuildId != null}"
-                                    th:value="${project.discordGuildId}"
-                                    th:selected="true"
-                                    th:text="${project.discordGuildName != null ? project.discordGuildName : project.discordGuildId}"></option>
-                        </select>
-
-                        <select id="discord-channel-select" class="slack-select" th:disabled="${discordConnection == null}">
-                            <option value="">Select a Discord channel</option>
-                            <option th:if="${project.discordChannelId != null}"
-                                    th:value="${project.discordChannelId}"
-                                    th:selected="true"
-                                    th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
-                        </select>
-                        <div id="discord-bot-access-panel" class="status-box" hidden>
-                            <strong>Server authorization required</strong>
-                            <span id="discord-bot-access-message">Authorize the Errly bot in this server before choosing a channel.</span>
-                            <a id="discord-bot-invite-btn" class="secondary-btn" href="#" target="_blank" rel="noopener">Add Errly bot to this server</a>
+                        <div class="status-box" id="discord-guild-status">
+                            <strong>Current Discord server</strong>
+                            <span th:text="${project.discordGuildName != null ? project.discordGuildName : (project.discordGuildId != null ? project.discordGuildId : 'No Discord server configured')}"></span>
                         </div>
-                        <div class="field-help">Select the Discord server first, then choose one text channel for this project.</div>
-                        <div id="discord-channel-error" class="field-error" hidden></div>
-                    </div>
 
-                    <button type="submit" class="save-btn">Save Discord settings</button>
+                        <div class="status-box" id="discord-channel-status">
+                            <strong>Current Discord channel</strong>
+                            <span th:text="${project.discordChannelName != null ? project.discordChannelName : (project.discordChannelId != null ? project.discordChannelId : 'No Discord channel configured')}"></span>
+                        </div>
+
+                        <div class="slack-actions">
+                            <a th:href="@{/discord/connect(projectId=${project.id})}" class="secondary-btn" th:if="${discordConnection == null}">Connect Discord</a>
+                            <button type="button" id="disconnect-discord-btn" class="secondary-btn" th:if="${discordConnection != null}">Disconnect Discord</button>
+                            <button type="button" id="refresh-discord-guilds-btn" class="secondary-btn" th:if="${discordConnection != null}">Refresh servers</button>
+                        </div>
+
+                        <div id="discord-channel-fields"
+                             class="channel-fields"
+                             th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''"
+                             th:attr="hidden=${project.discordAlertsEnabled} ? null : 'hidden'">
+                            <select id="discord-guild-select" class="integration-control" th:disabled="${discordConnection == null}">
+                                <option value="">Select a Discord server</option>
+                                <option th:if="${project.discordGuildId != null}"
+                                        th:value="${project.discordGuildId}"
+                                        th:selected="true"
+                                        th:text="${project.discordGuildName != null ? project.discordGuildName : project.discordGuildId}"></option>
+                            </select>
+
+                            <select id="discord-channel-select" class="integration-control" th:disabled="${discordConnection == null}">
+                                <option value="">Select a Discord channel</option>
+                                <option th:if="${project.discordChannelId != null}"
+                                        th:value="${project.discordChannelId}"
+                                        th:selected="true"
+                                        th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
+                            </select>
+                            <div id="discord-bot-access-panel" class="status-box" hidden>
+                                <strong>Server authorization required</strong>
+                                <span id="discord-bot-access-message">Authorize the Errly bot in this server before choosing a channel.</span>
+                                <a id="discord-bot-invite-btn" class="secondary-btn" href="#" target="_blank" rel="noopener">Add Errly bot to this server</a>
+                            </div>
+                            <div class="field-help">Select the Discord server first, then choose one text channel for this project.</div>
+                            <div id="discord-channel-error" class="field-error" hidden></div>
+                        </div>
+
+                        <button type="submit" class="save-btn">Save Discord settings</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -807,6 +858,8 @@
         const slackChannelOptions = document.getElementById('slack-channel-options');
         const slackChannelError = document.getElementById('slack-channel-error');
         const slackChannelFields = document.getElementById('slack-channel-fields');
+        const slackAdvancedSection = document.getElementById('slack-advanced-section');
+        const slackFeedback = document.getElementById('slack-feedback');
         const disconnectSlackBtn = document.getElementById('disconnect-slack-btn');
         const refreshChannelsBtn = document.getElementById('refresh-channels-btn');
         const discordForm = document.getElementById('discord-alert-form');
@@ -815,6 +868,8 @@
         const discordChannelSelect = document.getElementById('discord-channel-select');
         const discordChannelFields = document.getElementById('discord-channel-fields');
         const discordChannelError = document.getElementById('discord-channel-error');
+        const discordAdvancedSection = document.getElementById('discord-advanced-section');
+        const discordFeedback = document.getElementById('discord-feedback');
         const discordBotAccessPanel = document.getElementById('discord-bot-access-panel');
         const discordBotAccessMessage = document.getElementById('discord-bot-access-message');
         const discordBotInviteBtn = document.getElementById('discord-bot-invite-btn');
@@ -827,12 +882,26 @@
             emailFields.classList.toggle('visible', alertsToggle.checked);
         }
 
+        function updateSlackAdvancedSectionVisibility() {
+            if (!slackAdvancedSection || !slackToggle) return;
+            const shouldShow = slackToggle.checked;
+            slackAdvancedSection.classList.toggle('visible', shouldShow);
+            slackAdvancedSection.hidden = !shouldShow;
+        }
+
         function updateSlackFieldsVisibility() {
             if (!slackChannelFields || !slackToggle) return;
             const shouldShow = slackToggle.checked;
             slackChannelFields.classList.toggle('visible', shouldShow);
             slackChannelFields.hidden = !shouldShow;
             slackChannelFields.style.display = shouldShow ? 'block' : 'none';
+        }
+
+        function updateDiscordAdvancedSectionVisibility() {
+            if (!discordAdvancedSection || !discordToggle) return;
+            const shouldShow = discordToggle.checked;
+            discordAdvancedSection.classList.toggle('visible', shouldShow);
+            discordAdvancedSection.hidden = !shouldShow;
         }
 
         function updateDiscordFieldsVisibility() {
@@ -845,14 +914,27 @@
 
         alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
         if (slackToggle) {
-            slackToggle.addEventListener('change', updateSlackFieldsVisibility);
+            slackToggle.addEventListener('change', () => {
+                updateSlackAdvancedSectionVisibility();
+                updateSlackFieldsVisibility();
+                clearSlackFeedback();
+                clearSlackChannelError();
+            });
         }
         if (discordToggle) {
-            discordToggle.addEventListener('change', updateDiscordFieldsVisibility);
+            discordToggle.addEventListener('change', () => {
+                updateDiscordAdvancedSectionVisibility();
+                updateDiscordFieldsVisibility();
+                clearDiscordFeedback();
+                clearDiscordChannelError();
+                clearDiscordBotAccess();
+            });
         }
 
         updateEmailFieldsVisibility();
+        updateSlackAdvancedSectionVisibility();
         updateSlackFieldsVisibility();
+        updateDiscordAdvancedSectionVisibility();
         updateDiscordFieldsVisibility();
 
         function removeChip(btn) {
@@ -909,7 +991,7 @@
             };
         }
 
-        async function saveSettings(body) {
+        async function saveSettings(body, integration) {
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
@@ -919,11 +1001,15 @@
                 window.location.href = window.location.pathname + '?saved';
             } else {
                 const errorMessage = await readErrorMessage(res);
-                if (errorMessage.toLowerCase().includes('slack')) {
+                if (integration === 'slack') {
+                    showSlackFeedback(errorMessage);
                     showSlackChannelError(errorMessage);
+                    return;
                 }
-                if (errorMessage.toLowerCase().includes('discord')) {
+                if (integration === 'discord') {
+                    showDiscordFeedback(errorMessage);
                     showDiscordChannelError(errorMessage);
+                    return;
                 }
                 alert(errorMessage);
             }
@@ -942,54 +1028,45 @@
 
         document.getElementById('alert-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            await saveSettings({
-                ...collectEmailSettings(),
-                ...collectSlackSettings(),
-                ...collectDiscordSettings()
-            });
+            await saveSettings(collectEmailSettings(), 'email');
         });
 
         if (slackForm) {
             slackForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                clearSlackFeedback();
                 clearSlackChannelError();
                 if (plan !== 'FREE' && slackToggle && slackToggle.checked && (!slackChannelInput || !slackChannelInput.value.trim())) {
+                    showSlackFeedback('Type a Slack channel before enabling Slack alerts.');
                     showSlackChannelError('Type a Slack channel before enabling Slack alerts.');
-                    alert('Type a Slack channel before enabling Slack alerts.');
                     return;
                 }
                 if (plan !== 'FREE' && slackToggle && slackToggle.checked && slackChannels.length > 0 && !findSlackChannel(slackChannelInput.value)) {
-                    showSlackChannelError(`Slack channel not found: ${slackChannelInput.value.trim()}`);
-                    alert('The typed Slack channel does not exist in this workspace.');
+                    const message = `Slack channel not found: ${slackChannelInput.value.trim()}`;
+                    showSlackFeedback(message);
+                    showSlackChannelError(message);
                     return;
                 }
-                await saveSettings({
-                    ...collectEmailSettings(),
-                    ...collectSlackSettings(),
-                    ...collectDiscordSettings()
-                });
+                await saveSettings(collectSlackSettings(), 'slack');
             });
         }
 
         if (discordForm) {
             discordForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                clearDiscordFeedback();
                 clearDiscordChannelError();
                 if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordGuildSelect.value) {
+                    showDiscordFeedback('Select a Discord server before enabling Discord alerts.');
                     showDiscordChannelError('Select a Discord server before enabling Discord alerts.');
-                    alert('Select a Discord server before enabling Discord alerts.');
                     return;
                 }
                 if (plan !== 'FREE' && discordToggle && discordToggle.checked && !discordChannelSelect.value) {
+                    showDiscordFeedback('Select a Discord channel before enabling Discord alerts.');
                     showDiscordChannelError('Select a Discord channel before enabling Discord alerts.');
-                    alert('Select a Discord channel before enabling Discord alerts.');
                     return;
                 }
-                await saveSettings({
-                    ...collectEmailSettings(),
-                    ...collectSlackSettings(),
-                    ...collectDiscordSettings()
-                });
+                await saveSettings(collectDiscordSettings(), 'discord');
             });
         }
 
@@ -1009,6 +1086,7 @@
                 const matchedChannel = findSlackChannel(currentValue);
                 if (matchedChannel) {
                     slackChannelInput.value = matchedChannel.name;
+                    clearSlackFeedback();
                     clearSlackChannelError();
                 }
             }
@@ -1038,6 +1116,18 @@
             }
         }
 
+        function showSlackFeedback(message) {
+            if (!slackFeedback || !message || !message.trim()) return;
+            slackFeedback.textContent = message.trim();
+            slackFeedback.hidden = false;
+        }
+
+        function clearSlackFeedback() {
+            if (!slackFeedback) return;
+            slackFeedback.textContent = '';
+            slackFeedback.hidden = true;
+        }
+
         function clearSlackChannelError() {
             if (!slackChannelError) return;
             slackChannelError.textContent = '';
@@ -1052,6 +1142,18 @@
             } else {
                 clearDiscordChannelError();
             }
+        }
+
+        function showDiscordFeedback(message) {
+            if (!discordFeedback || !message || !message.trim()) return;
+            discordFeedback.textContent = message.trim();
+            discordFeedback.hidden = false;
+        }
+
+        function clearDiscordFeedback() {
+            if (!discordFeedback) return;
+            discordFeedback.textContent = '';
+            discordFeedback.hidden = true;
         }
 
         function clearDiscordChannelError() {
@@ -1121,11 +1223,14 @@
                 discordChannelSelect.innerHTML = '<option value="">Select a Discord channel</option>';
                 const errorBody = await readErrorBody(res);
                 if (res.status === 403 && errorBody && errorBody.botInviteUrl) {
-                    showDiscordChannelError(errorBody.message || 'Authorize the Errly bot in this server before choosing a channel.');
+                    const message = errorBody.message || 'Authorize the Errly bot in this server before choosing a channel.';
+                    showDiscordFeedback(message);
+                    showDiscordChannelError(message);
                     showDiscordBotAccess(errorBody.message, errorBody.botInviteUrl);
                     return;
                 }
                 if (errorBody && errorBody.message) {
+                    showDiscordFeedback(errorBody.message);
                     showDiscordChannelError(errorBody.message);
                 }
                 return;
@@ -1171,6 +1276,7 @@
 
         if (slackChannelInput) {
             slackChannelInput.addEventListener('input', () => {
+                clearSlackFeedback();
                 clearSlackChannelError();
             });
         }
@@ -1183,7 +1289,7 @@
                     if (res.ok) {
                         window.location.reload();
                     } else {
-                        alert('Failed to disconnect Slack workspace.');
+                        showSlackFeedback('Failed to disconnect Slack workspace.');
                     }
                 } finally {
                     setButtonLoading(disconnectSlackBtn, false, 'Disconnecting…');
@@ -1205,6 +1311,7 @@
 
         if (discordGuildSelect) {
             discordGuildSelect.addEventListener('change', () => {
+                clearDiscordFeedback();
                 clearDiscordChannelError();
                 clearDiscordBotAccess();
                 loadDiscordChannels();
@@ -1213,6 +1320,7 @@
 
         if (discordChannelSelect) {
             discordChannelSelect.addEventListener('change', () => {
+                clearDiscordFeedback();
                 clearDiscordChannelError();
             });
         }
@@ -1225,7 +1333,7 @@
                     if (res.ok) {
                         window.location.reload();
                     } else {
-                        alert('Failed to disconnect Discord.');
+                        showDiscordFeedback('Failed to disconnect Discord.');
                     }
                 } finally {
                     setButtonLoading(disconnectDiscordBtn, false, 'Disconnecting…');

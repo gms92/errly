@@ -109,8 +109,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("alert@test.com"), false, null, null,
-                false, null, null, null, null
+                "proj-1", "user-1", true, List.of("alert@test.com"), null, null, null,
+                null, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -139,13 +139,61 @@ class UpdateAlertSettingsUseCaseTest {
                 true,
                 "C123",
                 "backend-alerts",
-                false, null, null, null, null
+                null, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
                 p.isSlackAlertsEnabled()
                         && "C123".equals(p.getSlackChannelId())
                         && "backend-alerts".equals(p.getSlackChannelName())
+        ));
+    }
+
+    @Test
+    void updatingOnlySlackSettingsPreservesExistingEmailAndDiscordSettings() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        project.setAlertEmailsEnabled(true);
+        project.setAlertEmails(List.of("existing@test.com"));
+        project.setDiscordAlertsEnabled(true);
+        project.setDiscordGuildId("G123");
+        project.setDiscordGuildName("Errly Guild");
+        project.setDiscordChannelId("D456");
+        project.setDiscordChannelName("prod-errors");
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection("user-1", "T1")));
+        when(slackApiClient.listChannels("xoxb-token")).thenReturn(List.of(
+                new SlackApiClient.Channel("C123", "backend-alerts")
+        ));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1",
+                "user-1",
+                null,
+                null,
+                true,
+                "C123",
+                "backend-alerts",
+                null,
+                null,
+                null,
+                null,
+                null
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isAlertEmailsEnabled()
+                        && List.of("existing@test.com").equals(p.getAlertEmails())
+                        && p.isSlackAlertsEnabled()
+                        && "C123".equals(p.getSlackChannelId())
+                        && "backend-alerts".equals(p.getSlackChannelName())
+                        && p.isDiscordAlertsEnabled()
+                        && "G123".equals(p.getDiscordGuildId())
+                        && "Errly Guild".equals(p.getDiscordGuildName())
+                        && "D456".equals(p.getDiscordChannelId())
+                        && "prod-errors".equals(p.getDiscordChannelName())
         ));
     }
 
@@ -159,7 +207,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
-                false, null, null, null, null
+                null, null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("paid plan");
     }
@@ -173,8 +221,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), false, null, null,
-                false, null, null, null, null
+                "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), null, null, null,
+                null, null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("recipient limit");
     }
@@ -190,7 +238,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
-                false, null, null, null, null
+                null, null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("workspace");
     }
@@ -215,7 +263,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "CLOCALDEV1", "local-alerts",
-                false, null, null, null, null
+                null, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -245,7 +293,7 @@ class UpdateAlertSettingsUseCaseTest {
                 "user-1",
                 true,
                 List.of("alert@test.com"),
-                false,
+                null,
                 null,
                 null,
                 true,
@@ -280,7 +328,7 @@ class UpdateAlertSettingsUseCaseTest {
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 true, null, "  #BACKEND-ALERTS  ",
-                false, null, null, null, null
+                null, null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -305,7 +353,7 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 true, null, "missing-channel",
-                false, null, null, null, null
+                null, null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Slack channel not found");
     }
@@ -321,7 +369,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
-                false, null, null,
+                null, null, null,
                 true, "G123", "Errly Guild", "D456", "prod-errors"
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord connection");
@@ -338,7 +386,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
-                false, null, null,
+                null, null, null,
                 true, "G123", "Errly Guild", null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord channel");
@@ -358,7 +406,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
-                false, null, null,
+                null, null, null,
                 true, "G123", "Errly Guild", "D456", "prod-errors"
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord guild not found");
@@ -381,7 +429,7 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
-                false, null, null,
+                null, null, null,
                 true, "G123", "Errly Guild", "D456", "prod-errors"
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord channel not found");
@@ -395,8 +443,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of(), false, null, null,
-                false, null, null, null, null
+                "proj-1", "user-1", true, List.of(), null, null, null,
+                null, null, null, null, null
         ))).isInstanceOf(SecurityException.class);
     }
 
@@ -405,8 +453,8 @@ class UpdateAlertSettingsUseCaseTest {
         when(projectRepo.findById("proj-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
-                "proj-1", "user-1", true, List.of(), false, null, null,
-                false, null, null, null, null
+                "proj-1", "user-1", true, List.of(), null, null, null,
+                null, null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class);
     }
 }

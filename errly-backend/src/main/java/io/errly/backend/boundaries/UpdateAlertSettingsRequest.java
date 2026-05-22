@@ -7,9 +7,9 @@ import java.util.List;
 
 public class UpdateAlertSettingsRequest {
 
-    private boolean alertEmailsEnabled;
-    private boolean slackAlertsEnabled;
-    private boolean discordAlertsEnabled;
+    private Boolean alertEmailsEnabled;
+    private Boolean slackAlertsEnabled;
+    private Boolean discordAlertsEnabled;
     private String slackChannelId;
     private String slackChannelName;
     private String discordGuildId;
@@ -21,12 +21,12 @@ public class UpdateAlertSettingsRequest {
     @Valid
     private List<@Email String> alertEmails;
 
-    public boolean isAlertEmailsEnabled() { return alertEmailsEnabled; }
-    public void setAlertEmailsEnabled(boolean alertEmailsEnabled) { this.alertEmailsEnabled = alertEmailsEnabled; }
-    public boolean isSlackAlertsEnabled() { return slackAlertsEnabled; }
-    public void setSlackAlertsEnabled(boolean slackAlertsEnabled) { this.slackAlertsEnabled = slackAlertsEnabled; }
-    public boolean isDiscordAlertsEnabled() { return discordAlertsEnabled; }
-    public void setDiscordAlertsEnabled(boolean discordAlertsEnabled) { this.discordAlertsEnabled = discordAlertsEnabled; }
+    public Boolean getAlertEmailsEnabled() { return alertEmailsEnabled; }
+    public void setAlertEmailsEnabled(Boolean alertEmailsEnabled) { this.alertEmailsEnabled = alertEmailsEnabled; }
+    public Boolean getSlackAlertsEnabled() { return slackAlertsEnabled; }
+    public void setSlackAlertsEnabled(Boolean slackAlertsEnabled) { this.slackAlertsEnabled = slackAlertsEnabled; }
+    public Boolean getDiscordAlertsEnabled() { return discordAlertsEnabled; }
+    public void setDiscordAlertsEnabled(Boolean discordAlertsEnabled) { this.discordAlertsEnabled = discordAlertsEnabled; }
     public String getSlackChannelId() { return slackChannelId; }
     public void setSlackChannelId(String slackChannelId) { this.slackChannelId = slackChannelId; }
     public String getSlackChannelName() { return slackChannelName; }

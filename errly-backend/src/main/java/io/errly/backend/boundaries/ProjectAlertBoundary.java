@@ -31,12 +31,12 @@ public class ProjectAlertBoundary {
         String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
         try {
             updateAlertSettingsUseCase.execute(
-                new UpdateAlertSettingsUseCase.Input(id, userId, request.isAlertEmailsEnabled(),
-                    request.getAlertEmails() != null ? request.getAlertEmails() : List.of(),
-                    request.isSlackAlertsEnabled(),
+                new UpdateAlertSettingsUseCase.Input(id, userId, request.getAlertEmailsEnabled(),
+                    request.getAlertEmails(),
+                    request.getSlackAlertsEnabled(),
                     request.getSlackChannelId(),
                     request.getSlackChannelName(),
-                    request.isDiscordAlertsEnabled(),
+                    request.getDiscordAlertsEnabled(),
                     request.getDiscordGuildId(),
                     request.getDiscordGuildName(),
                     request.getDiscordChannelId(),
