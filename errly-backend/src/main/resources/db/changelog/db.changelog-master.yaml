@@ -7,3 +7,5 @@ databaseChangeLog:
       file: db/changelog/changes/0003-subscription-quotas.yaml
   - include:
       file: db/changelog/changes/0004-discord-alerts.yaml
+  - include:
+      file: db/changelog/changes/0006-password-reset.yaml

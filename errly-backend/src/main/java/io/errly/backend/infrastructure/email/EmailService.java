@@ -32,6 +32,27 @@ public class EmailService implements EmailNotificationPort {
     }
 
     @Override
+    public void sendPasswordResetEmail(String recipientEmail, String resetUrl) {
+        try {
+            Context ctx = new Context();
+            ctx.setVariable("resetUrl", resetUrl);
+
+            String html = templateEngine.process("email/password-reset", ctx);
+            String subject = "Reset your Errly password";
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(recipientEmail);
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            throw new RuntimeException("Failed to send password reset email", e);
+        }
+    }
+
+    @Override
     public void sendNewErrorAlert(Project project, ErrorDocument error) {
         send(project, error, "new-error");
     }

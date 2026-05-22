@@ -1,6 +1,8 @@
 package io.errly.backend.controllers;
 
 import io.errly.backend.application.usecase.auth.RegisterUserUseCase;
+import io.errly.backend.application.usecase.auth.RequestPasswordResetUseCase;
+import io.errly.backend.application.usecase.auth.ResetPasswordUseCase;
 import io.errly.backend.config.RateLimitingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,12 +44,21 @@ class AuthControllerTest {
     RegisterUserUseCase registerUseCase;
 
     @MockBean
+    RequestPasswordResetUseCase requestPasswordResetUseCase;
+
+    @MockBean
+    ResetPasswordUseCase resetPasswordUseCase;
+
+    @MockBean
     RateLimitingConfig rateLimitingConfig;
 
     @Test
     void loginPageShowsFooterLinks() throws Exception {
         mockMvc.perform(get("/auth/login"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Forgot your password?")))
+                .andExpect(content().string(containsString("toggle-password")))
+                .andExpect(content().string(containsString("input[type=\"text\"]")))
                 .andExpect(content().string(containsString("href=\"/docs\"")))
                 .andExpect(content().string(containsString("href=\"/contact\"")))
                 .andExpect(content().string(containsString("href=\"/privacy\"")))
@@ -64,5 +75,36 @@ class AuthControllerTest {
                 .andExpect(content().string(containsString("href=\"/terms\"")))
                 .andExpect(content().string(containsString("href=\"/cookies\"")))
                 .andExpect(content().string(containsString("By creating an account")));
+    }
+
+    @Test
+    void forgotPasswordPageShowsResetForm() throws Exception {
+        mockMvc.perform(get("/auth/forgot-password"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Reset your password")))
+                .andExpect(content().string(containsString("name=\"email\"")));
+    }
+
+    @Test
+    void resetPasswordPageShowsTokenAndPasswordFields() throws Exception {
+        mockMvc.perform(get("/auth/reset-password").param("token", "token-123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"token\"")))
+                .andExpect(content().string(containsString("value=\"token-123\"")))
+                .andExpect(content().string(containsString("name=\"password\"")));
+    }
+
+    @Test
+    void loginPageShowsEmailNotFoundMessage() throws Exception {
+        mockMvc.perform(get("/auth/login").param("error", "email_not_found"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Email does not exist")));
+    }
+
+    @Test
+    void loginPageKeepsGenericMessageForWrongPassword() throws Exception {
+        mockMvc.perform(get("/auth/login").param("error", "bad_credentials"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Invalid email or password")));
     }
 }

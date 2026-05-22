@@ -208,7 +208,8 @@
         }
 
         input[type="email"],
-        input[type="password"] {
+        input[type="password"],
+        input[type="text"] {
             display: block;
             width: 100%;
             background: rgba(255,255,255,0.04);
@@ -223,13 +224,68 @@
         }
 
         input[type="email"]:focus,
-        input[type="password"]:focus {
+        input[type="password"]:focus,
+        input[type="text"]:focus {
             border-color: rgba(255,45,45,0.5);
             box-shadow: 0 0 0 3px rgba(255,45,45,0.08);
         }
 
         input::placeholder {
             color: rgba(107,114,128,0.6);
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input {
+            padding-right: 48px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 12px;
+            transform: translateY(-50%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .toggle-password:hover {
+            color: var(--text);
+        }
+
+        .toggle-password svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .field-hint {
+            margin-top: 8px;
+            text-align: right;
+        }
+
+        .field-hint a {
+            color: var(--text-muted);
+            font-size: 12px;
+            text-decoration: none;
+        }
+
+        .field-hint a:hover {
+            color: var(--cyan);
         }
 
         .btn-primary {
@@ -383,6 +439,10 @@
                 Account created! Please sign in.
             </div>
 
+            <div class="alert-success" th:if="${param.reset}">
+                Password updated. Please sign in.
+            </div>
+
             <div class="alert-info" th:if="${param.deleted != null}">
                 Account deleted successfully.
             </div>
@@ -396,7 +456,18 @@
                 </div>
                 <div class="field">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="••••••••" required />
+                    <div class="password-field">
+                        <input type="password" id="password" name="password" placeholder="••••••••" required />
+                        <button type="button" class="toggle-password" data-target="password" aria-label="Show password" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="field-hint">
+                        <a href="/auth/forgot-password">Forgot your password?</a>
+                    </div>
                 </div>
                 <button type="submit" class="btn-primary">Sign in</button>
             </form>
@@ -432,5 +503,16 @@
             Don't have an account? <a href="/auth/register">Create one</a>
         </div>
     </div>
+    <script>
+        document.querySelectorAll('.toggle-password').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.target);
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                button.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                button.setAttribute('aria-pressed', String(isHidden));
+            });
+        });
+    </script>
 </body>
 </html>

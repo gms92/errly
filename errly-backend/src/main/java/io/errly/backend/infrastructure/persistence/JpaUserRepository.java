@@ -27,6 +27,11 @@ public class JpaUserRepository implements UserRepositoryPort {
     }
 
     @Override
+    public Optional<User> findByPasswordResetToken(String passwordResetToken) {
+        return springRepo.findByPasswordResetToken(passwordResetToken);
+    }
+
+    @Override
     public User save(User user) {
         return springRepo.save(user);
     }
