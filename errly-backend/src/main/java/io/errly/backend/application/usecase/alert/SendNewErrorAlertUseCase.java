@@ -55,6 +55,7 @@ public class SendNewErrorAlertUseCase {
 
     private boolean hasAnyDestination(Project project) {
         return (project.isAlertEmailsEnabled() && !project.getAlertEmails().isEmpty())
-                || (project.isSlackAlertsEnabled() && project.getSlackChannelId() != null && !project.getSlackChannelId().isBlank());
+                || (project.isSlackAlertsEnabled() && project.getSlackChannelId() != null && !project.getSlackChannelId().isBlank())
+                || (project.isDiscordAlertsEnabled() && project.getDiscordChannelId() != null && !project.getDiscordChannelId().isBlank());
     }
 }

@@ -111,4 +111,22 @@ class SendSpikeAlertUseCaseTest {
         verifyNoInteractions(notifier);
         verifyNoInteractions(errorRepo);
     }
+
+    @Test
+    void sendsAlertWhenOnlyDiscordIsConfigured() {
+        Project project = mock(Project.class);
+        when(project.isAlertEmailsEnabled()).thenReturn(false);
+        when(project.isSlackAlertsEnabled()).thenReturn(false);
+        when(project.isDiscordAlertsEnabled()).thenReturn(true);
+        when(project.getDiscordChannelId()).thenReturn("D456");
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
+        when(rateLimiter.tryAcquire("proj1")).thenReturn(true);
+
+        ErrorDocument error = new ErrorDocument();
+
+        useCase.execute(new SendSpikeAlertUseCase.Input("proj1", error));
+
+        verify(notifier).notifySpike(project, error);
+        verify(errorRepo).save(argThat(e -> e.getLastSpikeAlertAt() != null));
+    }
 }

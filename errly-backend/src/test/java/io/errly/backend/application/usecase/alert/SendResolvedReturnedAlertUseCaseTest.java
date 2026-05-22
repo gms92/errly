@@ -67,4 +67,18 @@ class SendResolvedReturnedAlertUseCaseTest {
         useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", new ErrorDocument()));
         verifyNoInteractions(notifier);
     }
+
+    @Test
+    void envia_quando_apenas_discord_esta_configurado() {
+        Project project = projectWithAlerts("proj1", false, List.of());
+        project.setSlackAlertsEnabled(false);
+        project.setDiscordAlertsEnabled(true);
+        project.setDiscordChannelId("D456");
+        when(projectRepo.findByIdWithAlertEmails("proj1")).thenReturn(Optional.of(project));
+
+        ErrorDocument error = new ErrorDocument();
+        useCase.execute(new SendResolvedReturnedAlertUseCase.Input("proj1", error));
+
+        verify(notifier).notifyResolvedReturned(project, error);
+    }
 }
