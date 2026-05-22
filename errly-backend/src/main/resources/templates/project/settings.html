@@ -723,8 +723,8 @@
                                    autocomplete="off"
                                    spellcheck="false">
                             <datalist id="slack-channel-options"></datalist>
-                            <div class="field-help">Type the channel name. Matching ignores spaces around the value, leading <code>#</code> and uppercase letters.</div>
                             <div id="slack-channel-error" class="field-error" hidden></div>
+                            <div class="field-help">Type the channel name. Matching ignores spaces around the value, leading <code>#</code> and uppercase letters.</div>
                         </div>
 
                         <button type="submit" class="save-btn">Save Slack settings</button>
@@ -815,13 +815,13 @@
                                         th:selected="true"
                                         th:text="${project.discordChannelName != null ? project.discordChannelName : project.discordChannelId}"></option>
                             </select>
+                            <div id="discord-channel-error" class="field-error" hidden></div>
                             <div id="discord-bot-access-panel" class="status-box" hidden>
                                 <strong>Server authorization required</strong>
                                 <span id="discord-bot-access-message">Authorize the Errly bot in this server before choosing a channel.</span>
                                 <a id="discord-bot-invite-btn" class="secondary-btn" href="#" target="_blank" rel="noopener">Add Errly bot to this server</a>
                             </div>
                             <div class="field-help">Select the Discord server first, then choose one text channel for this project.</div>
-                            <div id="discord-channel-error" class="field-error" hidden></div>
                         </div>
 
                         <button type="submit" class="save-btn">Save Discord settings</button>
@@ -913,23 +913,6 @@
         }
 
         alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
-        if (slackToggle) {
-            slackToggle.addEventListener('change', () => {
-                updateSlackAdvancedSectionVisibility();
-                updateSlackFieldsVisibility();
-                clearSlackFeedback();
-                clearSlackChannelError();
-            });
-        }
-        if (discordToggle) {
-            discordToggle.addEventListener('change', () => {
-                updateDiscordAdvancedSectionVisibility();
-                updateDiscordFieldsVisibility();
-                clearDiscordFeedback();
-                clearDiscordChannelError();
-                clearDiscordBotAccess();
-            });
-        }
 
         updateEmailFieldsVisibility();
         updateSlackAdvancedSectionVisibility();
@@ -991,27 +974,32 @@
             };
         }
 
-        async function saveSettings(body, integration) {
+        async function saveSettings(body, integration, options = {}) {
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
             if (res.ok) {
+                if (options.redirectOnSuccess === false) {
+                    return true;
+                }
                 window.location.href = window.location.pathname + '?saved';
+                return true;
             } else {
                 const errorMessage = await readErrorMessage(res);
                 if (integration === 'slack') {
                     showSlackFeedback(errorMessage);
                     showSlackChannelError(errorMessage);
-                    return;
+                    return false;
                 }
                 if (integration === 'discord') {
                     showDiscordFeedback(errorMessage);
                     showDiscordChannelError(errorMessage);
-                    return;
+                    return false;
                 }
                 alert(errorMessage);
+                return false;
             }
         }
 
@@ -1030,6 +1018,24 @@
             e.preventDefault();
             await saveSettings(collectEmailSettings(), 'email');
         });
+
+        async function persistIntegrationToggle(integration, enabled) {
+            if (integration === 'slack') {
+                return saveSettings({
+                    slackAlertsEnabled: enabled,
+                    slackChannelId: null,
+                    slackChannelName: null
+                }, 'slack', { redirectOnSuccess: false });
+            }
+
+            return saveSettings({
+                discordAlertsEnabled: enabled,
+                discordGuildId: null,
+                discordGuildName: null,
+                discordChannelId: null,
+                discordChannelName: null
+            }, 'discord', { redirectOnSuccess: false });
+        }
 
         if (slackForm) {
             slackForm.addEventListener('submit', async (e) => {
@@ -1067,6 +1073,39 @@
                     return;
                 }
                 await saveSettings(collectDiscordSettings(), 'discord');
+            });
+        }
+
+        if (slackToggle) {
+            slackToggle.addEventListener('change', async () => {
+                const enabled = slackToggle.checked;
+                updateSlackAdvancedSectionVisibility();
+                updateSlackFieldsVisibility();
+                clearSlackFeedback();
+                clearSlackChannelError();
+                const persisted = await persistIntegrationToggle('slack', enabled);
+                if (!persisted) {
+                    slackToggle.checked = !enabled;
+                    updateSlackAdvancedSectionVisibility();
+                    updateSlackFieldsVisibility();
+                }
+            });
+        }
+
+        if (discordToggle) {
+            discordToggle.addEventListener('change', async () => {
+                const enabled = discordToggle.checked;
+                updateDiscordAdvancedSectionVisibility();
+                updateDiscordFieldsVisibility();
+                clearDiscordFeedback();
+                clearDiscordChannelError();
+                clearDiscordBotAccess();
+                const persisted = await persistIntegrationToggle('discord', enabled);
+                if (!persisted) {
+                    discordToggle.checked = !enabled;
+                    updateDiscordAdvancedSectionVisibility();
+                    updateDiscordFieldsVisibility();
+                }
             });
         }
 

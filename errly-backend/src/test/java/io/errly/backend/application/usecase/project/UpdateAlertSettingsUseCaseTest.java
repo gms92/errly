@@ -198,6 +198,36 @@ class UpdateAlertSettingsUseCaseTest {
     }
 
     @Test
+    void allowsPersistingSlackEnablementIntentWithoutChannelSelection() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1",
+                "user-1",
+                null,
+                null,
+                true,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isSlackAlertsEnabled()
+                        && p.getSlackChannelId() == null
+                        && p.getSlackChannelName() == null
+        ));
+    }
+
+    @Test
     void rejectsSlackSettingsForFreePlan() {
         User owner = userWithId("user-1");
         Project project = new Project();
@@ -309,6 +339,38 @@ class UpdateAlertSettingsUseCaseTest {
                         && "Errly Guild".equals(p.getDiscordGuildName())
                         && "D456".equals(p.getDiscordChannelId())
                         && "prod-errors".equals(p.getDiscordChannelName())
+        ));
+    }
+
+    @Test
+    void allowsPersistingDiscordEnablementIntentWithoutGuildAndChannelSelection() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1",
+                "user-1",
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null,
+                null
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isDiscordAlertsEnabled()
+                        && p.getDiscordGuildId() == null
+                        && p.getDiscordGuildName() == null
+                        && p.getDiscordChannelId() == null
+                        && p.getDiscordChannelName() == null
         ));
     }
 

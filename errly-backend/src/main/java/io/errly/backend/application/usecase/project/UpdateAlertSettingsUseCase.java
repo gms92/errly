@@ -128,8 +128,8 @@ public class UpdateAlertSettingsUseCase {
         String requestedChannelId = trimToNull(input.slackChannelId());
         String requestedChannelName = trimToNull(input.slackChannelName());
         if (Boolean.TRUE.equals(input.slackAlertsEnabled()) && requestedChannelId == null && requestedChannelName == null) {
-            log.warn("Slack alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
-            throw new IllegalArgumentException("Slack channel is required");
+            log.info("Slack alert enablement intent persisted without channel selection userId={}", input.requestingUserId());
+            return null;
         }
 
         if (!Boolean.TRUE.equals(input.slackAlertsEnabled())) {
@@ -192,28 +192,38 @@ public class UpdateAlertSettingsUseCase {
             throw new IllegalStateException("Discord alerts require a paid plan");
         }
 
-        DiscordConnection connection = discordConnectionRepository.findByUserId(input.requestingUserId())
-                .orElseThrow(() -> new IllegalArgumentException("Discord connection not found"));
         String requestedGuildId = trimToNull(input.discordGuildId());
         String requestedGuildName = trimToNull(input.discordGuildName());
         String requestedChannelId = trimToNull(input.discordChannelId());
         String requestedChannelName = trimToNull(input.discordChannelName());
+        if (Boolean.TRUE.equals(input.discordAlertsEnabled())
+                && requestedGuildId == null
+                && requestedGuildName == null
+                && requestedChannelId == null
+                && requestedChannelName == null) {
+            log.info("Discord alert enablement intent persisted without guild/channel selection userId={}", input.requestingUserId());
+            return null;
+        }
+
         log.info("Resolving Discord alert target userId={} requestedGuildId={} requestedGuildName={} requestedChannelId={} requestedChannelName={}",
                 input.requestingUserId(), requestedGuildId, requestedGuildName, requestedChannelId, requestedChannelName);
-
-        if (Boolean.TRUE.equals(input.discordAlertsEnabled()) && requestedGuildId == null && requestedGuildName == null) {
-            log.warn("Discord alert configuration rejected userId={} reason=missing_guild_selection", input.requestingUserId());
-            throw new IllegalArgumentException("Discord guild is required");
-        }
-
-        if (Boolean.TRUE.equals(input.discordAlertsEnabled()) && requestedChannelId == null && requestedChannelName == null) {
-            log.warn("Discord alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
-            throw new IllegalArgumentException("Discord channel is required");
-        }
 
         if (!Boolean.TRUE.equals(input.discordAlertsEnabled())) {
             return null;
         }
+
+        if (requestedGuildId == null && requestedGuildName == null) {
+            log.warn("Discord alert configuration rejected userId={} reason=missing_guild_selection", input.requestingUserId());
+            throw new IllegalArgumentException("Discord guild is required");
+        }
+
+        if (requestedChannelId == null && requestedChannelName == null) {
+            log.warn("Discord alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
+            throw new IllegalArgumentException("Discord channel is required");
+        }
+
+        DiscordConnection connection = discordConnectionRepository.findByUserId(input.requestingUserId())
+                .orElseThrow(() -> new IllegalArgumentException("Discord connection not found"));
 
         List<DiscordApiClient.Guild> guilds = discordApiClient.listGuilds(connection.getAccessToken());
         log.info("Discord guild candidates loaded userId={} discordUserId={} guildCount={}",
