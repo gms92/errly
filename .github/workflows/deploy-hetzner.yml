@@ -114,9 +114,9 @@ jobs:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USERNAME }}
           password: ${{ secrets.HETZNER_PASSWORD }}
-          source: "deploy-bundle/app.jar,deploy-bundle/Dockerfile,deploy-bundle/docker-compose.yml,deploy-bundle/.env"
+          source: "errly-backend/deploy-bundle/app.jar,errly-backend/deploy-bundle/Dockerfile,errly-backend/deploy-bundle/docker-compose.yml,errly-backend/deploy-bundle/.env"
           target: "/opt/errly"
-          strip_components: 1
+          strip_components: 2
           overwrite: true
 
       - name: Restart application
