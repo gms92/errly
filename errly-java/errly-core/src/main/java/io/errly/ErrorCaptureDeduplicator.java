@@ -14,14 +14,31 @@ public final class ErrorCaptureDeduplicator {
     }
 
     public static void markCaptured(Throwable throwable) {
-        cleanupStaleReferences(CAPTURED_THROWABLES.get());
-        CAPTURED_THROWABLES.get().addLast(new WeakReference<>(throwable));
+        Deque<WeakReference<Throwable>> captured = CAPTURED_THROWABLES.get();
+        cleanupStaleReferences(captured);
+
+        Throwable current = throwable;
+        while (current != null) {
+            if (!containsSameInstance(captured, current)) {
+                captured.addLast(new WeakReference<>(current));
+            }
+            current = current.getCause();
+        }
     }
 
     public static boolean isCaptured(Throwable throwable) {
         Deque<WeakReference<Throwable>> captured = CAPTURED_THROWABLES.get();
         cleanupStaleReferences(captured);
 
+        if (containsSameInstance(captured, throwable)) {
+            return true;
+        }
+
+        clearIfEmpty(captured);
+        return false;
+    }
+
+    private static boolean containsSameInstance(Deque<WeakReference<Throwable>> captured, Throwable throwable) {
         Iterator<WeakReference<Throwable>> iterator = captured.iterator();
         while (iterator.hasNext()) {
             Throwable candidate = iterator.next().get();
@@ -29,8 +46,6 @@ public final class ErrorCaptureDeduplicator {
                 return true;
             }
         }
-
-        clearIfEmpty(captured);
         return false;
     }
 
@@ -41,7 +56,6 @@ public final class ErrorCaptureDeduplicator {
                 iterator.remove();
             }
         }
-        clearIfEmpty(captured);
     }
 
     private static void clearIfEmpty(Deque<WeakReference<Throwable>> captured) {

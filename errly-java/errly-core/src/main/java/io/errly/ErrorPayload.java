@@ -3,6 +3,9 @@ package io.errly;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class ErrorPayload {
 
@@ -17,10 +20,15 @@ public class ErrorPayload {
     private RequestContext request;
 
     public static ErrorPayload from(Throwable ex) {
+        return from(ex, Collections.emptyList());
+    }
+
+    public static ErrorPayload from(Throwable ex, List<String> sourceCodePackages) {
         ErrorPayload payload = new ErrorPayload();
         payload.timestamp = Instant.now();
         payload.jvm = JvmContext.capture();
         payload.stacktrace = toStacktraceString(ex);
+        List<String> normalizedSourcePackages = normalizeSourcePackages(sourceCodePackages);
 
         if (ex instanceof OutboundHttpException) {
             OutboundHttpException outbound = (OutboundHttpException) ex;
@@ -28,7 +36,11 @@ public class ErrorPayload {
             payload.exceptionClass = (cause != null) ? cause.getClass().getName() : outbound.getClass().getName();
             payload.message = outbound.getMessage();
 
-            StackTraceElement top = firstAppFrame(outbound.getStackTrace());
+            StackTraceElement top = selectTopFrame(
+                cause != null ? cause.getStackTrace() : null,
+                outbound.getStackTrace(),
+                normalizedSourcePackages
+            );
             if (top != null) {
                 payload.topClass = top.getClassName();
                 payload.topMethod = top.getMethodName();
@@ -38,7 +50,7 @@ public class ErrorPayload {
             payload.exceptionClass = ex.getClass().getName();
             payload.message = ex.getMessage();
 
-            StackTraceElement top = firstAppFrame(ex.getStackTrace());
+            StackTraceElement top = selectTopFrame(ex.getStackTrace(), null, normalizedSourcePackages);
             if (top != null) {
                 payload.topClass = top.getClassName();
                 payload.topMethod = top.getMethodName();
@@ -73,10 +85,45 @@ public class ErrorPayload {
         "java.", "javax.", "jakarta.", "sun.", "com.sun.",
         "org.springframework.", "org.apache.", "org.tomcat.",
         "org.hibernate.", "net.sf.", "jdk.",
-        "com.netflix.", "feign."
+        "com.netflix.", "com.fasterxml.", "com.google.gson.",
+        "okhttp3.", "okio.", "reactor.", "io.netty.",
+        "kotlin.", "kotlinx.", "org.slf4j.", "ch.qos.logback.",
+        "feign."
     };
 
-    private static StackTraceElement firstAppFrame(StackTraceElement[] elements) {
+    private static StackTraceElement selectTopFrame(
+        StackTraceElement[] primary,
+        StackTraceElement[] secondary,
+        List<String> sourceCodePackages
+    ) {
+        StackTraceElement top = firstSourceFrame(primary, sourceCodePackages);
+        if (top != null) return top;
+
+        top = firstSourceFrame(secondary, sourceCodePackages);
+        if (top != null) return top;
+
+        top = firstNonLibraryFrame(primary);
+        if (top != null) return top;
+
+        top = firstNonLibraryFrame(secondary);
+        if (top != null) return top;
+
+        if (primary != null && primary.length > 0) return primary[0];
+        if (secondary != null && secondary.length > 0) return secondary[0];
+        return null;
+    }
+
+    private static StackTraceElement firstSourceFrame(StackTraceElement[] elements, List<String> sourceCodePackages) {
+        if (elements == null || sourceCodePackages.isEmpty()) return null;
+        for (StackTraceElement e : elements) {
+            if (matchesSourcePackage(e.getClassName(), sourceCodePackages)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    private static StackTraceElement firstNonLibraryFrame(StackTraceElement[] elements) {
         if (elements == null) return null;
         for (StackTraceElement e : elements) {
             String cls = e.getClassName();
@@ -87,7 +134,26 @@ public class ErrorPayload {
             }
             if (!skip) return e;
         }
-        return elements.length > 0 ? elements[0] : null;
+        return null;
+    }
+
+    private static boolean matchesSourcePackage(String className, List<String> sourceCodePackages) {
+        for (String sourcePackage : sourceCodePackages) {
+            if (className.equals(sourcePackage) || className.startsWith(sourcePackage + ".")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> normalizeSourcePackages(List<String> sourceCodePackages) {
+        if (sourceCodePackages == null || sourceCodePackages.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return sourceCodePackages.stream()
+            .filter(v -> v != null && !v.isBlank())
+            .map(String::trim)
+            .collect(Collectors.toList());
     }
 
     private static String toStacktraceString(Throwable ex) {

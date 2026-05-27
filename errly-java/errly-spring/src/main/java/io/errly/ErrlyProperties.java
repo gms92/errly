@@ -40,6 +40,7 @@ public class ErrlyProperties {
     private boolean captureOutboundHttpBody = false;
     private boolean captureInboundHttpBody  = false;
     private List<String> maskFields         = java.util.Collections.emptyList();
+    private List<String> sourceCodePackages = java.util.Collections.emptyList();
     private int bodyMaxChars                = 2048;
     private boolean captureUncaughtExceptions = true;
 
@@ -49,6 +50,8 @@ public class ErrlyProperties {
     public void setCaptureInboundHttpBody(boolean v) { this.captureInboundHttpBody = v; }
     public List<String> getMaskFields() { return maskFields; }
     public void setMaskFields(List<String> v) { this.maskFields = v; }
+    public List<String> getSourceCodePackages() { return sourceCodePackages; }
+    public void setSourceCodePackages(List<String> v) { this.sourceCodePackages = v; }
     public int getBodyMaxChars() { return bodyMaxChars; }
     public void setBodyMaxChars(int v) { this.bodyMaxChars = v; }
     public boolean isCaptureUncaughtExceptions() { return captureUncaughtExceptions; }

@@ -3,6 +3,8 @@ package io.errly;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -131,5 +133,31 @@ class ErrlyExceptionHandlerTest {
         ArgumentCaptor<ErrorPayload> captor = ArgumentCaptor.forClass(ErrorPayload.class);
         verify(sender).sendAsync(captor.capture());
         assertThat(captor.getValue().getRequest().getInboundBody()).isEqualTo("{\"masked\":true}");
+    }
+
+    @Test
+    void prefersConfiguredSourceCodeFrameWhenSendingPayload() {
+        ErrorSender sender = mock(ErrorSender.class);
+        ErrlyProperties props = enabledProps();
+        when(props.getSourceCodePackages()).thenReturn(List.of("com.myapp"));
+
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
+        RuntimeException ex = new RuntimeException("boom");
+        ex.setStackTrace(new StackTraceElement[] {
+            frame("com.fasterxml.jackson.core.JsonParser", "_constructError", "JsonParser.java", 2477),
+            frame("com.myapp.partner.PartnerClient", "fetchOrder", "PartnerClient.java", 30)
+        });
+
+        assertThatThrownBy(() -> handler.handle(ex, null)).isInstanceOf(RuntimeException.class);
+
+        ArgumentCaptor<ErrorPayload> captor = ArgumentCaptor.forClass(ErrorPayload.class);
+        verify(sender).sendAsync(captor.capture());
+        assertThat(captor.getValue().getTopClass()).isEqualTo("com.myapp.partner.PartnerClient");
+        assertThat(captor.getValue().getTopMethod()).isEqualTo("fetchOrder");
+        assertThat(captor.getValue().getTopLine()).isEqualTo(30);
+    }
+
+    private static StackTraceElement frame(String className, String methodName, String fileName, int lineNumber) {
+        return new StackTraceElement(className, methodName, fileName, lineNumber);
     }
 }

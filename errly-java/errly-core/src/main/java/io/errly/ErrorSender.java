@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -15,6 +17,7 @@ public class ErrorSender {
 
     private final String endpoint;
     private final String apiKey;
+    private final List<String> sourceCodePackages;
     private final HttpClient httpClient;
     private final Runnable onComplete;
     private final ObjectMapper mapper;
@@ -25,17 +28,30 @@ public class ErrorSender {
     });
 
     public ErrorSender(String endpoint, String apiKey) {
-        this(endpoint, apiKey, HttpClient.newHttpClient(), () -> {});
+        this(endpoint, apiKey, Collections.emptyList());
+    }
+
+    public ErrorSender(String endpoint, String apiKey, List<String> sourceCodePackages) {
+        this(endpoint, apiKey, sourceCodePackages, HttpClient.newHttpClient(), () -> {});
     }
 
     public ErrorSender(String endpoint, String apiKey, HttpClient httpClient, Runnable onComplete) {
+        this(endpoint, apiKey, Collections.emptyList(), httpClient, onComplete);
+    }
+
+    public ErrorSender(String endpoint, String apiKey, List<String> sourceCodePackages, HttpClient httpClient, Runnable onComplete) {
         this.endpoint = endpoint;
         this.apiKey = apiKey;
+        this.sourceCodePackages = sourceCodePackages != null ? List.copyOf(sourceCodePackages) : Collections.emptyList();
         this.httpClient = httpClient;
         this.onComplete = onComplete;
         this.mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    }
+
+    public void sendAsync(Throwable throwable) {
+        sendAsync(ErrorPayload.from(throwable, sourceCodePackages));
     }
 
     public void sendAsync(ErrorPayload payload) {

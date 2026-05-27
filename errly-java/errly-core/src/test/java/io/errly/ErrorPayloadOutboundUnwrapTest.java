@@ -1,6 +1,9 @@
 package io.errly;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ErrorPayloadOutboundUnwrapTest {
@@ -60,5 +63,31 @@ class ErrorPayloadOutboundUnwrapTest {
 
         assertThat(payload.getExceptionClass()).isEqualTo("java.lang.RuntimeException");
         assertThat(payload.getMessage()).isEqualTo("normal error");
+    }
+
+    @Test
+    void outboundWrapperPrefersConfiguredSourceCodeFrameWhenCauseStartsInLibrary() {
+        RuntimeException cause = new RuntimeException("bad payload");
+        cause.setStackTrace(new StackTraceElement[] {
+            frame("com.fasterxml.jackson.core.JsonParser", "_constructError", "JsonParser.java", 2477),
+            frame("com.myapp.partner.PartnerClient", "fetchOrder", "PartnerClient.java", 30)
+        });
+
+        OutboundHttpException wrapper = new OutboundHttpException("GET", "https://api.example.com", 502, cause);
+        wrapper.setStackTrace(new StackTraceElement[] {
+            frame("io.errly.ErrlyRestTemplateInterceptor", "intercept", "ErrlyRestTemplateInterceptor.java", 49),
+            frame("org.springframework.web.client.RestTemplate", "doExecute", "RestTemplate.java", 765),
+            frame("com.myapp.partner.PartnerClient", "fetchOrder", "PartnerClient.java", 30)
+        });
+
+        ErrorPayload payload = ErrorPayload.from(wrapper, List.of("com.myapp"));
+
+        assertThat(payload.getTopClass()).isEqualTo("com.myapp.partner.PartnerClient");
+        assertThat(payload.getTopMethod()).isEqualTo("fetchOrder");
+        assertThat(payload.getTopLine()).isEqualTo(30);
+    }
+
+    private static StackTraceElement frame(String className, String methodName, String fileName, int lineNumber) {
+        return new StackTraceElement(className, methodName, fileName, lineNumber);
     }
 }

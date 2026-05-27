@@ -17,7 +17,7 @@ class ErrlyDuplicateErrorCaptureTest {
         when(props.isEnabled()).thenReturn(true);
 
         ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
-        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(sender);
+        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(sender, props);
         appender.start();
 
         RuntimeException ex = new RuntimeException("boom");
@@ -39,7 +39,7 @@ class ErrlyDuplicateErrorCaptureTest {
         when(props.isEnabled()).thenReturn(true);
 
         ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
-        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(sender);
+        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(sender, props);
         appender.start();
 
         RuntimeException ex = new RuntimeException("boom");
@@ -55,6 +55,31 @@ class ErrlyDuplicateErrorCaptureTest {
 
         appender.doAppend(firstEvent);
         appender.doAppend(secondEvent);
+
+        verify(sender, times(1)).sendAsync(any());
+    }
+
+    @Test
+    void causeLoggedAfterWrapperHandledIsStillSentOnlyOnce() {
+        ErrorSender sender = mock(ErrorSender.class);
+        ErrlyProperties props = mock(ErrlyProperties.class);
+        when(props.isEnabled()).thenReturn(true);
+
+        ErrlyExceptionHandler handler = new ErrlyExceptionHandler(sender, mock(BodyMasker.class), props);
+        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(sender, props);
+        appender.start();
+
+        RuntimeException cause = new RuntimeException("json parse failed");
+        OutboundHttpException wrapper =
+            new OutboundHttpException("GET", "https://api.example.com/orders/42", 502, cause);
+
+        assertThatThrownBy(() -> handler.handle(wrapper, null)).isInstanceOf(RuntimeException.class);
+
+        ILoggingEvent event = mock(ILoggingEvent.class);
+        when(event.getLevel()).thenReturn(Level.ERROR);
+        when(event.getThrowableProxy()).thenReturn(new ThrowableProxy(cause));
+
+        appender.doAppend(event);
 
         verify(sender, times(1)).sendAsync(any());
     }

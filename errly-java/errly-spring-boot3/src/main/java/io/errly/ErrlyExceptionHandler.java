@@ -28,7 +28,7 @@ public class ErrlyExceptionHandler {
             if (ex instanceof RuntimeException re) throw re;
             throw new RuntimeException(ex);
         }
-        ErrorPayload payload = ErrorPayload.from(ex);
+        ErrorPayload payload = ErrorPayload.from(ex, properties.getSourceCodePackages());
         if (request != null) {
             RequestContext ctx = new RequestContext(
                 request.getRequestURI(),

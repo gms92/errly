@@ -8,9 +8,11 @@ import ch.qos.logback.core.AppenderBase;
 public class ErrlyLogbackAppender extends AppenderBase<ILoggingEvent> {
 
     private final ErrorSender errorSender;
+    private final ErrlyProperties properties;
 
-    public ErrlyLogbackAppender(ErrorSender errorSender) {
+    public ErrlyLogbackAppender(ErrorSender errorSender, ErrlyProperties properties) {
         this.errorSender = errorSender;
+        this.properties = properties;
     }
 
     @Override
@@ -23,7 +25,7 @@ public class ErrlyLogbackAppender extends AppenderBase<ILoggingEvent> {
             if (ErrorCaptureDeduplicator.isCaptured(throwable)) {
                 return;
             }
-            errorSender.sendAsync(ErrorPayload.from(throwable));
+            errorSender.sendAsync(ErrorPayload.from(throwable, properties.getSourceCodePackages()));
         }
     }
 }

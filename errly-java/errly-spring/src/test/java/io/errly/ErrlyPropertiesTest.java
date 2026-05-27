@@ -13,7 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
     "errly.api-key=test-key-123",
     "errly.endpoint=http://localhost:8080/api/errors",
     "errly.tracked-method-endpoint=http://localhost:8080/api/tracked-methods",
-    "errly.tracked-methods-enabled=false"
+    "errly.tracked-methods-enabled=false",
+    "errly.source-code-packages[0]=com.myapp",
+    "errly.source-code-packages[1]=br.com.company"
 })
 class ErrlyPropertiesTest {
 
@@ -50,11 +52,17 @@ class ErrlyPropertiesTest {
     }
 
     @Test
+    void loadsSourceCodePackages() {
+        assertThat(properties.getSourceCodePackages()).containsExactly("com.myapp", "br.com.company");
+    }
+
+    @Test
     void trackedMethodDefaultsRemainEnabled() {
         ErrlyProperties defaultProperties = new ErrlyProperties();
 
         assertThat(defaultProperties.getTrackedMethodEndpoint())
                 .isEqualTo("https://api.errly.io/api/tracked-methods");
         assertThat(defaultProperties.isTrackedMethodsEnabled()).isTrue();
+        assertThat(defaultProperties.getSourceCodePackages()).isEmpty();
     }
 }

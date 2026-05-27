@@ -12,9 +12,9 @@ import org.springframework.context.annotation.Configuration;
 public class ErrlyLogbackConfiguration {
 
     @Bean
-    public ErrlyLogbackAppender errlyLogbackAppender(ErrorSender errorSender) {
+    public ErrlyLogbackAppender errlyLogbackAppender(ErrorSender errorSender, ErrlyProperties props) {
         LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
-        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(errorSender);
+        ErrlyLogbackAppender appender = new ErrlyLogbackAppender(errorSender, props);
         appender.setContext(ctx);
         appender.start();
         ctx.getLogger(Logger.ROOT_LOGGER_NAME).addAppender(appender);
