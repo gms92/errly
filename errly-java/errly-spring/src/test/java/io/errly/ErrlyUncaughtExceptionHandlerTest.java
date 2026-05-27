@@ -55,7 +55,7 @@ class ErrlyUncaughtExceptionHandlerTest {
         Thread.getDefaultUncaughtExceptionHandler()
             .uncaughtException(Thread.currentThread(), new RuntimeException("ignored"));
 
-        verify(sender, never()).sendAsync(any());
+        verify(sender, never()).sendAsync(any(ErrorPayload.class));
     }
 
     @Test
@@ -70,7 +70,7 @@ class ErrlyUncaughtExceptionHandlerTest {
         Thread.getDefaultUncaughtExceptionHandler()
             .uncaughtException(Thread.currentThread(), new RuntimeException("should not be sent"));
 
-        verify(sender, never()).sendAsync(any());
+        verify(sender, never()).sendAsync(any(ErrorPayload.class));
     }
 
     @Test

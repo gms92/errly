@@ -29,7 +29,7 @@ class ErrlyDuplicateErrorCaptureTest {
 
         appender.doAppend(event);
 
-        verify(sender, times(1)).sendAsync(any());
+        verify(sender, times(1)).sendAsync(any(ErrorPayload.class));
     }
 
     @Test
@@ -56,7 +56,7 @@ class ErrlyDuplicateErrorCaptureTest {
         appender.doAppend(firstEvent);
         appender.doAppend(secondEvent);
 
-        verify(sender, times(1)).sendAsync(any());
+        verify(sender, times(1)).sendAsync(any(ErrorPayload.class));
     }
 
     @Test
@@ -81,6 +81,6 @@ class ErrlyDuplicateErrorCaptureTest {
 
         appender.doAppend(event);
 
-        verify(sender, times(1)).sendAsync(any());
+        verify(sender, times(1)).sendAsync(any(ErrorPayload.class));
     }
 }

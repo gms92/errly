@@ -29,7 +29,7 @@ class ErrlyExceptionHandlerTest {
         assertThatThrownBy(() -> handler.handle(ex, null))
             .isInstanceOf(RuntimeException.class);
 
-        verify(sender, never()).sendAsync(any());
+        verify(sender, never()).sendAsync(any(ErrorPayload.class));
     }
 
     @Test
