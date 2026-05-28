@@ -53,6 +53,10 @@ class DashboardBannerTest {
     private static final String STRUCTURED_CATEGORY = "Backend Bug";
     private static final String STRUCTURED_EXPLANATION = "This error is a null dereference during charge execution because a required dependency is not initialized before the request reaches the billing service.";
     private static final String STRUCTURED_PROMPT = "Inspect BillingService.charge, identify which dependency is null at line 42, trace the request setup for missing initialization, and add validation or initialization before invoking the charge flow.";
+    private static final String CLIENT_INPUT_CATEGORY = "Client Input Error";
+    private static final String CLIENT_INPUT_EXPLANATION = "The request failed because the client sent input that does not match the endpoint contract.";
+    private static final String CLIENT_INPUT_LIKELY_CAUSE = "The request body likely contains a malformed value or a field with an invalid format.";
+    private static final String CLIENT_INPUT_NEXT_CHECK = "Review the /api/charges request contract and verify the 4xx response returned to the client explains the validation failure.";
     private static final String LEGACY_ANALYSIS = "Legacy free-text analysis.";
 
     @TestConfiguration
@@ -393,6 +397,44 @@ class DashboardBannerTest {
             .andExpect(content().string(not(containsString("Analysis unavailable."))))
             .andExpect(content().string(containsString("data-ai-expandable=\"explanation\"")))
             .andExpect(content().string(containsString("data-ai-expandable=\"prompt\"")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersClientInputGuidanceInsideDashboardErrorCardWithoutPromptSection() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument error = dashboardError();
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysisCategory(CLIENT_INPUT_CATEGORY);
+        error.setAnalysisExplanation(CLIENT_INPUT_EXPLANATION);
+        error.setClientInputLikelyCause(CLIENT_INPUT_LIKELY_CAUSE);
+        error.setClientInputNextCheck(CLIENT_INPUT_NEXT_CHECK);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(CLIENT_INPUT_CATEGORY)))
+            .andExpect(content().string(containsString(CLIENT_INPUT_EXPLANATION)))
+            .andExpect(content().string(containsString(CLIENT_INPUT_LIKELY_CAUSE)))
+            .andExpect(content().string(containsString(CLIENT_INPUT_NEXT_CHECK)))
+            .andExpect(content().string(containsString("Likely cause and next check")))
+            .andExpect(content().string(containsString("data-ai-expandable=\"client-input-guidance\"")))
+            .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
+            .andExpect(content().string(not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
     }
 
     @Test

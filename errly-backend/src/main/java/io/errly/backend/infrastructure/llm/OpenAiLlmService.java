@@ -43,6 +43,8 @@ public class OpenAiLlmService implements LlmServicePort {
                     parsed.category(),
                     parsed.explanation(),
                     parsed.investigationPrompt(),
+                    parsed.clientInputLikelyCause(),
+                    parsed.clientInputNextCheck(),
                     properties.model(),
                     Instant.now()
             );

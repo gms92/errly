@@ -5,6 +5,7 @@ import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
+import io.errly.backend.domain.ErrorAnalysisCategories;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -97,9 +98,19 @@ public class DashboardController {
         String category = stringProperty(error, "analysisCategory");
         String explanation = stringProperty(error, "analysisExplanation");
         String investigationPrompt = stringProperty(error, "analysisInvestigationPrompt");
+        String clientInputLikelyCause = stringProperty(error, "clientInputLikelyCause");
+        String clientInputNextCheck = stringProperty(error, "clientInputNextCheck");
         String legacyAnalysis = stringProperty(error, "analysis");
 
-        boolean structuredAvailable = hasStructuredAnalysis(analysisStatus, explanation, investigationPrompt);
+        boolean clientInputCategory = ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(category);
+        boolean clientInputGuidanceAvailable = clientInputCategory
+                && (hasText(clientInputLikelyCause) || hasText(clientInputNextCheck));
+        boolean structuredAvailable = hasStructuredAnalysis(
+                analysisStatus,
+                explanation,
+                clientInputCategory ? null : investigationPrompt,
+                clientInputGuidanceAvailable
+        );
         boolean legacyAvailable = !structuredAvailable && hasText(legacyAnalysis);
 
         model.addAttribute("analysisStructured", structuredAvailable);
@@ -107,17 +118,22 @@ public class DashboardController {
         model.addAttribute("analysisUnavailable", !structuredAvailable && !legacyAvailable);
         model.addAttribute("analysisCategory", category);
         model.addAttribute("analysisExplanation", explanation);
-        model.addAttribute("analysisInvestigationPrompt", investigationPrompt);
+        model.addAttribute("analysisInvestigationPrompt", clientInputCategory ? null : investigationPrompt);
+        model.addAttribute("analysisClientInputCategory", clientInputCategory);
+        model.addAttribute("analysisClientInputLikelyCause", clientInputLikelyCause);
+        model.addAttribute("analysisClientInputNextCheck", clientInputNextCheck);
+        model.addAttribute("analysisClientInputGuidanceAvailable", clientInputGuidanceAvailable);
         model.addAttribute("analysisLegacyText", legacyAnalysis);
     }
 
     private boolean hasStructuredAnalysis(String analysisStatus,
                                           String explanation,
-                                          String investigationPrompt) {
+                                          String investigationPrompt,
+                                          boolean clientInputGuidanceAvailable) {
         if ("FAILED".equals(analysisStatus) || "SKIPPED".equals(analysisStatus)) {
             return false;
         }
-        return hasText(explanation) || hasText(investigationPrompt);
+        return hasText(explanation) || hasText(investigationPrompt) || clientInputGuidanceAvailable;
     }
 
     private String stringProperty(Object target, String propertyName) {

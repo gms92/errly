@@ -99,6 +99,8 @@ class IngestErrorUseCaseTest {
                 "Backend Bug",
                 "This error is a null dereference while saving the user. It happens because Foo.bar reaches a required dependency or request field before validating it.",
                 "Inspect Foo.bar, confirm which dependency or request field is null at the failing line, and adjust validation or initialization before the dereference.",
+                null,
+                null,
                 "gpt-5.4-mini",
                 Instant.parse("2026-04-16T10:15:30Z")
         ));
@@ -137,6 +139,31 @@ class IngestErrorUseCaseTest {
         assertThat(doc.getAnalysis()).isNull();
         verify(llmService).analyze(any());
         verify(errorRepo, times(2)).save(any());
+    }
+
+    @Test
+    void persistsClientInputAnalysisFieldsWhenAnalysisCategoryIsClientInputError() {
+        when(errorRepo.findByProjectIdAndTopClassAndTopMethodAndTopLine(any(), any(), any(), anyInt()))
+                .thenReturn(Optional.empty());
+        when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.completed(
+                "Client Input Error",
+                "The request appears to contain invalid client input that the API rejected during validation.",
+                null,
+                "The payload likely violates a required field or format expected by this endpoint.",
+                "Review the request contract for the endpoint, confirm required fields and formats, and verify the 4xx response clearly explains the invalid input.",
+                "gpt-5.4-mini",
+                Instant.parse("2026-05-27T12:00:00Z")
+        ));
+
+        IngestErrorUseCase.Output output = useCase.execute(
+                new IngestErrorUseCase.Input("proj1", "user1", Plan.PRO, basicPayload()));
+
+        ErrorDocument doc = output.document();
+        assertThat(doc.getAnalysisCategory()).isEqualTo("Client Input Error");
+        assertThat(doc.getAnalysisExplanation()).contains("invalid client input");
+        assertThat(doc.getAnalysisInvestigationPrompt()).isNull();
+        assertThat(doc.getClientInputLikelyCause()).contains("required field or format");
+        assertThat(doc.getClientInputNextCheck()).contains("request contract");
     }
 
     @Test

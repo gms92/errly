@@ -14,7 +14,9 @@ public class ErrorAnalysisValidator {
     private static final Set<String> ALLOWED_FIELDS = Set.of(
             "category",
             "explanation",
-            "investigationPrompt"
+            "investigationPrompt",
+            "clientInputLikelyCause",
+            "clientInputNextCheck"
     );
 
     private final ObjectMapper objectMapper;
@@ -30,12 +32,29 @@ public class ErrorAnalysisValidator {
 
         String category = requireCategory(root, "category");
         String explanation = requireText(root, "explanation");
-        String investigationPrompt = requireText(root, "investigationPrompt");
+        String investigationPrompt = optionalText(root, "investigationPrompt");
+        String clientInputLikelyCause = optionalText(root, "clientInputLikelyCause");
+        String clientInputNextCheck = optionalText(root, "clientInputNextCheck");
+
+        if (ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(category)) {
+            if (clientInputLikelyCause == null || clientInputNextCheck == null) {
+                throw new IllegalArgumentException("LLM response is missing client input guidance");
+            }
+            investigationPrompt = null;
+        } else {
+            if (investigationPrompt == null) {
+                throw new IllegalArgumentException("LLM response is missing or invalid field: investigationPrompt");
+            }
+            clientInputLikelyCause = null;
+            clientInputNextCheck = null;
+        }
 
         return ErrorAnalysisResult.completed(
                 category,
                 explanation,
                 investigationPrompt,
+                clientInputLikelyCause,
+                clientInputNextCheck,
                 null,
                 null
         );
@@ -73,6 +92,15 @@ public class ErrorAnalysisValidator {
             throw new IllegalArgumentException("LLM response is missing or invalid field: " + field);
         }
         return node.asText();
+    }
+
+    private String optionalText(JsonNode root, String field) {
+        JsonNode node = root.get(field);
+        if (node == null || node.isNull() || !node.isTextual()) {
+            throw new IllegalArgumentException("LLM response is missing or invalid field: " + field);
+        }
+        String value = node.asText();
+        return value == null || value.isBlank() ? null : value;
     }
 
     private String requireCategory(JsonNode root, String field) {

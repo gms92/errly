@@ -74,7 +74,9 @@ class OpenAiLlmServiceTest {
                 {
                   "category": "Backend Bug",
                   "explanation": "The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.",
-                  "investigationPrompt": "Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference."
+                  "investigationPrompt": "Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference.",
+                  "clientInputLikelyCause": "",
+                  "clientInputNextCheck": ""
                 }
                 """);
 
@@ -91,8 +93,38 @@ class OpenAiLlmServiceTest {
         assertThat(result.category()).isEqualTo("Backend Bug");
         assertThat(result.explanation()).isEqualTo("The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.");
         assertThat(result.investigationPrompt()).isEqualTo("Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference.");
+        assertThat(result.clientInputLikelyCause()).isNull();
+        assertThat(result.clientInputNextCheck()).isNull();
         assertThat(result.model()).isEqualTo("gpt-5.4-mini");
         assertThat(result.generatedAt()).isNotNull();
+    }
+
+    @Test
+    void returnsCompletedResultWhenClientReturnsValidClientInputJson() {
+        when(client.createResponse(any())).thenReturn("""
+                {
+                  "category": "Client Input Error",
+                  "explanation": "The request appears to contain invalid client input rejected during validation.",
+                  "investigationPrompt": "",
+                  "clientInputLikelyCause": "A required field or format likely does not match the endpoint contract.",
+                  "clientInputNextCheck": "Review the endpoint contract, validation rules, and the 4xx response returned to the client."
+                }
+                """);
+
+        OpenAiLlmService service = new OpenAiLlmService(
+                new LlmProperties(true, "openai", "gpt-5.4-mini", "https://api.openai.com/v1", "test-key", 4000, 4000),
+                promptFactory,
+                validator,
+                client
+        );
+
+        ErrorAnalysisResult result = service.analyze(sampleError());
+
+        assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
+        assertThat(result.category()).isEqualTo("Client Input Error");
+        assertThat(result.investigationPrompt()).isNull();
+        assertThat(result.clientInputLikelyCause()).isNotBlank();
+        assertThat(result.clientInputNextCheck()).isNotBlank();
     }
 
     @Test

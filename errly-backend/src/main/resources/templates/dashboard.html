@@ -1310,12 +1310,18 @@
                         analysisCategory=${error.analysisCategory},
                         analysisExplanation=${error.analysisExplanation},
                         analysisPrompt=${error.analysisInvestigationPrompt},
+                        clientInputLikelyCause=${error.clientInputLikelyCause},
+                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
                         explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
-                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputCategory=${analysisCategory == 'Client Input Error'},
+                        promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
+                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
+                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
                         legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1445,6 +1451,29 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="client-input-guidance"
+                                     th:if="${clientInputGuidanceAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Likely cause and next check</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                    </div>
+                                    <div class="ai-analysis-panel-body">
+                                        <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
+                                            <span class="ai-analysis-label">Likely cause</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
+                                        </div>
+                                        <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}">
+                                            <span class="ai-analysis-label">Next check</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1496,12 +1525,18 @@
                         analysisCategory=${error.analysisCategory},
                         analysisExplanation=${error.analysisExplanation},
                         analysisPrompt=${error.analysisInvestigationPrompt},
+                        clientInputLikelyCause=${error.clientInputLikelyCause},
+                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
                         explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
-                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputCategory=${analysisCategory == 'Client Input Error'},
+                        promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
+                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
+                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
                         legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1631,6 +1666,29 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="client-input-guidance"
+                                     th:if="${clientInputGuidanceAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Likely cause and next check</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                    </div>
+                                    <div class="ai-analysis-panel-body">
+                                        <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
+                                            <span class="ai-analysis-label">Likely cause</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
+                                        </div>
+                                        <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}">
+                                            <span class="ai-analysis-label">Next check</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1671,12 +1729,18 @@
                         analysisCategory=${error.analysisCategory},
                         analysisExplanation=${error.analysisExplanation},
                         analysisPrompt=${error.analysisInvestigationPrompt},
+                        clientInputLikelyCause=${error.clientInputLikelyCause},
+                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
                         explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
-                        promptAvailable=${analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputCategory=${analysisCategory == 'Client Input Error'},
+                        promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
+                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
+                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
+                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable)},
+                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
                         legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1806,6 +1870,29 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="client-input-guidance"
+                                     th:if="${clientInputGuidanceAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Likely cause and next check</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                    </div>
+                                    <div class="ai-analysis-panel-body">
+                                        <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
+                                            <span class="ai-analysis-label">Likely cause</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
+                                        </div>
+                                        <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}">
+                                            <span class="ai-analysis-label">Next check</span>
+                                            <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

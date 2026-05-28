@@ -27,6 +27,8 @@ public class ErrorDocument {
     private String analysisCategory;
     private String analysisExplanation;
     private String analysisInvestigationPrompt;
+    private String clientInputLikelyCause;
+    private String clientInputNextCheck;
     private String analysisModel;
     private Instant analysisGeneratedAt;
     private long count = 1;
@@ -77,6 +79,10 @@ public class ErrorDocument {
     }
     public String getAnalysisInvestigationPrompt() { return analysisInvestigationPrompt; }
     public void setAnalysisInvestigationPrompt(String analysisInvestigationPrompt) { this.analysisInvestigationPrompt = analysisInvestigationPrompt; }
+    public String getClientInputLikelyCause() { return clientInputLikelyCause; }
+    public void setClientInputLikelyCause(String clientInputLikelyCause) { this.clientInputLikelyCause = clientInputLikelyCause; }
+    public String getClientInputNextCheck() { return clientInputNextCheck; }
+    public void setClientInputNextCheck(String clientInputNextCheck) { this.clientInputNextCheck = clientInputNextCheck; }
     public String getAnalysisModel() { return analysisModel; }
     public void setAnalysisModel(String analysisModel) { this.analysisModel = analysisModel; }
     public Instant getAnalysisGeneratedAt() { return analysisGeneratedAt; }

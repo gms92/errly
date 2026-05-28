@@ -35,7 +35,7 @@ class ErrorAnalysisPromptFactoryTest {
         String prompt = factory.build(error);
 
         assertThat(prompt).containsIgnoringCase("always respond in English");
-        assertThat(prompt).contains("category, explanation, investigationPrompt");
+        assertThat(prompt).contains("category, explanation, investigationPrompt, clientInputLikelyCause, clientInputNextCheck");
         assertThat(prompt).doesNotContain("summary, probableRootCause");
         assertThat(prompt).contains("\"exceptionClass\":\"java.lang.NullPointerException\"");
         assertThat(prompt).contains("\"topLine\":10");
@@ -68,6 +68,9 @@ class ErrorAnalysisPromptFactoryTest {
 
         assertThat(prompt).contains("Client Input Error");
         assertThat(prompt).contains("request contract");
+        assertThat(prompt).contains("clientInputLikelyCause");
+        assertThat(prompt).contains("clientInputNextCheck");
+        assertThat(prompt).contains("do not invent exact invalid fields without evidence");
         assertThat(prompt).contains("\"likelyCategory\":\"Client Input Error\"");
     }
 

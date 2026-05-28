@@ -123,6 +123,41 @@ class ErrorDetailControllerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
+    void errorDetailRendersClientInputGuidanceInsteadOfInvestigationPrompt() throws Exception {
+        User user = buildUserWithId("user-1");
+        ErrorDocument error = new ErrorDocument();
+        error.setId("err-client-input");
+        error.setProjectId("proj-1");
+        error.setExceptionClass("org.springframework.http.converter.HttpMessageNotReadableException");
+        error.setMessage("JSON parse error");
+        error.setStacktrace("at Foo.bar(Foo.java:10)");
+        error.setTopClass("Foo");
+        error.setTopMethod("bar");
+        error.setTopLine(10);
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysisCategory("Client Input Error");
+        error.setAnalysisExplanation("The request body could not be parsed because the client sent data that does not match the expected JSON contract.");
+        error.setClientInputLikelyCause("The payload likely contains an invalid value or malformed JSON for a required field.");
+        error.setClientInputNextCheck("Review the request contract for this endpoint, confirm the expected JSON shape, and inspect the 4xx response returned to the client.");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
+
+        mockMvc.perform(get("/errors/err-client-input"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error-detail"))
+                .andExpect(content().string(containsString("Client Input Error")))
+                .andExpect(content().string(containsString("What is this error and why did it happen?")))
+                .andExpect(content().string(containsString("Likely cause and next check")))
+                .andExpect(content().string(containsString("Likely cause")))
+                .andExpect(content().string(containsString("Next check")))
+                .andExpect(content().string(containsString("The payload likely contains an invalid value or malformed JSON for a required field.")))
+                .andExpect(content().string(containsString("Review the request contract for this endpoint")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
     void errorDetailFallsBackToLegacyAnalysisText() throws Exception {
         User user = buildUserWithId("user-1");
         ErrorDocument error = new ErrorDocument();

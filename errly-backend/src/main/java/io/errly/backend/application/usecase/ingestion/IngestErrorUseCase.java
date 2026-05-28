@@ -203,6 +203,8 @@ public class IngestErrorUseCase {
         document.setAnalysisCategory(analysis.category());
         document.setAnalysisExplanation(analysis.explanation());
         document.setAnalysisInvestigationPrompt(analysis.investigationPrompt());
+        document.setClientInputLikelyCause(analysis.clientInputLikelyCause());
+        document.setClientInputNextCheck(analysis.clientInputNextCheck());
         document.setAnalysisModel(analysis.model());
         document.setAnalysisGeneratedAt(analysis.generatedAt());
     }

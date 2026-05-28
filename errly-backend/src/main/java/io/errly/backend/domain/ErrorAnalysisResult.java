@@ -7,6 +7,8 @@ public record ErrorAnalysisResult(
         String category,
         String explanation,
         String investigationPrompt,
+        String clientInputLikelyCause,
+        String clientInputNextCheck,
         String model,
         Instant generatedAt
 ) {
@@ -14,6 +16,8 @@ public record ErrorAnalysisResult(
             String category,
             String explanation,
             String investigationPrompt,
+            String clientInputLikelyCause,
+            String clientInputNextCheck,
             String model,
             Instant generatedAt
     ) {
@@ -22,6 +26,8 @@ public record ErrorAnalysisResult(
                 category,
                 explanation,
                 investigationPrompt,
+                clientInputLikelyCause,
+                clientInputNextCheck,
                 model,
                 generatedAt
         );
@@ -34,6 +40,8 @@ public record ErrorAnalysisResult(
                 null,
                 null,
                 null,
+                null,
+                null,
                 null
         );
     }
@@ -41,6 +49,8 @@ public record ErrorAnalysisResult(
     public static ErrorAnalysisResult skipped() {
         return new ErrorAnalysisResult(
                 ErrorAnalysisStatus.SKIPPED,
+                null,
+                null,
                 null,
                 null,
                 null,

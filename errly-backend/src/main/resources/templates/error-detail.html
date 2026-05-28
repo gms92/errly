@@ -532,6 +532,17 @@
                     </div>
                     <div class="analysis-box" th:text="${analysisInvestigationPrompt}"></div>
                 </div>
+                <div class="analysis-section" th:if="${analysisClientInputGuidanceAvailable}">
+                    <p class="bodies-label">Likely cause and next check</p>
+                    <div class="analysis-section" th:if="${analysisClientInputLikelyCause != null}">
+                        <p class="bodies-label">Likely cause</p>
+                        <div class="analysis-box" th:text="${analysisClientInputLikelyCause}"></div>
+                    </div>
+                    <div class="analysis-section" th:if="${analysisClientInputNextCheck != null}">
+                        <p class="bodies-label">Next check</p>
+                        <div class="analysis-box" th:text="${analysisClientInputNextCheck}"></div>
+                    </div>
+                </div>
             </div>
 
             <div class="card" th:if="${analysisLegacy}">

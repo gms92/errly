@@ -1,6 +1,7 @@
 package io.errly.backend.infrastructure.discord;
 
 import io.errly.backend.domain.DiscordConnection;
+import io.errly.backend.domain.ErrorAnalysisCategories;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
 import io.errly.backend.domain.Project;
@@ -94,7 +95,12 @@ public class DiscordNotificationService implements DiscordNotificationPort {
             boolean hasPreviousSection = false;
             hasPreviousSection = appendSection(text, "Category of your error", error.getAnalysisCategory(), hasPreviousSection);
             hasPreviousSection = appendSection(text, "What is this error and why did it happen?", error.getAnalysisExplanation(), hasPreviousSection);
-            appendSection(text, "Use this prompt in your AI agent to investigate and fix the error", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
+            if (isClientInputError(error)) {
+                hasPreviousSection = appendSection(text, "Likely cause", error.getClientInputLikelyCause(), hasPreviousSection);
+                appendSection(text, "Next check", error.getClientInputNextCheck(), hasPreviousSection);
+            } else {
+                appendSection(text, "Use this prompt in your AI agent to investigate and fix the error", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
+            }
             return text.toString().stripTrailing();
         }
         if (hasText(error.getAnalysis())) {
@@ -136,7 +142,14 @@ public class DiscordNotificationService implements DiscordNotificationPort {
         if (status == ErrorAnalysisStatus.FAILED || status == ErrorAnalysisStatus.SKIPPED) {
             return false;
         }
-        return hasText(error.getAnalysisExplanation()) || hasText(error.getAnalysisInvestigationPrompt());
+        return hasText(error.getAnalysisExplanation())
+                || hasText(error.getAnalysisInvestigationPrompt())
+                || (isClientInputError(error)
+                && (hasText(error.getClientInputLikelyCause()) || hasText(error.getClientInputNextCheck())));
+    }
+
+    private boolean isClientInputError(ErrorDocument error) {
+        return ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(error.getAnalysisCategory());
     }
 
     private boolean hasText(String value) {

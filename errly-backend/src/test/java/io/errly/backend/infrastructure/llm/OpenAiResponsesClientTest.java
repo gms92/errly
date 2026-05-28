@@ -32,13 +32,13 @@ class OpenAiResponsesClientTest {
                     List<?> required = (List<?>) schema.get("required");
 
                     assertThat(properties.keySet().stream().map(String::valueOf).collect(Collectors.toSet()))
-                            .containsExactlyInAnyOrder("category", "explanation", "investigationPrompt");
+                            .containsExactlyInAnyOrder("category", "explanation", "investigationPrompt", "clientInputLikelyCause", "clientInputNextCheck");
                     assertThat(required.stream().map(String::valueOf).toList())
-                            .containsExactly("category", "explanation", "investigationPrompt");
+                            .containsExactly("category", "explanation", "investigationPrompt", "clientInputLikelyCause", "clientInputNextCheck");
 
                     return ResponseEntity.ok("""
                             {
-                              "output_text": "{\\\"category\\\":\\\"Backend Bug\\\",\\\"explanation\\\":\\\"x\\\",\\\"investigationPrompt\\\":\\\"y\\\"}"
+                              "output_text": "{\\\"category\\\":\\\"Backend Bug\\\",\\\"explanation\\\":\\\"x\\\",\\\"investigationPrompt\\\":\\\"y\\\",\\\"clientInputLikelyCause\\\":\\\"\\\",\\\"clientInputNextCheck\\\":\\\"\\\"}"
                             }
                             """);
                 });
@@ -56,6 +56,6 @@ class OpenAiResponsesClientTest {
 
         String response = client.createResponse("prompt");
 
-        assertThat(response).isEqualTo("{\"category\":\"Backend Bug\",\"explanation\":\"x\",\"investigationPrompt\":\"y\"}");
+        assertThat(response).isEqualTo("{\"category\":\"Backend Bug\",\"explanation\":\"x\",\"investigationPrompt\":\"y\",\"clientInputLikelyCause\":\"\",\"clientInputNextCheck\":\"\"}");
     }
 }

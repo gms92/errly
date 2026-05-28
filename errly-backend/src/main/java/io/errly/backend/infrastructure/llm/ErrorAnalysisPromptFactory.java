@@ -45,16 +45,24 @@ public class ErrorAnalysisPromptFactory {
                 Use only the provided evidence.
                 Do not invent logs, code, database state, configuration, or runtime facts.
                 Return strict JSON with exactly these keys:
-                category, explanation, investigationPrompt.
+                category, explanation, investigationPrompt, clientInputLikelyCause, clientInputNextCheck.
                 category must be exactly one of:
                 Client Input Error, Backend Bug, External Dependency Error, Configuration / Environment Error, Unknown / Needs Investigation.
                 explanation must clearly state what the error is and why it happens based only on the provided evidence.
-                investigationPrompt must be a strong prompt the developer can copy into another LLM to investigate and fix the error.
-                If category is Client Input Error, focus the prompt on request contract, payload shape, validation rules, client-side serialization, and whether the API returns the correct client-error status.
+                If category is Client Input Error:
+                - investigationPrompt must be an empty string
+                - clientInputLikelyCause must briefly describe the likely invalid input pattern
+                - clientInputNextCheck must briefly describe what to review next
+                - do not invent exact invalid fields without evidence
+                - focus on request contract, payload shape, validation rules, client-side serialization, and whether the API returns the correct client-error status
                 If category is Backend Bug, focus the prompt on internal server-side logic, state handling, and the minimal code fix.
                 If category is External Dependency Error, focus the prompt on upstream/downstream integration behavior, timeouts, retries, dependency contracts, and fallback handling.
                 If category is Configuration / Environment Error, focus the prompt on credentials, environment variables, network access, database/service connectivity, and runtime configuration.
                 If category is Unknown / Needs Investigation, keep the prompt evidence-driven and focused on narrowing the cause safely.
+                For every category except Client Input Error:
+                - investigationPrompt must be a strong prompt the developer can copy into another LLM to investigate and fix the error
+                - clientInputLikelyCause must be an empty string
+                - clientInputNextCheck must be an empty string
                 """;
     }
 

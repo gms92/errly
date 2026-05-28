@@ -99,6 +99,27 @@ class SlackNotificationServiceTest {
         assertThat(message.getValue()).contains("_AI analysis_\nAnalysis unavailable.");
     }
 
+    @Test
+    void formatsClientInputErrorWithoutInvestigationPromptSection() {
+        Project project = project();
+        ErrorDocument error = error();
+        error.setAnalysisCategory("Client Input Error");
+        error.setAnalysisExplanation("The request failed because the client sent input that does not match the endpoint contract.");
+        error.setAnalysisInvestigationPrompt(null);
+        error.setClientInputLikelyCause("The request body likely contains a malformed value or a field with an invalid format.");
+        error.setClientInputNextCheck("Review the endpoint contract and confirm the 4xx response explains the validation failure.");
+        SlackWorkspaceConnection connection = connection();
+
+        service.sendNewErrorAlert(project, error, connection);
+
+        ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
+        verify(slackApiClient).postMessage(eq("xoxb-token"), eq("C123"), message.capture());
+        assertThat(message.getValue()).contains("*Category of your error:*\nClient Input Error");
+        assertThat(message.getValue()).contains("*Likely cause:*\nThe request body likely contains a malformed value or a field with an invalid format.");
+        assertThat(message.getValue()).contains("*Next check:*\nReview the endpoint contract and confirm the 4xx response explains the validation failure.");
+        assertThat(message.getValue()).doesNotContain("Use this prompt in your AI agent to investigate and fix the error");
+    }
+
     private Project project() {
         Project project = new Project();
         project.setName("Checkout API");
