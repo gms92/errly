@@ -430,11 +430,12 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString(CLIENT_INPUT_EXPLANATION)))
             .andExpect(content().string(containsString(CLIENT_INPUT_LIKELY_CAUSE)))
             .andExpect(content().string(containsString(CLIENT_INPUT_NEXT_CHECK)))
-            .andExpect(content().string(containsString("Likely cause and next check")))
-            .andExpect(content().string(containsString("data-ai-expandable=\"client-input-guidance\"")))
+            .andExpect(content().string(containsString("Likely cause")))
+            .andExpect(content().string(containsString("Next check")))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
             .andExpect(content().string(not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
-            .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"client-input-guidance\""))));
     }
 
     @Test
