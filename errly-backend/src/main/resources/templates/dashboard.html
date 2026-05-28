@@ -1060,6 +1060,21 @@
             min-width: 72px;
         }
 
+        .ai-analysis-panel-body {
+            display: none;
+            padding: 0 14px 14px;
+            border-top: 1px solid rgba(148,163,184,0.12);
+        }
+
+        .ai-analysis-body-section {
+            display: grid;
+            gap: 6px;
+        }
+
+        .ai-analysis-body-section + .ai-analysis-body-section {
+            margin-top: 12px;
+        }
+
         .ai-analysis-panel.is-open .ai-analysis-chevron {
             transform: rotate(180deg);
         }
@@ -1068,6 +1083,10 @@
             max-height: 220px;
             white-space: pre-wrap;
             text-overflow: clip;
+        }
+
+        .ai-analysis-panel.is-open .ai-analysis-panel-body {
+            display: block;
         }
 
         .ai-analysis-value {
@@ -1460,7 +1479,7 @@
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
                                                 <span class="ai-analysis-label">Likely cause and next check</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                                <span class="ai-analysis-value ai-analysis-text">Review the likely cause and next check for this client input error.</span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
@@ -1675,7 +1694,7 @@
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
                                                 <span class="ai-analysis-label">Likely cause and next check</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                                <span class="ai-analysis-value ai-analysis-text">Review the likely cause and next check for this client input error.</span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
@@ -1879,7 +1898,7 @@
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
                                                 <span class="ai-analysis-label">Likely cause and next check</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${clientInputLikelyCauseAvailable ? clientInputLikelyCause : clientInputNextCheck}"></span>
+                                                <span class="ai-analysis-value ai-analysis-text">Review the likely cause and next check for this client input error.</span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
