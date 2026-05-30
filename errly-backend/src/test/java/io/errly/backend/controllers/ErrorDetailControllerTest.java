@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
@@ -67,6 +68,9 @@ class ErrorDetailControllerTest {
 
     @MockBean
     IgnoreErrorUseCase ignoreErrorUseCase;
+
+    @MockBean
+    ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase;
 
     @MockBean
     ResolveErrorUseCase resolveErrorUseCase;

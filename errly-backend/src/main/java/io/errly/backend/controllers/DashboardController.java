@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisCategories;
 import io.errly.backend.domain.port.UserRepositoryPort;
@@ -22,6 +23,7 @@ public class DashboardController {
     private final GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
     private final UserRepositoryPort userRepo;
     private final IgnoreErrorUseCase ignoreErrorUseCase;
+    private final ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase;
     private final ResolveErrorUseCase resolveErrorUseCase;
 
     public DashboardController(GetDashboardUseCase getDashboardUseCase,
@@ -29,12 +31,14 @@ public class DashboardController {
                                GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase,
                                UserRepositoryPort userRepo,
                                IgnoreErrorUseCase ignoreErrorUseCase,
+                               ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase,
                                ResolveErrorUseCase resolveErrorUseCase) {
         this.getDashboardUseCase = getDashboardUseCase;
         this.getErrorDetailUseCase = getErrorDetailUseCase;
         this.getTrackedMethodDetailUseCase = getTrackedMethodDetailUseCase;
         this.userRepo = userRepo;
         this.ignoreErrorUseCase = ignoreErrorUseCase;
+        this.reopenIgnoredErrorUseCase = reopenIgnoredErrorUseCase;
         this.resolveErrorUseCase = resolveErrorUseCase;
     }
 
@@ -90,6 +94,14 @@ public class DashboardController {
                                Principal principal) {
         String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
         resolveErrorUseCase.execute(new ResolveErrorUseCase.Input(id, userId));
+        return "redirect:/dashboard";
+    }
+
+    @PostMapping("/errors/{id}/reopen")
+    public String reopenIgnoredError(@PathVariable String id,
+                                     Principal principal) {
+        String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
+        reopenIgnoredErrorUseCase.execute(new ReopenIgnoredErrorUseCase.Input(id, userId));
         return "redirect:/dashboard";
     }
 

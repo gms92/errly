@@ -110,6 +110,25 @@
             color: var(--text);
         }
 
+        .nav-right form { margin: 0; }
+
+        .nav-right .nav-link-button {
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            font: inherit;
+            font-size: 14px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-right .nav-link-button:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
         .nav-right .upgrade-link {
             color: var(--text);
             font-weight: 600;
@@ -1179,6 +1198,12 @@
             color: var(--green);
         }
 
+        .btn-rule.reopen {
+            border-color: rgba(224,52,52,0.32);
+            background: rgba(224,52,52,0.12);
+            color: var(--red);
+        }
+
         .btn-rule:hover {
             background: rgba(255,255,255,0.08);
             color: var(--text);
@@ -1188,6 +1213,7 @@
         }
         .btn-rule.ignore:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.18); color: #fde68a; }
         .btn-rule.resolve:hover { border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.18); color: #6ee7b7; }
+        .btn-rule.reopen:hover { border-color: rgba(224,52,52,0.5); background: rgba(224,52,52,0.18); color: #ff8a8a; }
 
         /* ── MODAL ── */
         .modal-overlay {
@@ -1230,6 +1256,7 @@
         .btn-confirm:hover { opacity: 0.85; }
         .btn-confirm.ignore { background: #fcd34d; color: #1f2937; }
         .btn-confirm.resolve { background: #065f46; color: #fff; }
+        .btn-confirm.reopen { background: var(--red); color: #fff; }
     </style>
 </head>
 <body>
@@ -1250,7 +1277,9 @@
             <a href="/docs">Docs</a>
             <a href="/contact">Support</a>
             <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-            <a href="/auth/logout">Sign out</a>
+            <form th:action="@{/auth/logout}" method="post">
+                <button type="submit" class="nav-link-button">Sign out</button>
+            </form>
         </div>
     </nav>
 
@@ -1687,6 +1716,13 @@
                                 <div th:if="${subscription == null or subscription.plan == null or subscription.plan.name() != 'FREE'}" class="ai-analysis-value">Analysis unavailable.</div>
                             </div>
                         </div>
+
+                        <div class="rule-actions">
+                            <button type="button" class="btn-rule reopen"
+                                    th:attr="data-error-id=${error.id},data-action='reopen'">
+                                Move to current
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1903,6 +1939,12 @@
                   method="post" style="display:none;">
             </form>
         </div>
+        <div th:if="${ignoredErrors != null}" th:each="error : ${ignoredErrors}">
+            <form th:id="'form-reopen-' + ${error.id}"
+                  th:action="@{/errors/{id}/reopen(id=${error.id})}"
+                  method="post" style="display:none;">
+            </form>
+        </div>
 
         <!-- Confirmation modal -->
         <div class="modal-overlay" id="rule-modal">
@@ -2058,6 +2100,11 @@
                 desc.textContent  = 'This error and all future occurrences with the same signature will no longer appear on the dashboard.';
                 btn.className = 'btn-confirm ignore';
                 btn.textContent = 'Yes, ignore it';
+            } else if (action === 'reopen') {
+                title.textContent = 'Move this error back to current?';
+                desc.textContent  = 'This ignored error and future occurrences with the same signature will appear on the dashboard again.';
+                btn.className = 'btn-confirm reopen';
+                btn.textContent = 'Yes, move to current';
             } else {
                 title.textContent = 'Mark as resolved?';
                 desc.textContent  = 'This error will disappear from the dashboard. If it happens again, you will receive an alert email.';

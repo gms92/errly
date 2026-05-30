@@ -90,6 +90,7 @@
         .nav-right {
             margin-left: auto;
             display: flex;
+            align-items: center;
             gap: 8px;
         }
 
@@ -103,6 +104,25 @@
         }
 
         .nav-right a:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .nav-right form { margin: 0; }
+
+        .nav-right .nav-link-button {
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            font: inherit;
+            font-size: 15px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-right .nav-link-button:hover {
             background: rgba(255,255,255,0.05);
             color: var(--text);
         }
@@ -314,7 +334,9 @@
             <a href="/docs">Docs</a>
             <a href="/contact">Support</a>
             <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-            <a href="/auth/logout">Sign out</a>
+            <form th:action="@{/auth/logout}" method="post">
+                <button type="submit" class="nav-link-button">Sign out</button>
+            </form>
         </div>
     </nav>
 

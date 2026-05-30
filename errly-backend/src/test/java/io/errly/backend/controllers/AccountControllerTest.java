@@ -71,6 +71,9 @@ class AccountControllerTest {
                 .andExpect(content().string(containsString("Billing setup is not linked to Stripe yet.")))
                 .andExpect(content().string(containsString("href=\"/docs\"")))
                 .andExpect(content().string(containsString("href=\"/contact\"")))
+                .andExpect(content().string(containsString("action=\"/auth/logout\"")))
+                .andExpect(content().string(containsString("method=\"post\"")))
+                .andExpect(content().string(not(containsString("href=\"/auth/logout\""))))
                 .andExpect(content().string(not(containsString("href=\"/account/billing\""))));
     }
 

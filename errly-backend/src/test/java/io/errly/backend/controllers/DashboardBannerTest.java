@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
@@ -87,6 +88,9 @@ class DashboardBannerTest {
 
     @MockBean
     IgnoreErrorUseCase ignoreErrorUseCase;
+
+    @MockBean
+    ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase;
 
     @MockBean
     ResolveErrorUseCase resolveErrorUseCase;
@@ -686,8 +690,11 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("form-ignore-err-current")))
             .andExpect(content().string(containsString("form-resolve-err-current")))
+            .andExpect(content().string(containsString("form-reopen-err-ignored")))
             .andExpect(content().string(not(containsString("form-ignore-err-ignored"))))
-            .andExpect(content().string(not(containsString("form-resolve-err-ignored"))));
+            .andExpect(content().string(not(containsString("form-resolve-err-ignored"))))
+            .andExpect(content().string(not(containsString("form-reopen-err-current"))))
+            .andExpect(content().string(containsString("Move to current")));
     }
 
     @Test
@@ -718,6 +725,9 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString("color: #fcd34d;")))
             .andExpect(content().string(containsString(".btn-rule.resolve {")))
             .andExpect(content().string(containsString("background: rgba(52,211,153,0.12);")))
+            .andExpect(content().string(containsString(".btn-rule.reopen {")))
+            .andExpect(content().string(containsString("background: rgba(224,52,52,0.12);")))
+            .andExpect(content().string(containsString("color: var(--red);")))
             .andExpect(content().string(containsString("box-shadow: 0 8px 20px rgba(0,0,0,0.16);")))
             .andExpect(content().string(containsString("transform: translateY(-1px);")));
     }
@@ -750,6 +760,32 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
+    void rendersReopenConfirmationButtonWithErrorRedTone() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument ignoredError = dashboardError();
+        ignoredError.setId("err-ignored");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                List.of(ignoredError),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(".btn-confirm.reopen { background: var(--red); color: #fff; }")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
     void rendersStatusSpecificEmptyStateCopy() throws Exception {
         Subscription sub = buildSubscription(Plan.FREE, 123L);
 
@@ -772,5 +808,31 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString("No current errors")))
             .andExpect(content().string(containsString("No ignored errors")))
             .andExpect(content().string(containsString("No resolved errors")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersLogoutAsPostFormInsteadOfGetLink() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("action=\"/auth/logout\"")))
+            .andExpect(content().string(containsString("method=\"post\"")))
+            .andExpect(content().string(not(containsString("href=\"/auth/logout\""))));
     }
 }

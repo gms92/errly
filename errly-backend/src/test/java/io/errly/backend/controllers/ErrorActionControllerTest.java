@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.UserRepositoryPort;
@@ -63,6 +64,9 @@ class ErrorActionControllerTest {
     IgnoreErrorUseCase ignoreErrorUseCase;
 
     @MockBean
+    ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase;
+
+    @MockBean
     ResolveErrorUseCase resolveErrorUseCase;
 
     @MockBean
@@ -100,5 +104,18 @@ class ErrorActionControllerTest {
             .andExpect(redirectedUrl("/dashboard"));
 
         verify(resolveErrorUseCase).execute(new ResolveErrorUseCase.Input("err-42", "user-1"));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void reopenEndpoint_callsReopenUseCaseAndRedirects() throws Exception {
+        User user = buildUserWithId("user-1");
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+
+        mockMvc.perform(post("/errors/err-42/reopen"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/dashboard"));
+
+        verify(reopenIgnoredErrorUseCase).execute(new ReopenIgnoredErrorUseCase.Input("err-42", "user-1"));
     }
 }
