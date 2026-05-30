@@ -50,7 +50,8 @@ spring:
         same-site: strict
 
 app:
-  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # Trocar para https://geterrly.com depois que o dominio estiver configurado.
+  base-url: ${APP_BASE_URL:http://178.105.37.170:8080}
   privacy-contact-email: ${APP_PRIVACY_CONTACT_EMAIL:errly.alerts@gmail.com}
 
 errly:
@@ -65,7 +66,7 @@ errly:
     enabled: ${ERRLY_SLACK_ENABLED:false}
     client-id: ${SLACK_CLIENT_ID:disabled}
     client-secret: ${SLACK_CLIENT_SECRET:disabled}
-    redirect-uri: ${SLACK_REDIRECT_URI:http://localhost:8080/slack/oauth/callback}
+    redirect-uri: ${SLACK_REDIRECT_URI:${app.base-url}/slack/oauth/callback}
     scopes: ${SLACK_SCOPES:channels:read,groups:read,chat:write}
     base-url: ${SLACK_BASE_URL:https://slack.com/api}
     local-dev-workspace-enabled: false
@@ -75,7 +76,7 @@ errly:
     enabled: ${ERRLY_DISCORD_ENABLED:false}
     client-id: ${ERRLY_DISCORD_CLIENT_ID:disabled}
     client-secret: ${ERRLY_DISCORD_CLIENT_SECRET:disabled}
-    redirect-uri: ${ERRLY_DISCORD_REDIRECT_URI:http://localhost:8080/discord/oauth/callback}
+    redirect-uri: ${ERRLY_DISCORD_REDIRECT_URI:${app.base-url}/discord/oauth/callback}
     scopes: ${ERRLY_DISCORD_SCOPES:identify guilds}
     permissions: 3072
     bot-token: ${ERRLY_DISCORD_BOT_TOKEN:}
@@ -94,9 +95,9 @@ errly:
     secret-key: ${ERRLY_STRIPE_SECRET_KEY:}
     webhook-secret: ${ERRLY_STRIPE_WEBHOOK_SECRET:}
     pro-price-id: ${ERRLY_STRIPE_PRO_PRICE_ID:}
-    checkout-success-url: ${ERRLY_STRIPE_CHECKOUT_SUCCESS_URL:${APP_BASE_URL:http://localhost:8080}/upgrade?checkout=success}
-    checkout-cancel-url: ${ERRLY_STRIPE_CHECKOUT_CANCEL_URL:${APP_BASE_URL:http://localhost:8080}/upgrade?checkout=cancelled}
-    customer-portal-return-url: ${ERRLY_STRIPE_CUSTOMER_PORTAL_RETURN_URL:${APP_BASE_URL:http://localhost:8080}/account/settings}
+    checkout-success-url: ${ERRLY_STRIPE_CHECKOUT_SUCCESS_URL:${app.base-url}/upgrade?checkout=success}
+    checkout-cancel-url: ${ERRLY_STRIPE_CHECKOUT_CANCEL_URL:${app.base-url}/upgrade?checkout=cancelled}
+    customer-portal-return-url: ${ERRLY_STRIPE_CUSTOMER_PORTAL_RETURN_URL:${app.base-url}/account/settings}
 
 server:
   port: 8080

@@ -39,7 +39,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@WebMvcTest(controllers = ProjectController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
+@WebMvcTest(
+        controllers = ProjectController.class,
+        excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class,
+        properties = "app.base-url=http://178.105.37.170:8080"
+)
 @Import(ProjectControllerTest.TestSecurityConfig.class)
 class ProjectControllerTest {
 
@@ -238,7 +242,7 @@ class ProjectControllerTest {
                 .andExpect(model().attribute("apiKey", "api-key-123"))
                 .andExpect(model().attribute("errlyGroupId", "io.github.gms92"))
                 .andExpect(model().attribute("errlyVersion", "0.1.1"))
-                .andExpect(model().attribute("errlyErrorEndpoint", "https://api.errly.io/errors"))
+                .andExpect(model().attribute("errlyErrorEndpoint", "http://178.105.37.170:8080/errors"))
                 .andExpect(model().attribute("errlySpringBoot2Artifact", "errly-spring-boot2"))
                 .andExpect(model().attribute("errlySpringBoot3Artifact", "errly-spring-boot3"))
                 .andExpect(model().attribute("errlyCoreArtifact", "errly-core"))

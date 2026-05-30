@@ -915,8 +915,8 @@ public class Application {
                         <h3>Manual capture</h3>
                         <div class="code">
                             <div class="code-header">Java</div>
-                            <pre>ErrorSender errly = new ErrorSender(
-    "https://api.errly.io/errors",
+                            <pre th:inline="text">ErrorSender errly = new ErrorSender(
+    "[[${errlyErrorEndpoint}]]",
     "YOUR_API_KEY"
 );
 

@@ -9,9 +9,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class LegalController {
 
     private final String privacyContactEmail;
+    private final String appBaseUrl;
 
-    public LegalController(@Value("${app.privacy-contact-email:errly.alerts@gmail.com}") String privacyContactEmail) {
+    public LegalController(@Value("${app.privacy-contact-email:errly.alerts@gmail.com}") String privacyContactEmail,
+                           @Value("${app.base-url}") String appBaseUrl) {
         this.privacyContactEmail = privacyContactEmail;
+        this.appBaseUrl = appBaseUrl;
     }
 
     @GetMapping("/privacy")
@@ -37,7 +40,8 @@ public class LegalController {
     }
 
     @GetMapping("/docs")
-    public String docs() {
+    public String docs(Model model) {
+        model.addAttribute("errlyErrorEndpoint", buildErrorEndpoint());
         return "public/docs";
     }
 
@@ -45,5 +49,9 @@ public class LegalController {
     public String contact(Model model) {
         model.addAttribute("privacyContactEmail", privacyContactEmail);
         return "public/contact";
+    }
+
+    private String buildErrorEndpoint() {
+        return appBaseUrl.replaceAll("/+$", "") + "/errors";
     }
 }

@@ -23,7 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(
         controllers = LegalController.class,
         excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class,
-        properties = "app.privacy-contact-email=legal@example.com"
+        properties = {
+                "app.privacy-contact-email=legal@example.com",
+                "app.base-url=http://178.105.37.170:8080"
+        }
 )
 @Import(LegalControllerTest.TestSecurityConfig.class)
 class LegalControllerTest {
@@ -92,7 +95,9 @@ class LegalControllerTest {
                 .andExpect(content().string(containsString("&lt;artifactId&gt;errly-spring-boot3&lt;/artifactId&gt;")))
                 .andExpect(content().string(containsString("@EnableErrly")))
                 .andExpect(content().string(containsString("Configuration")))
-                .andExpect(content().string(containsString("ErrorSender errly")));
+                .andExpect(content().string(containsString("ErrorSender errly")))
+                .andExpect(content().string(containsString("http://178.105.37.170:8080/errors")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("https://api.errly.io/errors"))));
     }
 
     @Test

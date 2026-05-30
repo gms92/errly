@@ -10,6 +10,7 @@ import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,6 @@ import java.security.Principal;
 public class ProjectController {
     private static final String ERRLY_GROUP_ID = "io.github.gms92";
     private static final String ERRLY_VERSION = "0.1.1";
-    private static final String ERRLY_ERROR_ENDPOINT = "https://api.errly.io/errors";
     private static final String ERRLY_SPRING_BOOT2_ARTIFACT = "errly-spring-boot2";
     private static final String ERRLY_SPRING_BOOT3_ARTIFACT = "errly-spring-boot3";
     private static final String ERRLY_CORE_ARTIFACT = "errly-core";
@@ -39,6 +39,7 @@ public class ProjectController {
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
     private final GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
+    private final String appBaseUrl;
 
     public ProjectController(CreateProjectUseCase createProjectUseCase,
                              ListUserProjectsUseCase listProjectsUseCase,
@@ -46,7 +47,8 @@ public class ProjectController {
                              UserRepositoryPort userRepo,
                              SubscriptionRepositoryPort subscriptionRepo,
                              GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase,
-                             GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase) {
+                             GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase,
+                             @Value("${app.base-url}") String appBaseUrl) {
         this.createProjectUseCase = createProjectUseCase;
         this.listProjectsUseCase = listProjectsUseCase;
         this.deleteProjectUseCase = deleteProjectUseCase;
@@ -54,6 +56,7 @@ public class ProjectController {
         this.subscriptionRepo = subscriptionRepo;
         this.getSlackWorkspaceSummaryUseCase = getSlackWorkspaceSummaryUseCase;
         this.getDiscordConnectionSummaryUseCase = getDiscordConnectionSummaryUseCase;
+        this.appBaseUrl = appBaseUrl;
     }
 
     @GetMapping("/new")
@@ -78,7 +81,7 @@ public class ProjectController {
         model.addAttribute("projectName", name);
         model.addAttribute("errlyGroupId", ERRLY_GROUP_ID);
         model.addAttribute("errlyVersion", ERRLY_VERSION);
-        model.addAttribute("errlyErrorEndpoint", ERRLY_ERROR_ENDPOINT);
+        model.addAttribute("errlyErrorEndpoint", buildErrorEndpoint());
         model.addAttribute("errlySpringBoot2Artifact", ERRLY_SPRING_BOOT2_ARTIFACT);
         model.addAttribute("errlySpringBoot3Artifact", ERRLY_SPRING_BOOT3_ARTIFACT);
         model.addAttribute("errlyCoreArtifact", ERRLY_CORE_ARTIFACT);
@@ -120,5 +123,9 @@ public class ProjectController {
         model.addAttribute("slackWorkspace", slackWorkspace);
         model.addAttribute("discordConnection", discordConnection);
         return "project/settings";
+    }
+
+    private String buildErrorEndpoint() {
+        return appBaseUrl.replaceAll("/+$", "") + "/errors";
     }
 }
