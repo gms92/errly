@@ -75,7 +75,6 @@ jobs:
           DB_USERNAME=${{ secrets.DB_USERNAME }}
           DB_PASSWORD=${{ secrets.DB_PASSWORD }}
           MONGO_URI=${{ secrets.MONGO_URI }}
-          APP_BASE_URL=${{ secrets.APP_BASE_URL }}
           SESSION_COOKIE_SECURE=${{ secrets.SESSION_COOKIE_SECURE }}
           JPA_DDL_AUTO=${{ secrets.JPA_DDL_AUTO }}
           RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
@@ -90,15 +89,17 @@ jobs:
           ERRLY_SLACK_ENABLED=${{ secrets.ERRLY_SLACK_ENABLED }}
           SLACK_CLIENT_ID=${{ secrets.SLACK_CLIENT_ID }}
           SLACK_CLIENT_SECRET=${{ secrets.SLACK_CLIENT_SECRET }}
-          SLACK_REDIRECT_URI=${{ secrets.SLACK_REDIRECT_URI }}
           SLACK_SCOPES=${{ secrets.SLACK_SCOPES }}
           SLACK_BASE_URL=${{ secrets.SLACK_BASE_URL }}
           ERRLY_DISCORD_ENABLED=${{ secrets.ERRLY_DISCORD_ENABLED }}
           ERRLY_DISCORD_CLIENT_ID=${{ secrets.ERRLY_DISCORD_CLIENT_ID }}
           ERRLY_DISCORD_CLIENT_SECRET=${{ secrets.ERRLY_DISCORD_CLIENT_SECRET }}
-          ERRLY_DISCORD_REDIRECT_URI=${{ secrets.ERRLY_DISCORD_REDIRECT_URI }}
           ERRLY_DISCORD_SCOPES=${{ secrets.ERRLY_DISCORD_SCOPES }}
           ERRLY_DISCORD_BOT_TOKEN=${{ secrets.ERRLY_DISCORD_BOT_TOKEN }}
+          ERRLY_STRIPE_ENABLED=${{ secrets.ERRLY_STRIPE_ENABLED_TEST }}
+          ERRLY_STRIPE_SECRET_KEY=${{ secrets.ERRLY_STRIPE_SECRET_KEY_TEST }}
+          ERRLY_STRIPE_WEBHOOK_SECRET=${{ secrets.ERRLY_STRIPE_WEBHOOK_SECRET_TEST }}
+          ERRLY_STRIPE_PRO_PRICE_ID=${{ secrets.ERRLY_STRIPE_PRO_PRICE_ID_TEST }}
           ERRLY_LLM_ENABLED=${{ secrets.ERRLY_LLM_ENABLED }}
           ERRLY_LLM_PROVIDER=${{ secrets.ERRLY_LLM_PROVIDER }}
           ERRLY_LLM_MODEL=${{ secrets.ERRLY_LLM_MODEL }}
