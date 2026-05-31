@@ -143,7 +143,7 @@ class ProjectAlertNotifierTest {
         Project project = freeProjectWithEmail();
         ErrorDocument error = error("err-1");
         Subscription subscription = subscription(Plan.FREE);
-        subscription.setEmailAlertCountCurrentPeriod(50);
+        subscription.setEmailAlertCountCurrentPeriod(20);
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
 
         notifier.notifyNewError(project, error);

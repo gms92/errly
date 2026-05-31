@@ -14,7 +14,7 @@ public final class PlanLimits {
     public static final int FREE_ALERT_EMAIL_RECIPIENT_LIMIT = 1;
     public static final int PRO_ALERT_EMAIL_RECIPIENT_LIMIT = 5;
 
-    public static final int FREE_EMAIL_ALERT_LIMIT_PER_PERIOD = 50;
+    public static final int FREE_EMAIL_ALERT_LIMIT_PER_PERIOD = 20;
     public static final int PRO_EMAIL_ALERT_LIMIT_PER_PERIOD = Integer.MAX_VALUE;
 
     public static final int FREE_AI_ANALYSIS_LIMIT_PER_PERIOD = 0;

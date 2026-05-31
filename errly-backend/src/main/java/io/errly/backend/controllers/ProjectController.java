@@ -6,6 +6,7 @@ import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
 import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
 import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
@@ -120,6 +121,8 @@ public class ProjectController {
         );
         model.addAttribute("project", project);
         model.addAttribute("plan", plan);
+        model.addAttribute("subscription", subscription);
+        model.addAttribute("emailAlertLimit", PlanLimits.emailAlertLimitPerPeriodForPlan(plan));
         model.addAttribute("slackWorkspace", slackWorkspace);
         model.addAttribute("discordConnection", discordConnection);
         return "project/settings";

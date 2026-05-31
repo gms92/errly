@@ -542,6 +542,32 @@
             color: var(--text);
         }
 
+        .email-usage {
+            margin: 0 0 18px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .email-usage--normal {
+            background: rgba(255,255,255,0.04);
+            color: #cbd5e1;
+        }
+
+        .email-usage--warning {
+            background: rgba(250,204,21,0.1);
+            border-color: rgba(250,204,21,0.3);
+            color: #facc15;
+        }
+
+        .email-usage--limit {
+            background: rgba(224,52,52,0.12);
+            border-color: rgba(224,52,52,0.38);
+            color: #ff8b8b;
+        }
+
         .danger-zone {
             margin-top: 24px;
             background: var(--surface);
@@ -641,6 +667,12 @@
                     </div>
                     <div id="new-email-list"></div>
                     <button type="button" class="add-btn" id="add-email-btn">+ Add email</button>
+                </div>
+
+                <div th:if="${subscription != null and plan.name() == 'FREE'}"
+                     class="email-usage"
+                     th:classappend="${subscription.emailAlertCountCurrentPeriod >= emailAlertLimit} ? ' email-usage--limit' : (${subscription.emailAlertCountCurrentPeriod * 100 >= emailAlertLimit * 80} ? ' email-usage--warning' : ' email-usage--normal')">
+                    <span th:text="|Free plan: ${subscription.emailAlertCountCurrentPeriod} / ${emailAlertLimit} emails used this month|">Free plan: 12 / 20 emails used this month</span>
                 </div>
 
                 <button type="submit" class="save-btn">Save email settings</button>

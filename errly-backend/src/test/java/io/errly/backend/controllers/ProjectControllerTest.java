@@ -228,6 +228,63 @@ class ProjectControllerTest {
     }
 
     @Test
+    void settingsPageShowsFreeEmailUsageInEmailAlertsCard() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.FREE, "user-1");
+        subscription.setEmailAlertCountCurrentPeriod(12);
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("subscription", subscription))
+                .andExpect(model().attribute("emailAlertLimit", 20))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 12 / 20 emails used this month")));
+    }
+
+    @Test
+    void settingsPageHighlightsFreeEmailUsageNearLimitAndHidesItForPro() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription freeSubscription = subscription(Plan.FREE, "user-1");
+        freeSubscription.setEmailAlertCountCurrentPeriod(17);
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(freeSubscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 17 / 20 emails used this month")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("email-usage--warning")));
+
+        Subscription proSubscription = subscription(Plan.PRO, "user-1");
+        proSubscription.setEmailAlertCountCurrentPeriod(12);
+
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(proSubscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("emails used this month"))));
+    }
+
+    @Test
     void createProjectShowsPublishedDependencyCoordinatesForBoot2AndBoot3() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
