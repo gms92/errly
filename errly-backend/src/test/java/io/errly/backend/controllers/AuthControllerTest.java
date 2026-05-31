@@ -69,6 +69,18 @@ class AuthControllerTest {
     }
 
     @Test
+    void loginPageUsesHighContrastFormStyles() throws Exception {
+        mockMvc.perform(get("/auth/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("--surface:   #141922;")))
+                .andExpect(content().string(containsString("--border:    rgba(255,255,255,0.16);")))
+                .andExpect(content().string(containsString("--text-muted:#cbd5e1;")))
+                .andExpect(content().string(containsString("background: rgba(255,255,255,0.08);")))
+                .andExpect(content().string(containsString("color: rgba(232,234,240,0.82);")))
+                .andExpect(content().string(containsString("box-shadow: 0 24px 80px rgba(0,0,0,0.32);")));
+    }
+
+    @Test
     void registerPageShowsLegalLinksAndConsentCopy() throws Exception {
         mockMvc.perform(get("/auth/register"))
                 .andExpect(status().isOk())
