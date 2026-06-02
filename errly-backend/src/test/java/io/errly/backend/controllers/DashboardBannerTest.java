@@ -87,6 +87,9 @@ class DashboardBannerTest {
     io.errly.backend.domain.port.UserRepositoryPort userRepo;
 
     @MockBean
+    io.errly.backend.domain.port.SubscriptionRepositoryPort subscriptionRepo;
+
+    @MockBean
     IgnoreErrorUseCase ignoreErrorUseCase;
 
     @MockBean
@@ -366,8 +369,8 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
-    void rendersStructuredAiAnalysisInsideDashboardErrorCard() throws Exception {
-        Subscription sub = buildSubscription(Plan.FREE, 123L);
+    void rendersStructuredAiAnalysisInsideDashboardErrorCardForProPlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory(STRUCTURED_CATEGORY);
@@ -405,8 +408,8 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
-    void rendersClientInputGuidanceInsideDashboardErrorCardWithoutPromptSection() throws Exception {
-        Subscription sub = buildSubscription(Plan.FREE, 123L);
+    void rendersClientInputGuidanceInsideDashboardErrorCardWithoutPromptSectionForProPlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory(CLIENT_INPUT_CATEGORY);
@@ -444,8 +447,8 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
-    void rendersLegacyAiAnalysisFallbackOnDashboard() throws Exception {
-        Subscription sub = buildSubscription(Plan.FREE, 123L);
+    void rendersLegacyAiAnalysisFallbackOnDashboardForProPlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
         ErrorDocument error = dashboardError();
         error.setAnalysis(LEGACY_ANALYSIS);
 
@@ -505,6 +508,68 @@ class DashboardBannerTest {
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"explanation\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void hidesPersistedStructuredAiAnalysisOnDashboardForFreePlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument error = dashboardError();
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysisCategory(STRUCTURED_CATEGORY);
+        error.setAnalysisExplanation(STRUCTURED_EXPLANATION);
+        error.setAnalysisInvestigationPrompt(STRUCTURED_PROMPT);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Unlock AI analysis")))
+            .andExpect(content().string(not(containsString(STRUCTURED_CATEGORY))))
+            .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
+            .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"explanation\""))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void hidesPersistedLegacyAiAnalysisOnDashboardForFreePlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument error = dashboardError();
+        error.setAnalysis(LEGACY_ANALYSIS);
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                List.of(error),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Unlock AI analysis")))
+            .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
+            .andExpect(content().string(not(containsString("Analysis unavailable."))));
     }
 
     @Test
@@ -580,8 +645,8 @@ class DashboardBannerTest {
 
     @Test
     @WithMockUser(username = "user@example.com")
-    void rendersStructuredAiAnalysisWhenOnlyExplanationIsAvailable() throws Exception {
-        Subscription sub = buildSubscription(Plan.FREE, 123L);
+    void rendersStructuredAiAnalysisWhenOnlyExplanationIsAvailableForProPlan() throws Exception {
+        Subscription sub = buildSubscription(Plan.PRO, 123L);
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisExplanation(STRUCTURED_EXPLANATION);

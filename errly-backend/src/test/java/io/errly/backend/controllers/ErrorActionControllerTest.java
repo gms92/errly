@@ -61,6 +61,9 @@ class ErrorActionControllerTest {
     UserRepositoryPort userRepo;
 
     @MockBean
+    io.errly.backend.domain.port.SubscriptionRepositoryPort subscriptionRepo;
+
+    @MockBean
     IgnoreErrorUseCase ignoreErrorUseCase;
 
     @MockBean

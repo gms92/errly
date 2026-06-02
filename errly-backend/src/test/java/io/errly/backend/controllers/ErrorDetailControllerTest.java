@@ -8,7 +8,10 @@ import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisStatus;
 import io.errly.backend.domain.ErrorDocument;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +70,9 @@ class ErrorDetailControllerTest {
     UserRepositoryPort userRepo;
 
     @MockBean
+    SubscriptionRepositoryPort subscriptionRepo;
+
+    @MockBean
     IgnoreErrorUseCase ignoreErrorUseCase;
 
     @MockBean
@@ -84,6 +90,13 @@ class ErrorDetailControllerTest {
         field.setAccessible(true);
         field.set(user, id);
         return user;
+    }
+
+    private Subscription subscription(Plan plan, String userId) {
+        Subscription subscription = new Subscription();
+        subscription.setPlan(plan);
+        subscription.setUserId(userId);
+        return subscription;
     }
 
     @Test
@@ -105,6 +118,7 @@ class ErrorDetailControllerTest {
         error.setAnalysisInvestigationPrompt("Investigate Foo.bar and the upstream request mapping, identify which object is null at the failing line, and adjust validation or initialization so the dereference only happens with valid state.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO, "user-1")));
         when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
 
         mockMvc.perform(get("/errors/err-1"))
@@ -145,6 +159,7 @@ class ErrorDetailControllerTest {
         error.setClientInputNextCheck("Review the request contract for this endpoint, confirm the expected JSON shape, and inspect the 4xx response returned to the client.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO, "user-1")));
         when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
 
         mockMvc.perform(get("/errors/err-client-input"))
@@ -176,6 +191,7 @@ class ErrorDetailControllerTest {
         error.setAnalysis("Legacy free-text analysis.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO, "user-1")));
         when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
 
         mockMvc.perform(get("/errors/err-legacy"))
@@ -205,6 +221,7 @@ class ErrorDetailControllerTest {
         error.setAnalysis("Legacy completed analysis.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO, "user-1")));
         when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
 
         mockMvc.perform(get("/errors/err-completed-legacy"))
@@ -213,5 +230,37 @@ class ErrorDetailControllerTest {
                 .andExpect(content().string(containsString("Legacy completed analysis.")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void errorDetailShowsUnlockStateForFreePlanEvenWhenStructuredAnalysisExists() throws Exception {
+        User user = buildUserWithId("user-1");
+        ErrorDocument error = new ErrorDocument();
+        error.setId("err-1");
+        error.setProjectId("proj-1");
+        error.setExceptionClass("java.lang.NullPointerException");
+        error.setMessage("null");
+        error.setStacktrace("at Foo.bar(Foo.java:10)");
+        error.setTopClass("Foo");
+        error.setTopMethod("bar");
+        error.setTopLine(10);
+        error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
+        error.setAnalysisCategory("Backend Bug");
+        error.setAnalysisExplanation("Persisted explanation");
+        error.setAnalysisInvestigationPrompt("Persisted prompt");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE, "user-1")));
+        when(getErrorDetailUseCase.execute(any())).thenReturn(new GetErrorDetailUseCase.Output(error));
+
+        mockMvc.perform(get("/errors/err-1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error-detail"))
+                .andExpect(content().string(containsString("Unlock AI analysis")))
+                .andExpect(content().string(containsString("Upgrade to errly Pro to smart monitoring with AI analysis.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Category of your error"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Persisted explanation"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Persisted prompt"))));
     }
 }

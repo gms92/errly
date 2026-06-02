@@ -552,7 +552,12 @@
 
             <div class="card" th:if="${analysisUnavailable}">
                 <p class="section-label">AI analysis</p>
-                <div class="analysis-box analysis-unavailable">Analysis unavailable.</div>
+                <div th:if="${analysisLocked}" class="analysis-box analysis-unavailable">
+                    <strong>Unlock AI analysis</strong>
+                    <p style="margin-top: 8px;">Upgrade to errly Pro to smart monitoring with AI analysis.</p>
+                    <p style="margin-top: 10px;"><a href="/upgrade">Upgrade to errly Pro →</a></p>
+                </div>
+                <div th:if="${!analysisLocked}" class="analysis-box analysis-unavailable">Analysis unavailable.</div>
             </div>
 
             <!-- Stacktrace -->

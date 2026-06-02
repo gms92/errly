@@ -7,6 +7,9 @@ import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisCategories;
+import io.errly.backend.domain.Plan;
+import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,6 +25,7 @@ public class DashboardController {
     private final GetErrorDetailUseCase getErrorDetailUseCase;
     private final GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
     private final UserRepositoryPort userRepo;
+    private final SubscriptionRepositoryPort subscriptionRepo;
     private final IgnoreErrorUseCase ignoreErrorUseCase;
     private final ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase;
     private final ResolveErrorUseCase resolveErrorUseCase;
@@ -30,6 +34,7 @@ public class DashboardController {
                                GetErrorDetailUseCase getErrorDetailUseCase,
                                GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase,
                                UserRepositoryPort userRepo,
+                               SubscriptionRepositoryPort subscriptionRepo,
                                IgnoreErrorUseCase ignoreErrorUseCase,
                                ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase,
                                ResolveErrorUseCase resolveErrorUseCase) {
@@ -37,6 +42,7 @@ public class DashboardController {
         this.getErrorDetailUseCase = getErrorDetailUseCase;
         this.getTrackedMethodDetailUseCase = getTrackedMethodDetailUseCase;
         this.userRepo = userRepo;
+        this.subscriptionRepo = subscriptionRepo;
         this.ignoreErrorUseCase = ignoreErrorUseCase;
         this.reopenIgnoredErrorUseCase = reopenIgnoredErrorUseCase;
         this.resolveErrorUseCase = resolveErrorUseCase;
@@ -63,10 +69,12 @@ public class DashboardController {
                               Principal principal,
                               Model model) {
         String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
+        Subscription subscription = subscriptionRepo.findByUserId(userId).orElse(null);
+        Plan plan = subscription != null ? subscription.getPlan() : Plan.FREE;
         var output = getErrorDetailUseCase.execute(new GetErrorDetailUseCase.Input(id, userId));
         if (output.error() == null) return "redirect:/dashboard";
         model.addAttribute("error", output.error());
-        addAnalysisAttributes(model, output.error());
+        addAnalysisAttributes(model, output.error(), plan);
         return "error-detail";
     }
 
@@ -105,7 +113,7 @@ public class DashboardController {
         return "redirect:/dashboard";
     }
 
-    private void addAnalysisAttributes(Model model, Object error) {
+    private void addAnalysisAttributes(Model model, Object error, Plan plan) {
         String analysisStatus = stringProperty(error, "analysisStatus");
         String category = stringProperty(error, "analysisCategory");
         String explanation = stringProperty(error, "analysisExplanation");
@@ -117,17 +125,19 @@ public class DashboardController {
         boolean clientInputCategory = ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(category);
         boolean clientInputGuidanceAvailable = clientInputCategory
                 && (hasText(clientInputLikelyCause) || hasText(clientInputNextCheck));
-        boolean structuredAvailable = hasStructuredAnalysis(
+        boolean analysisLocked = plan == null || plan == Plan.FREE;
+        boolean structuredAvailable = !analysisLocked && hasStructuredAnalysis(
                 analysisStatus,
                 explanation,
                 clientInputCategory ? null : investigationPrompt,
                 clientInputGuidanceAvailable
         );
-        boolean legacyAvailable = !structuredAvailable && hasText(legacyAnalysis);
+        boolean legacyAvailable = !analysisLocked && !structuredAvailable && hasText(legacyAnalysis);
 
         model.addAttribute("analysisStructured", structuredAvailable);
         model.addAttribute("analysisLegacy", legacyAvailable);
         model.addAttribute("analysisUnavailable", !structuredAvailable && !legacyAvailable);
+        model.addAttribute("analysisLocked", analysisLocked);
         model.addAttribute("analysisCategory", category);
         model.addAttribute("analysisExplanation", explanation);
         model.addAttribute("analysisInvestigationPrompt", clientInputCategory ? null : investigationPrompt);

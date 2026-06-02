@@ -1355,8 +1355,9 @@
                         clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
-                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
@@ -1558,8 +1559,9 @@
                         clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
-                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
@@ -1757,8 +1759,9 @@
                         clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
-                        structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
-                        legacyAvailable=${!structuredAvailable and legacyAnalysisAvailable},
+                        freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
 
