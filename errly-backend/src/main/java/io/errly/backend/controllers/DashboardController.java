@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.metrics.GetMetricsUseCase;
 import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisCategories;
@@ -22,6 +23,7 @@ import java.security.Principal;
 public class DashboardController {
 
     private final GetDashboardUseCase getDashboardUseCase;
+    private final GetMetricsUseCase getMetricsUseCase;
     private final GetErrorDetailUseCase getErrorDetailUseCase;
     private final GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
     private final UserRepositoryPort userRepo;
@@ -31,6 +33,7 @@ public class DashboardController {
     private final ResolveErrorUseCase resolveErrorUseCase;
 
     public DashboardController(GetDashboardUseCase getDashboardUseCase,
+                               GetMetricsUseCase getMetricsUseCase,
                                GetErrorDetailUseCase getErrorDetailUseCase,
                                GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase,
                                UserRepositoryPort userRepo,
@@ -39,6 +42,7 @@ public class DashboardController {
                                ReopenIgnoredErrorUseCase reopenIgnoredErrorUseCase,
                                ResolveErrorUseCase resolveErrorUseCase) {
         this.getDashboardUseCase = getDashboardUseCase;
+        this.getMetricsUseCase = getMetricsUseCase;
         this.getErrorDetailUseCase = getErrorDetailUseCase;
         this.getTrackedMethodDetailUseCase = getTrackedMethodDetailUseCase;
         this.userRepo = userRepo;
@@ -62,6 +66,18 @@ public class DashboardController {
         model.addAttribute("trackedMethods", output.trackedMethods());
         model.addAttribute("selectedProjectId", output.selectedProjectId());
         return "dashboard";
+    }
+
+    @GetMapping("/metrics")
+    public String metrics(Principal principal, Model model,
+                          @RequestParam(required = false, defaultValue = "all") String projectId) {
+        var output = getMetricsUseCase.execute(new GetMetricsUseCase.Input(principal.getName(), projectId));
+        model.addAttribute("metrics", output);
+        model.addAttribute("projects", output.projects());
+        model.addAttribute("selectedProjectId", output.selectedProjectId());
+        model.addAttribute("allProjectsEnabled", output.allProjectsEnabled());
+        model.addAttribute("categoryFilterEnabled", output.categoryFilterEnabled());
+        return "metrics";
     }
 
     @GetMapping("/errors/{id}")

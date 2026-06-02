@@ -670,51 +670,6 @@
         <div class="stack">
         <div class="card">
             <div class="section-heading">
-                <span class="section-icon section-icon--email" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M3.75 6.75h16.5v10.5H3.75V6.75Z" stroke="currentColor" stroke-width="1.7" rx="2"/>
-                        <path d="m5.25 8.25 6.75 5.25 6.75-5.25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </span>
-                <div class="section-heading-text">
-                    <p class="section-heading-title">Email alerts</p>
-                </div>
-            </div>
-
-            <form id="alert-form">
-                <div class="toggle-row">
-                    <div class="toggle-info">
-                        <div class="toggle-label">Send email alerts for this project</div>
-                        <div class="toggle-desc">Get notified when a new error appears or there's an occurrence spike</div>
-                    </div>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="alerts-toggle" th:checked="${project.alertEmailsEnabled}">
-                        <span class="toggle-slider"></span>
-                    </label>
-                </div>
-
-                <div id="email-fields" th:classappend="${project.alertEmailsEnabled} ? 'visible' : ''">
-                    <div class="email-chips" id="email-chips">
-                        <span class="email-chip" th:each="email : ${project.alertEmails}">
-                            <span th:text="${email}"></span>
-                            <button type="button" onclick="removeChip(this)" title="Remove">&times;</button>
-                        </span>
-                    </div>
-                    <div id="new-email-list"></div>
-                    <button type="button" class="add-btn" id="add-email-btn">+ Add email</button>
-                </div>
-
-                <div th:if="${subscription != null and plan.name() == 'FREE'}"
-                     class="email-usage"
-                     th:classappend="${subscription.emailAlertCountCurrentPeriod >= emailAlertLimit} ? ' email-usage--limit' : (${subscription.emailAlertCountCurrentPeriod * 100 >= emailAlertLimit * 80} ? ' email-usage--warning' : ' email-usage--normal')">
-                    <span th:text="|Free plan: ${subscription.emailAlertCountCurrentPeriod} / ${emailAlertLimit} emails sent this month|">Free plan: 12 / 20 emails sent this month</span>
-                </div>
-
-                <button type="submit" class="save-btn">Save email settings</button>
-            </form>
-        </div>
-        <div class="card">
-            <div class="section-heading">
                 <span class="section-icon section-icon--slack" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="4" y="9.2" width="7.2" height="3.6" rx="1.8" fill="#36C5F0"/>
@@ -916,7 +871,6 @@
         const plan = /*[[${plan.name()}]]*/ 'FREE';
         const hasSlackWorkspace = /*[[${slackWorkspace != null}]]*/ false;
         const hasDiscordConnection = /*[[${discordConnection != null}]]*/ false;
-        const alertsToggle = document.getElementById('alerts-toggle');
         const slackForm = document.getElementById('slack-alert-form');
         const slackToggle = document.getElementById('slack-alerts-toggle');
         const slackChannelInput = document.getElementById('slack-channel-input');
@@ -938,12 +892,7 @@
         const discordBotAccessMessage = document.getElementById('discord-bot-access-message');
         const discordBotInviteBtn = document.getElementById('discord-bot-invite-btn');
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
-        const emailFields = document.getElementById('email-fields');
         let slackChannels = [];
-
-        function updateEmailFieldsVisibility() {
-            emailFields.classList.toggle('visible', alertsToggle.checked);
-        }
 
         function updateSlackAdvancedSectionVisibility() {
             if (!slackAdvancedSection || !slackToggle) return;
@@ -975,39 +924,10 @@
             discordChannelFields.style.display = shouldShow ? 'block' : 'none';
         }
 
-        alertsToggle.addEventListener('change', updateEmailFieldsVisibility);
-
-        updateEmailFieldsVisibility();
         updateSlackAdvancedSectionVisibility();
         updateSlackFieldsVisibility();
         updateDiscordAdvancedSectionVisibility();
         updateDiscordFieldsVisibility();
-
-        function removeChip(btn) {
-            btn.closest('.email-chip').remove();
-        }
-
-        document.getElementById('add-email-btn').addEventListener('click', () => {
-            const chips = document.getElementById('email-chips');
-            const newList = document.getElementById('new-email-list');
-            const total = chips.children.length + newList.children.length;
-            if (total >= 5) return;
-            const div = document.createElement('div');
-            div.style.marginBottom = '8px';
-            div.innerHTML = '<input class="email-input" type="email" placeholder="email@example.com">';
-            newList.appendChild(div);
-        });
-
-        function collectEmailSettings() {
-            const savedEmails = Array.from(document.querySelectorAll('#email-chips .email-chip span:first-child'))
-                .map(s => s.textContent.trim());
-            const newEmails = Array.from(document.querySelectorAll('#new-email-list .email-input'))
-                .map(i => i.value.trim()).filter(Boolean);
-            return {
-                alertEmailsEnabled: alertsToggle.checked,
-                alertEmails: [...savedEmails, ...newEmails]
-            };
-        }
 
         function collectSlackSettings() {
             const typedSlackChannel = slackChannelInput ? slackChannelInput.value.trim() : '';
@@ -1076,11 +996,6 @@
             }
             return 'Failed to save settings.';
         }
-
-        document.getElementById('alert-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            await saveSettings(collectEmailSettings(), 'email');
-        });
 
         async function persistIntegrationToggle(integration, enabled) {
             if (integration === 'slack') {

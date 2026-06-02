@@ -62,7 +62,7 @@ class LocalDevSampleDataBootstrapTest {
         bootstrap.run(new DefaultApplicationArguments(new String[0]));
 
         verify(projectRepository, times(8)).save(any(Project.class));
-        verify(errorRepository, times(20)).save(any(ErrorDocument.class));
+        verify(errorRepository, times(22)).save(any(ErrorDocument.class));
     }
 
     @Test

@@ -120,7 +120,8 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("private-incidents")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"slack-advanced-section\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-heading")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--email")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Save email settings"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Email alerts"))))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--slack")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--discord")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("appearance: none")))
@@ -188,12 +189,12 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectEmailSettings(), 'email');")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectSlackSettings(), 'slack');")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectDiscordSettings(), 'discord');")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackAlertsEnabled: enabled")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discordAlertsEnabled: enabled")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-text-input")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("collectEmailSettings"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectSlackSettings()"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectDiscordSettings()"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Type a Slack channel before enabling Slack alerts.')"))))
@@ -230,7 +231,7 @@ class ProjectControllerTest {
     }
 
     @Test
-    void settingsPageShowsFreeEmailUsageInEmailAlertsCard() throws Exception {
+    void settingsPageHidesEmailUsageCardForFreePlan() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         Project project = project("proj-1", user);
         Subscription subscription = subscription(Plan.FREE, "user-1");
@@ -247,12 +248,12 @@ class ProjectControllerTest {
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("subscription", subscription))
-                .andExpect(model().attribute("emailAlertLimit", 20))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 12 / 20 emails sent this month")));
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("emails sent this month"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Email alerts"))));
     }
 
     @Test
-    void settingsPageHighlightsFreeEmailUsageNearLimitAndHidesItForPro() throws Exception {
+    void settingsPageKeepsEmailUsageHiddenForFreeAndPro() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         Project project = project("proj-1", user);
         Subscription freeSubscription = subscription(Plan.FREE, "user-1");
@@ -268,8 +269,10 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 17 / 20 emails sent this month")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("email-usage--warning")));
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("emails sent this month"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Free plan: 17 / 20 emails sent this month"))));
 
         Subscription proSubscription = subscription(Plan.PRO, "user-1");
         proSubscription.setEmailAlertCountCurrentPeriod(12);

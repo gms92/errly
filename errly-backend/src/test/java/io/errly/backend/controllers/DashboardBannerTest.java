@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.dashboard.GetDashboardUseCase;
 import io.errly.backend.application.usecase.dashboard.GetErrorDetailUseCase;
 import io.errly.backend.application.usecase.dashboard.GetTrackedMethodDetailUseCase;
 import io.errly.backend.application.usecase.errorrule.IgnoreErrorUseCase;
+import io.errly.backend.application.usecase.metrics.GetMetricsUseCase;
 import io.errly.backend.application.usecase.errorrule.ReopenIgnoredErrorUseCase;
 import io.errly.backend.application.usecase.errorrule.ResolveErrorUseCase;
 import io.errly.backend.domain.ErrorAnalysisStatus;
@@ -82,6 +83,9 @@ class DashboardBannerTest {
 
     @MockBean
     GetTrackedMethodDetailUseCase getTrackedMethodDetailUseCase;
+
+    @MockBean
+    GetMetricsUseCase getMetricsUseCase;
 
     @MockBean
     io.errly.backend.domain.port.UserRepositoryPort userRepo;

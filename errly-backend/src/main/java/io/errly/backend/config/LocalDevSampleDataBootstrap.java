@@ -123,6 +123,13 @@ public class LocalDevSampleDataBootstrap implements ApplicationRunner {
                 "com.errly.checkout.WebhookController", "handle", 52, 5, 90,
                 ErrorAnalysisStatus.SKIPPED, null, null, null,
                 "/webhooks/partner", "POST");
+        seedError(accountKey + "-seed-error-011", projectsByName.get("checkout-api"), "java.lang.IllegalStateException",
+                "Checkout saga confirmed payment without creating the order",
+                "com.errly.checkout.CheckoutSagaCoordinator", "confirmOrder", 143, 16, 2,
+                ErrorAnalysisStatus.COMPLETED, "State Management",
+                "The checkout flow appears to be acknowledging a successful payment callback before the order aggregate is durably persisted, which leaves the system in a split state where billing reports success but the customer never receives an order confirmation. The stack location suggests the coordinator is making a state transition based on partial downstream success instead of verifying that the full checkout transaction reached its terminal state. This kind of inconsistency usually happens when asynchronous compensation, idempotency handling, or retry logic is wired around external payment events but the local order write is not protected by the same completion contract. The immediate business impact is high because the user can be charged, inventory can be reserved, and support receives an incident that is difficult to reconcile from the dashboard alone.",
+                "Trace the full path from payment confirmation through order persistence, reservation finalization, and notification dispatch to identify where the saga marks checkout as complete too early. Inspect whether `confirmOrder` can run after a retry, duplicate webhook, or timeout window in which the payment provider responds successfully but the order repository transaction has not committed or has already failed. Verify idempotency keys, message ordering, and compensation handlers for the checkout saga so you can determine whether the fix belongs in the state machine transition, in the persistence boundary, or in the webhook replay protection layer. It is also worth checking whether observability gaps are hiding an earlier exception that is swallowed before the final state is written, because that would explain why the dashboard sees a terminal payment event paired with a missing order record.",
+                "/api/checkout/confirm", "POST");
         seedError(accountKey + "-seed-error-007", projectsByName.get("worker-sync"), "java.lang.IllegalArgumentException",
                 "Kafka offset 4412 is behind committed offset 4418",
                 "com.errly.sync.OffsetCoordinator", "commit", 33, 6, 40,
