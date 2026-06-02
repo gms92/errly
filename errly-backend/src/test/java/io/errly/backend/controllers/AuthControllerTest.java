@@ -18,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,6 +79,13 @@ class AuthControllerTest {
                 .andExpect(content().string(containsString("background: rgba(255,255,255,0.08);")))
                 .andExpect(content().string(containsString("color: rgba(232,234,240,0.82);")))
                 .andExpect(content().string(containsString("box-shadow: 0 24px 80px rgba(0,0,0,0.32);")));
+    }
+
+    @Test
+    void loginPageClosesThePageShellBeforeScripts() throws Exception {
+        mockMvc.perform(get("/auth/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesPattern("(?s).*<div class=\"card-footer\">.*?</div>\\s*</div>\\s*</div>\\s*<script>.*")));
     }
 
     @Test
