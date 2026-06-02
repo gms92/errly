@@ -542,6 +542,41 @@
             color: var(--text);
         }
 
+        .locked-upgrade-note {
+            margin: -4px 0 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .locked-upgrade-note p {
+            margin: 0 0 10px;
+        }
+
+        .locked-upgrade-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            color: var(--text);
+            font-weight: 600;
+            border: 1px solid rgba(0,229,255,0.28);
+            background: linear-gradient(135deg, rgba(0,229,255,0.18), rgba(0,229,255,0.08));
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .locked-upgrade-cta:hover {
+            background: linear-gradient(135deg, rgba(0,229,255,0.24), rgba(0,229,255,0.12));
+            color: var(--text);
+        }
+
+        .toggle-switch input:disabled + .toggle-slider {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
         .email-usage {
             margin: 0 0 18px;
             padding: 12px 14px;
@@ -672,7 +707,7 @@
                 <div th:if="${subscription != null and plan.name() == 'FREE'}"
                      class="email-usage"
                      th:classappend="${subscription.emailAlertCountCurrentPeriod >= emailAlertLimit} ? ' email-usage--limit' : (${subscription.emailAlertCountCurrentPeriod * 100 >= emailAlertLimit * 80} ? ' email-usage--warning' : ' email-usage--normal')">
-                    <span th:text="|Free plan: ${subscription.emailAlertCountCurrentPeriod} / ${emailAlertLimit} emails used this month|">Free plan: 12 / 20 emails used this month</span>
+                    <span th:text="|Free plan: ${subscription.emailAlertCountCurrentPeriod} / ${emailAlertLimit} emails sent this month|">Free plan: 12 / 20 emails sent this month</span>
                 </div>
 
                 <button type="submit" class="save-btn">Save email settings</button>
@@ -703,26 +738,26 @@
                         <div class="toggle-desc">Use one Slack channel for new errors, spikes and returned errors</div>
                     </div>
                     <label class="toggle-switch">
-                        <input type="checkbox" id="slack-alerts-toggle" th:checked="${project.slackAlertsEnabled}">
+                        <input type="checkbox" id="slack-alerts-toggle" th:checked="${project.slackAlertsEnabled}" th:disabled="${plan.name() == 'FREE'}">
                         <span class="toggle-slider"></span>
                     </label>
                 </div>
 
+                <div th:if="${plan.name() == 'FREE'}" class="locked-upgrade-note">
+                    <p>Upgrade to Pro to enable Slack alerts</p>
+                    <a href="/upgrade" class="locked-upgrade-cta">Upgrade to errly Pro</a>
+                </div>
+
                 <div id="slack-advanced-section"
                      class="integration-advanced-section"
-                     th:classappend="${project.slackAlertsEnabled} ? 'visible' : ''"
-                     th:attr="hidden=${project.slackAlertsEnabled} ? null : 'hidden'">
+                     th:classappend="${plan.name() != 'FREE' and project.slackAlertsEnabled} ? 'visible' : ''"
+                     th:attr="hidden=${plan.name() != 'FREE' and project.slackAlertsEnabled} ? null : 'hidden'">
                     <div class="status-box">
                         <strong>Plan</strong>
                         <span th:text="${plan}"></span>
                     </div>
 
                     <div id="slack-feedback" class="integration-feedback integration-feedback--error" hidden></div>
-
-                    <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                        Slack alerts are available only on errly Pro. Upgrade to connect a workspace and choose a channel for this project.
-                        <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-                    </div>
 
                     <div th:if="${plan.name() != 'FREE'}">
                         <div class="status-box" id="slack-workspace-status">
@@ -784,26 +819,26 @@
                         <div class="toggle-desc">Use one Discord channel for new errors, spikes and returned errors</div>
                     </div>
                     <label class="toggle-switch">
-                        <input type="checkbox" id="discord-alerts-toggle" th:checked="${project.discordAlertsEnabled}">
+                        <input type="checkbox" id="discord-alerts-toggle" th:checked="${project.discordAlertsEnabled}" th:disabled="${plan.name() == 'FREE'}">
                         <span class="toggle-slider"></span>
                     </label>
                 </div>
 
+                <div th:if="${plan.name() == 'FREE'}" class="locked-upgrade-note">
+                    <p>Upgrade to Pro to enable Discord alerts</p>
+                    <a href="/upgrade" class="locked-upgrade-cta">Upgrade to errly Pro</a>
+                </div>
+
                 <div id="discord-advanced-section"
                      class="integration-advanced-section"
-                     th:classappend="${project.discordAlertsEnabled} ? 'visible' : ''"
-                     th:attr="hidden=${project.discordAlertsEnabled} ? null : 'hidden'">
+                     th:classappend="${plan.name() != 'FREE' and project.discordAlertsEnabled} ? 'visible' : ''"
+                     th:attr="hidden=${plan.name() != 'FREE' and project.discordAlertsEnabled} ? null : 'hidden'">
                     <div class="status-box">
                         <strong>Plan</strong>
                         <span th:text="${plan}"></span>
                     </div>
 
                     <div id="discord-feedback" class="integration-feedback integration-feedback--error" hidden></div>
-
-                    <div th:if="${plan.name() == 'FREE'}" class="paid-note">
-                        Discord alerts are available only on errly Pro. Upgrade to connect Discord and choose a server and channel for this project.
-                        <a href="/upgrade" class="upgrade-link">Upgrade to errly Pro</a>
-                    </div>
 
                     <div th:if="${plan.name() != 'FREE'}">
                         <div class="status-box" id="discord-connection-status">

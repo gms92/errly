@@ -220,10 +220,12 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Slack alerts are available only on errly Pro")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts are available only on errly Pro")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"slack-alerts-toggle\" disabled=\"disabled\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"discord-alerts-toggle\" disabled=\"disabled\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Slack alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Discord alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to errly Pro")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"upgrade-link\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"locked-upgrade-cta\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/upgrade\"")));
     }
 
@@ -246,7 +248,7 @@ class ProjectControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("subscription", subscription))
                 .andExpect(model().attribute("emailAlertLimit", 20))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 12 / 20 emails used this month")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 12 / 20 emails sent this month")));
     }
 
     @Test
@@ -266,7 +268,7 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 17 / 20 emails used this month")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan: 17 / 20 emails sent this month")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("email-usage--warning")));
 
         Subscription proSubscription = subscription(Plan.PRO, "user-1");
@@ -281,7 +283,33 @@ class ProjectControllerTest {
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsString("emails used this month"))));
+                        org.hamcrest.Matchers.containsString("emails sent this month"))));
+    }
+
+    @Test
+    void settingsPageKeepsSlackAndDiscordTogglesEnabledForProPlan() throws Exception {
+        User user = buildUser("user-1", "user@example.com");
+        Project project = project("proj-1", user);
+        Subscription subscription = subscription(Plan.PRO, "user-1");
+
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(listProjectsUseCase.execute(any())).thenReturn(new ListUserProjectsUseCase.Output(List.of(project)));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+        when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
+        when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+
+        mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("id=\"slack-alerts-toggle\" disabled=\"disabled\""))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("id=\"discord-alerts-toggle\" disabled=\"disabled\""))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Slack alerts"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Discord alerts"))));
     }
 
     @Test
