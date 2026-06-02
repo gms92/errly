@@ -21,9 +21,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = AuthController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
+@WebMvcTest(controllers = {AuthController.class, LoginPageController.class}, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
 @Import(AuthControllerTest.TestSecurityConfig.class)
 class AuthControllerTest {
 
@@ -56,6 +57,13 @@ class AuthControllerTest {
     @Test
     void loginPageShowsFooterLinks() throws Exception {
         mockMvc.perform(get("/auth/login"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void publicLoginPageShowsFooterLinks() throws Exception {
+        mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Forgot your password?")))
                 .andExpect(content().string(containsString("toggle-password")))
@@ -71,7 +79,7 @@ class AuthControllerTest {
 
     @Test
     void loginPageUsesHighContrastFormStyles() throws Exception {
-        mockMvc.perform(get("/auth/login"))
+        mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("--surface:   #141922;")))
                 .andExpect(content().string(containsString("--border:    rgba(255,255,255,0.16);")))
@@ -83,7 +91,7 @@ class AuthControllerTest {
 
     @Test
     void loginPageClosesThePageShellBeforeScripts() throws Exception {
-        mockMvc.perform(get("/auth/login"))
+        mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(matchesPattern("(?s).*<div class=\"card-footer\">.*?</div>\\s*</div>\\s*</div>\\s*<script>.*")));
     }
@@ -119,21 +127,21 @@ class AuthControllerTest {
 
     @Test
     void loginPageShowsEmailNotFoundMessage() throws Exception {
-        mockMvc.perform(get("/auth/login").param("error", "email_not_found"))
+        mockMvc.perform(get("/login").param("error", "email_not_found"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Email does not exist")));
     }
 
     @Test
     void loginPageKeepsGenericMessageForWrongPassword() throws Exception {
-        mockMvc.perform(get("/auth/login").param("error", "bad_credentials"))
+        mockMvc.perform(get("/login").param("error", "bad_credentials"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Invalid email or password")));
     }
 
     @Test
     void loginPageShowsSignedOutMessage() throws Exception {
-        mockMvc.perform(get("/auth/login").param("logout", "true"))
+        mockMvc.perform(get("/login").param("logout", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Signed out successfully.")));
     }

@@ -22,6 +22,6 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
                 ? "email_not_found"
                 : "bad_credentials";
 
-        getRedirectStrategy().sendRedirect(request, response, "/auth/login?error=" + errorCode);
+        getRedirectStrategy().sendRedirect(request, response, "/login?error=" + errorCode);
     }
 }

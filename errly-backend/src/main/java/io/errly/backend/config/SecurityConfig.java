@@ -42,14 +42,14 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/errors", "/api/tracked-methods").permitAll()
-                .requestMatchers("/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password").permitAll()
+                .requestMatchers("/login", "/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password").permitAll()
                 .requestMatchers("/privacy", "/cookies", "/terms", "/lgpd", "/docs", "/contact").permitAll()
                 .requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**").permitAll()
                 .requestMatchers("/billing/stripe/webhook").permitAll()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
-                .loginPage("/auth/login")
+                .loginPage("/login")
                 .loginProcessingUrl("/auth/login")
                 .defaultSuccessUrl("/dashboard", true)
                 .failureHandler(loginFailureHandler)
@@ -58,7 +58,7 @@ public class SecurityConfig {
                 .permitAll()
             )
             .oauth2Login(oauth -> oauth
-                .loginPage("/auth/login")
+                .loginPage("/login")
                 .defaultSuccessUrl("/dashboard", true)
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(oAuth2UserService)
@@ -66,7 +66,7 @@ public class SecurityConfig {
             )
             .logout(logout -> logout
                 .logoutUrl("/auth/logout")
-                .logoutSuccessUrl("/auth/login?logout=true")
+                .logoutSuccessUrl("/login?logout=true")
                 .permitAll()
             );
 

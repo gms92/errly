@@ -20,14 +20,14 @@ class LoginFailureHandlerTest {
     void redirectsWithEmailNotFoundWhenUsernameIsMissing() throws Exception {
         MockHttpServletResponse response = authenticateFailure(new UsernameNotFoundException("missing"));
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("/auth/login?error=email_not_found");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?error=email_not_found");
     }
 
     @Test
     void redirectsWithGenericErrorForWrongPassword() throws Exception {
         MockHttpServletResponse response = authenticateFailure(new BadCredentialsException("wrong password"));
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("/auth/login?error=bad_credentials");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?error=bad_credentials");
     }
 
     private MockHttpServletResponse authenticateFailure(AuthenticationException exception) throws IOException, ServletException {

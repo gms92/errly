@@ -6,6 +6,7 @@ import io.errly.backend.application.usecase.auth.ResetPasswordUseCase;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Controller
 @RequestMapping("/auth")
@@ -24,18 +25,28 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public String loginPage(@RequestParam(required = false) String error,
-                            @RequestParam(required = false) String logout,
-                            Model model) {
+    public String loginAlias(@RequestParam(required = false) String error,
+                             @RequestParam(required = false) String logout,
+                             @RequestParam(required = false) String registered,
+                             @RequestParam(required = false) String reset,
+                             @RequestParam(required = false) String deleted) {
+        UriComponentsBuilder redirect = UriComponentsBuilder.fromPath("/login");
+        if (error != null) {
+            redirect.queryParam("error", error);
+        }
         if (logout != null) {
-            model.addAttribute("message", "Signed out successfully.");
+            redirect.queryParam("logout", logout);
         }
-        if ("email_not_found".equals(error)) {
-            model.addAttribute("error", "Email does not exist");
-        } else if (error != null) {
-            model.addAttribute("error", "Invalid email or password");
+        if (registered != null) {
+            redirect.queryParam("registered", registered);
         }
-        return "auth/login";
+        if (reset != null) {
+            redirect.queryParam("reset", reset);
+        }
+        if (deleted != null) {
+            redirect.queryParam("deleted", deleted);
+        }
+        return "redirect:" + redirect.toUriString();
     }
 
     @GetMapping("/register")
@@ -73,7 +84,7 @@ public class AuthController {
 
         try {
             resetPasswordUseCase.execute(new ResetPasswordUseCase.Input(token, password));
-            return "redirect:/auth/login?reset=success";
+            return "redirect:/login?reset=success";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("token", token);
@@ -85,7 +96,7 @@ public class AuthController {
     public String register(@RequestParam String email, @RequestParam String password, Model model) {
         try {
             registerUseCase.execute(new RegisterUserUseCase.Input(email, password));
-            return "redirect:/auth/login?registered=true";
+            return "redirect:/login?registered=true";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             return "auth/register";

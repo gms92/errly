@@ -49,7 +49,7 @@ public class AccountController {
         String userId = userRepo.findByEmail(principal.getName()).orElseThrow().getId();
         deleteAccountUseCase.execute(new DeleteAccountUseCase.Input(userId));
         request.getSession().invalidate();
-        return "redirect:/auth/login?deleted=true";
+        return "redirect:/login?deleted=true";
     }
 
     private boolean isStripeManaged(Subscription subscription) {
