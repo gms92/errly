@@ -84,7 +84,7 @@ public class AuthController {
 
         try {
             resetPasswordUseCase.execute(new ResetPasswordUseCase.Input(token, password));
-            return "redirect:/login?reset=success";
+            return "redirect:/dashboard";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("token", token);
@@ -96,7 +96,7 @@ public class AuthController {
     public String register(@RequestParam String email, @RequestParam String password, Model model) {
         try {
             registerUseCase.execute(new RegisterUserUseCase.Input(email, password));
-            return "redirect:/login?registered=true";
+            return "redirect:/dashboard";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             return "auth/register";
