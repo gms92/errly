@@ -130,4 +130,11 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Invalid email or password")));
     }
+
+    @Test
+    void loginPageShowsSignedOutMessage() throws Exception {
+        mockMvc.perform(get("/auth/login").param("logout", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Signed out successfully.")));
+    }
 }

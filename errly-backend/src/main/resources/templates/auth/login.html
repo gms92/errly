@@ -447,6 +447,8 @@
                 Account created! Please sign in.
             </div>
 
+            <div class="alert-success" th:if="${message}" th:text="${message}"></div>
+
             <div class="alert-success" th:if="${param.reset}">
                 Password updated. Please sign in.
             </div>
