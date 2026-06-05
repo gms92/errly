@@ -6,26 +6,22 @@ import io.errly.backend.domain.Project;
 import io.errly.backend.domain.TelegramConnection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 class TelegramNotificationServiceTest {
 
-    RestTemplate restTemplate;
+    TelegramApiClient telegramApiClient;
     TelegramNotificationService service;
 
     @BeforeEach
     void setUp() {
-        restTemplate = mock(RestTemplate.class);
-        service = new TelegramNotificationService(restTemplate, new TelegramProperties(true, "bot-token", "errly_bot", "https://telegram.test"));
+        telegramApiClient = mock(TelegramApiClient.class);
+        service = new TelegramNotificationService(telegramApiClient);
         ReflectionTestUtils.setField(service, "baseUrl", "https://app.errly.test");
     }
 
@@ -37,10 +33,9 @@ class TelegramNotificationServiceTest {
 
         service.sendNewErrorAlert(project, error, connection);
 
-        ArgumentCaptor<HttpEntity> request = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate).postForEntity(eq("https://telegram.test/chats/chat-1/messages"), request.capture(), eq(Void.class));
-        @SuppressWarnings("unchecked")
-        String text = ((java.util.Map<String, String>) request.getValue().getBody()).get("text");
+        var textCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).sendMessage(org.mockito.ArgumentMatchers.eq("chat-1"), textCaptor.capture());
+        String text = textCaptor.getValue();
         assertThat(text).isEqualTo("""
                 *[Errly] New error*
                 *Project* Checkout API
@@ -66,8 +61,7 @@ class TelegramNotificationServiceTest {
 
                 *View in dashboard*
                 https://app.errly.test/errors/err-1""");
-        HttpHeaders headers = request.getValue().getHeaders();
-        assertThat(headers.getFirst(HttpHeaders.AUTHORIZATION)).isEqualTo("Bearer bot-token");
+        verifyNoMoreInteractions(telegramApiClient);
     }
 
     @Test
@@ -78,9 +72,9 @@ class TelegramNotificationServiceTest {
 
         service.sendResolvedReturnedAlert(project, error, connection);
 
-        ArgumentCaptor<HttpEntity> request = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate).postForEntity(eq("https://telegram.test/chats/chat-1/messages"), request.capture(), eq(Void.class));
-        String body = String.valueOf(request.getValue().getBody());
+        var textCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).sendMessage(org.mockito.ArgumentMatchers.eq("chat-1"), textCaptor.capture());
+        String body = textCaptor.getValue();
         assertThat(body).contains("*[Errly] Resolved error returned*");
         assertThat(body).contains("*Exception*\njava.lang.IllegalStateException");
         assertThat(body).contains("_AI analysis_\n*Category of your error:*\nExternal dependency");
@@ -100,9 +94,9 @@ class TelegramNotificationServiceTest {
 
         service.sendSpikeAlert(project, error, connection);
 
-        ArgumentCaptor<HttpEntity> request = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate).postForEntity(eq("https://telegram.test/chats/chat-1/messages"), request.capture(), eq(Void.class));
-        assertThat(String.valueOf(request.getValue().getBody())).contains("_AI analysis_\nAnalysis unavailable.");
+        var textCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).sendMessage(org.mockito.ArgumentMatchers.eq("chat-1"), textCaptor.capture());
+        assertThat(textCaptor.getValue()).contains("_AI analysis_\nAnalysis unavailable.");
     }
 
     @Test
@@ -118,9 +112,9 @@ class TelegramNotificationServiceTest {
 
         service.sendNewErrorAlert(project, error, connection);
 
-        ArgumentCaptor<HttpEntity> request = ArgumentCaptor.forClass(HttpEntity.class);
-        verify(restTemplate).postForEntity(eq("https://telegram.test/chats/chat-1/messages"), request.capture(), eq(Void.class));
-        String body = String.valueOf(request.getValue().getBody());
+        var textCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(telegramApiClient).sendMessage(org.mockito.ArgumentMatchers.eq("chat-1"), textCaptor.capture());
+        String body = textCaptor.getValue();
         assertThat(body).contains("*Category of your error:*\nClient Input Error");
         assertThat(body).contains("*Likely cause:*\nThe request body likely contains a malformed value or a field with an invalid format.");
         assertThat(body).contains("*Next check:*\nReview the endpoint contract and confirm the 4xx response explains the validation failure.");

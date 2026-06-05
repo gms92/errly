@@ -81,6 +81,11 @@ errly:
     permissions: 3072
     bot-token: ${ERRLY_DISCORD_BOT_TOKEN:}
     base-url: https://discord.com/api/v10
+  telegram:
+    enabled: ${ERRLY_TELEGRAM_ENABLED:false}
+    bot-token: ${ERRLY_TELEGRAM_BOT_TOKEN:}
+    bot-username: ${ERRLY_TELEGRAM_BOT_USERNAME:}
+    base-url: ${ERRLY_TELEGRAM_BASE_URL:https://api.telegram.org}
   llm:
     enabled: ${ERRLY_LLM_ENABLED:false}
     provider: ${ERRLY_LLM_PROVIDER:openai}

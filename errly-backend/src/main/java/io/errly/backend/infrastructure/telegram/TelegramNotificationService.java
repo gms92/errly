@@ -9,28 +9,20 @@ import io.errly.backend.domain.port.TelegramNotificationPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-
-import java.util.Map;
 
 @Service
 public class TelegramNotificationService implements TelegramNotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(TelegramNotificationService.class);
 
-    private final RestTemplate restTemplate;
-    private final TelegramProperties properties;
+    private final TelegramApiClient telegramApiClient;
 
     @Value("${app.base-url}")
     private String baseUrl;
 
-    public TelegramNotificationService(RestTemplate restTemplate, TelegramProperties properties) {
-        this.restTemplate = restTemplate;
-        this.properties = properties;
+    public TelegramNotificationService(TelegramApiClient telegramApiClient) {
+        this.telegramApiClient = telegramApiClient;
     }
 
     @Override
@@ -51,21 +43,8 @@ public class TelegramNotificationService implements TelegramNotificationPort {
     private void send(TelegramConnection connection, String chatId, String text) {
         log.info("Preparing Telegram message send telegramUserId={} username={} chatId={} textLength={}",
                 connection.getTelegramUserId(), connection.getTelegramUsername(), chatId, text != null ? text.length() : 0);
-        restTemplate.postForEntity(
-                properties.baseUrl() + "/chats/" + chatId + "/messages",
-                new HttpEntity<>(Map.of("text", text.strip()), headers()),
-                Void.class
-        );
+        telegramApiClient.sendMessage(chatId, text.strip());
         log.info("Telegram message send completed telegramUserId={} chatId={}", connection.getTelegramUserId(), chatId);
-    }
-
-    private HttpHeaders headers() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        if (properties.botToken() != null && !properties.botToken().isBlank()) {
-            headers.setBearerAuth(properties.botToken());
-        }
-        return headers;
     }
 
     private String formatErrorAlert(String title, Project project, ErrorDocument error) {

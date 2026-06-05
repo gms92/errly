@@ -6,6 +6,8 @@ import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummar
 import io.errly.backend.application.usecase.telegram.ListTelegramDestinationsUseCase;
 import io.errly.backend.boundaries.TelegramIntegrationBoundary;
 import io.errly.backend.config.RateLimitingConfig;
+import io.errly.backend.domain.User;
+import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.infrastructure.telegram.TelegramProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -72,6 +75,9 @@ class TelegramIntegrationBoundaryTest {
     ListTelegramDestinationsUseCase listTelegramDestinationsUseCase;
 
     @MockBean
+    UserRepositoryPort userRepositoryPort;
+
+    @MockBean
     RateLimitingConfig rateLimitingConfig;
 
     @Test
@@ -87,9 +93,10 @@ class TelegramIntegrationBoundaryTest {
 
     @Test
     void redirectsToTelegramBotUsername() throws Exception {
+        when(userRepositoryPort.findByEmail("user@example.com")).thenReturn(java.util.Optional.of(buildDomainUser("user-1")));
         mockMvc.perform(get("/telegram/connect").param("projectId", "proj-1").with(user("user@example.com")))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Location", "https://t.me/errly_bot"));
+                .andExpect(header().string("Location", "https://t.me/errly_bot?start=errly-connect-user-1"));
     }
 
     @Test
@@ -147,6 +154,7 @@ class TelegramIntegrationBoundaryTest {
         ListTelegramDestinationsUseCase destinationsUseCase = mock(ListTelegramDestinationsUseCase.class);
         TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
                 new TelegramProperties(false, "bot-token", "errly_bot", "https://telegram.test"),
+                userRepositoryPort,
                 connectUseCase,
                 disconnectUseCase,
                 summaryUseCase,
@@ -164,6 +172,7 @@ class TelegramIntegrationBoundaryTest {
     void redirectsBackWhenTelegramBotUsernameIsMissing() throws Exception {
         TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
                 new TelegramProperties(true, "bot-token", null, "https://telegram.test"),
+                userRepositoryPort,
                 connectTelegramUseCase,
                 disconnectTelegramConnectionUseCase,
                 getTelegramConnectionSummaryUseCase,
@@ -173,6 +182,19 @@ class TelegramIntegrationBoundaryTest {
 
         customMockMvc.perform(get("/telegram/connect").param("projectId", "proj-1").principal(() -> "user@example.com"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Location", "/projects/proj-1/settings?telegram_connect_unavailable"));
+                .andExpect(header().string("Location", "/projects/proj-1/settings?telegram_connect_unavailable"));
+    }
+
+    private User buildDomainUser(String id) {
+        User user = new User();
+        user.setEmail("user@example.com");
+        try {
+            var field = User.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(user, id);
+            return user;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

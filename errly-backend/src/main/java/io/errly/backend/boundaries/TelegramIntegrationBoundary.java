@@ -4,6 +4,7 @@ import io.errly.backend.application.usecase.telegram.ConnectTelegramUseCase;
 import io.errly.backend.application.usecase.telegram.DisconnectTelegramConnectionUseCase;
 import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.telegram.ListTelegramDestinationsUseCase;
+import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.infrastructure.telegram.TelegramProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,17 +29,20 @@ public class TelegramIntegrationBoundary {
     private static final Logger log = LoggerFactory.getLogger(TelegramIntegrationBoundary.class);
 
     private final TelegramProperties telegramProperties;
+    private final UserRepositoryPort userRepository;
     private final ConnectTelegramUseCase connectTelegramUseCase;
     private final DisconnectTelegramConnectionUseCase disconnectTelegramConnectionUseCase;
     private final GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase;
     private final ListTelegramDestinationsUseCase listTelegramDestinationsUseCase;
 
     public TelegramIntegrationBoundary(TelegramProperties telegramProperties,
+                                       UserRepositoryPort userRepository,
                                        ConnectTelegramUseCase connectTelegramUseCase,
                                        DisconnectTelegramConnectionUseCase disconnectTelegramConnectionUseCase,
                                        GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase,
                                        ListTelegramDestinationsUseCase listTelegramDestinationsUseCase) {
         this.telegramProperties = telegramProperties;
+        this.userRepository = userRepository;
         this.connectTelegramUseCase = connectTelegramUseCase;
         this.disconnectTelegramConnectionUseCase = disconnectTelegramConnectionUseCase;
         this.getTelegramConnectionSummaryUseCase = getTelegramConnectionSummaryUseCase;
@@ -65,7 +69,8 @@ public class TelegramIntegrationBoundary {
                     principal.getName(), projectId, redirectPath);
             return new RedirectView(redirectPath);
         }
-        String redirectUrl = "https://t.me/" + botUsername;
+        String userId = userRepository.findByEmail(principal.getName()).orElseThrow().getId();
+        String redirectUrl = "https://t.me/" + botUsername + "?start=errly-connect-" + userId;
         log.info("Telegram connect redirect prepared userEmail={} projectId={} redirectUrl={}",
                 principal.getName(), projectId, redirectUrl);
         return new RedirectView(redirectUrl);
