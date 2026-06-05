@@ -16,6 +16,10 @@ public class UpdateAlertSettingsRequest {
     private String discordGuildName;
     private String discordChannelId;
     private String discordChannelName;
+    private Boolean telegramAlertsEnabled;
+    private String telegramChatId;
+    private String telegramChatTitle;
+    private String telegramChatType;
 
     @Size(max = 5)
     @Valid
@@ -39,6 +43,14 @@ public class UpdateAlertSettingsRequest {
     public void setDiscordChannelId(String discordChannelId) { this.discordChannelId = discordChannelId; }
     public String getDiscordChannelName() { return discordChannelName; }
     public void setDiscordChannelName(String discordChannelName) { this.discordChannelName = discordChannelName; }
+    public Boolean getTelegramAlertsEnabled() { return telegramAlertsEnabled; }
+    public void setTelegramAlertsEnabled(Boolean telegramAlertsEnabled) { this.telegramAlertsEnabled = telegramAlertsEnabled; }
+    public String getTelegramChatId() { return telegramChatId; }
+    public void setTelegramChatId(String telegramChatId) { this.telegramChatId = telegramChatId; }
+    public String getTelegramChatTitle() { return telegramChatTitle; }
+    public void setTelegramChatTitle(String telegramChatTitle) { this.telegramChatTitle = telegramChatTitle; }
+    public String getTelegramChatType() { return telegramChatType; }
+    public void setTelegramChatType(String telegramChatType) { this.telegramChatType = telegramChatType; }
     public List<String> getAlertEmails() { return alertEmails; }
     public void setAlertEmails(List<String> alertEmails) { this.alertEmails = alertEmails; }
 }

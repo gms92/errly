@@ -40,7 +40,11 @@ public class ProjectAlertBoundary {
                     request.getDiscordGuildId(),
                     request.getDiscordGuildName(),
                     request.getDiscordChannelId(),
-                    request.getDiscordChannelName())
+                    request.getDiscordChannelName(),
+                    request.getTelegramAlertsEnabled(),
+                    request.getTelegramChatId(),
+                    request.getTelegramChatTitle(),
+                    request.getTelegramChatType())
             );
             return ResponseEntity.ok().build();
         } catch (SecurityException e) {

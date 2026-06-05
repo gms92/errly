@@ -5,6 +5,7 @@ import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
 import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
+import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummaryUseCase;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Subscription;
@@ -40,6 +41,7 @@ public class ProjectController {
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase;
     private final GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
+    private final GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase;
     private final String appBaseUrl;
 
     public ProjectController(CreateProjectUseCase createProjectUseCase,
@@ -49,6 +51,7 @@ public class ProjectController {
                              SubscriptionRepositoryPort subscriptionRepo,
                              GetSlackWorkspaceSummaryUseCase getSlackWorkspaceSummaryUseCase,
                              GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase,
+                             GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase,
                              @Value("${app.base-url}") String appBaseUrl) {
         this.createProjectUseCase = createProjectUseCase;
         this.listProjectsUseCase = listProjectsUseCase;
@@ -57,6 +60,7 @@ public class ProjectController {
         this.subscriptionRepo = subscriptionRepo;
         this.getSlackWorkspaceSummaryUseCase = getSlackWorkspaceSummaryUseCase;
         this.getDiscordConnectionSummaryUseCase = getDiscordConnectionSummaryUseCase;
+        this.getTelegramConnectionSummaryUseCase = getTelegramConnectionSummaryUseCase;
         this.appBaseUrl = appBaseUrl;
     }
 
@@ -119,12 +123,16 @@ public class ProjectController {
         GetDiscordConnectionSummaryUseCase.Output discordConnection = getDiscordConnectionSummaryUseCase.execute(
                 new GetDiscordConnectionSummaryUseCase.Input(principal.getName())
         );
+        GetTelegramConnectionSummaryUseCase.Output telegramConnection = getTelegramConnectionSummaryUseCase.execute(
+                new GetTelegramConnectionSummaryUseCase.Input(principal.getName())
+        );
         model.addAttribute("project", project);
         model.addAttribute("plan", plan);
         model.addAttribute("subscription", subscription);
         model.addAttribute("emailAlertLimit", PlanLimits.emailAlertLimitPerPeriodForPlan(plan));
         model.addAttribute("slackWorkspace", slackWorkspace);
         model.addAttribute("discordConnection", discordConnection);
+        model.addAttribute("telegramConnection", telegramConnection);
         return "project/settings";
     }
 

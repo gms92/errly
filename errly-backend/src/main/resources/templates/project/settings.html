@@ -178,6 +178,11 @@
             background: linear-gradient(180deg, rgba(224,52,52,0.18), rgba(255,255,255,0.03));
         }
 
+        .section-icon--telegram {
+            border-color: rgba(224,52,52,0.22);
+            background: linear-gradient(180deg, rgba(224,52,52,0.18), rgba(255,255,255,0.03));
+        }
+
         .section-heading-text {
             display: flex;
             flex-direction: column;
@@ -849,6 +854,81 @@
                 </div>
             </form>
         </div>
+        <div class="card">
+            <div class="section-heading">
+                <span class="section-icon section-icon--telegram" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20.2 5.1 17.3 18c-.2.9-.8 1.1-1.6.7l-4.2-3.1-2 1.9c-.2.2-.4.4-.8.4l.3-4.3 7.9-7.1c.3-.3-.1-.5-.5-.3l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.3l16.2-6.2c.8-.3 1.5.2 1.2 1.6Z" fill="currentColor"/>
+                    </svg>
+                </span>
+                <div class="section-heading-text">
+                    <p class="section-heading-title">Telegram alerts</p>
+                </div>
+            </div>
+            <form id="telegram-alert-form">
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Send Telegram alerts for this project</div>
+                        <div class="toggle-desc">Use one Telegram destination for new errors, spikes and returned errors</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="telegram-alerts-toggle" th:checked="${project.telegramAlertsEnabled}">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="locked-upgrade-note" th:if="${plan.name() == 'FREE'}">
+                    <p>Free plan can send Telegram alerts only to direct messages</p>
+                    <p>Direct messages only on Free. Upgrade to Pro for Telegram groups and channels.</p>
+                    <a href="/upgrade" class="locked-upgrade-cta">Upgrade to errly Pro</a>
+                </div>
+
+                <div id="telegram-advanced-section"
+                     class="integration-advanced-section"
+                     th:classappend="${project.telegramAlertsEnabled} ? 'visible' : ''"
+                     th:attr="hidden=${project.telegramAlertsEnabled} ? null : 'hidden'">
+                    <div class="status-box">
+                        <strong>Plan</strong>
+                        <span th:text="${plan}"></span>
+                    </div>
+
+                    <div id="telegram-feedback" class="integration-feedback integration-feedback--error" hidden></div>
+
+                    <div class="status-box" id="telegram-connection-status">
+                        <strong>Connection</strong>
+                        <span th:text="${telegramConnection != null ? telegramConnection.telegramUsername() : 'No Telegram account connected'}"></span>
+                    </div>
+
+                    <div class="status-box" id="telegram-destination-status">
+                        <strong>Current Telegram destination</strong>
+                        <span th:text="${project.telegramChatTitle != null ? project.telegramChatTitle : (project.telegramChatId != null ? project.telegramChatId : 'No Telegram destination configured')}"></span>
+                    </div>
+
+                    <div class="slack-actions">
+                        <a th:href="@{/telegram/connect(projectId=${project.id})}" class="secondary-btn" th:if="${telegramConnection == null}">Connect Telegram</a>
+                        <button type="button" id="disconnect-telegram-btn" class="secondary-btn" th:if="${telegramConnection != null}">Disconnect Telegram</button>
+                    </div>
+
+                    <div id="telegram-destination-fields"
+                         class="channel-fields"
+                         th:classappend="${project.telegramAlertsEnabled} ? 'visible' : ''"
+                         th:attr="hidden=${project.telegramAlertsEnabled} ? null : 'hidden'">
+                        <select id="telegram-destination-select" class="integration-control" th:disabled="${telegramConnection == null}">
+                            <option value="">Select a Telegram destination</option>
+                            <option th:if="${project.telegramChatId != null}"
+                                    th:value="${project.telegramChatId}"
+                                    th:selected="true"
+                                    th:attr="data-chat-type=${project.telegramChatType}"
+                                    th:text="${project.telegramChatTitle != null ? project.telegramChatTitle : project.telegramChatId}"></option>
+                        </select>
+                        <div id="telegram-destination-error" class="field-error" hidden></div>
+                        <div class="field-help">Free plan: direct messages only. Pro: direct messages, groups and channels.</div>
+                    </div>
+
+                    <button type="submit" class="save-btn">Save Telegram settings</button>
+                </div>
+            </form>
+        </div>
         </div>
         <div class="danger-zone">
             <p class="section-label">Danger zone</p>
@@ -871,6 +951,7 @@
         const plan = /*[[${plan.name()}]]*/ 'FREE';
         const hasSlackWorkspace = /*[[${slackWorkspace != null}]]*/ false;
         const hasDiscordConnection = /*[[${discordConnection != null}]]*/ false;
+        const hasTelegramConnection = /*[[${telegramConnection != null}]]*/ false;
         const slackForm = document.getElementById('slack-alert-form');
         const slackToggle = document.getElementById('slack-alerts-toggle');
         const slackChannelInput = document.getElementById('slack-channel-input');
@@ -892,6 +973,14 @@
         const discordBotAccessMessage = document.getElementById('discord-bot-access-message');
         const discordBotInviteBtn = document.getElementById('discord-bot-invite-btn');
         const disconnectDiscordBtn = document.getElementById('disconnect-discord-btn');
+        const telegramForm = document.getElementById('telegram-alert-form');
+        const telegramToggle = document.getElementById('telegram-alerts-toggle');
+        const telegramDestinationSelect = document.getElementById('telegram-destination-select');
+        const telegramDestinationFields = document.getElementById('telegram-destination-fields');
+        const telegramDestinationError = document.getElementById('telegram-destination-error');
+        const telegramAdvancedSection = document.getElementById('telegram-advanced-section');
+        const telegramFeedback = document.getElementById('telegram-feedback');
+        const disconnectTelegramBtn = document.getElementById('disconnect-telegram-btn');
         let slackChannels = [];
 
         function updateSlackAdvancedSectionVisibility() {
@@ -924,10 +1013,27 @@
             discordChannelFields.style.display = shouldShow ? 'block' : 'none';
         }
 
+        function updateTelegramAdvancedSectionVisibility() {
+            if (!telegramAdvancedSection || !telegramToggle) return;
+            const shouldShow = telegramToggle.checked;
+            telegramAdvancedSection.classList.toggle('visible', shouldShow);
+            telegramAdvancedSection.hidden = !shouldShow;
+        }
+
+        function updateTelegramFieldsVisibility() {
+            if (!telegramDestinationFields || !telegramToggle) return;
+            const shouldShow = telegramToggle.checked;
+            telegramDestinationFields.classList.toggle('visible', shouldShow);
+            telegramDestinationFields.hidden = !shouldShow;
+            telegramDestinationFields.style.display = shouldShow ? 'block' : 'none';
+        }
+
         updateSlackAdvancedSectionVisibility();
         updateSlackFieldsVisibility();
         updateDiscordAdvancedSectionVisibility();
         updateDiscordFieldsVisibility();
+        updateTelegramAdvancedSectionVisibility();
+        updateTelegramFieldsVisibility();
 
         function collectSlackSettings() {
             const typedSlackChannel = slackChannelInput ? slackChannelInput.value.trim() : '';
@@ -957,6 +1063,23 @@
             };
         }
 
+        function collectTelegramSettings() {
+            const telegramChatId = telegramDestinationSelect ? (telegramDestinationSelect.value || null) : null;
+            const telegramChatTitle = telegramChatId && telegramDestinationSelect.selectedOptions.length > 0
+                ? telegramDestinationSelect.selectedOptions[0].textContent.trim()
+                : null;
+            const telegramDestinationType = telegramChatId && telegramDestinationSelect.selectedOptions.length > 0
+                ? telegramDestinationSelect.selectedOptions[0].dataset.chatType || null
+                : null;
+            return {
+                telegramAlertsEnabled: telegramToggle ? telegramToggle.checked : false,
+                telegramChatId: telegramToggle && telegramToggle.checked ? telegramChatId : null,
+                telegramChatTitle: telegramToggle && telegramToggle.checked ? telegramChatTitle : null,
+                telegramChatType: telegramToggle && telegramToggle.checked ? telegramDestinationType : null,
+                telegramDestinationType: telegramDestinationType
+            };
+        }
+
         async function saveSettings(body, integration, options = {}) {
             const res = await fetch(`/projects/${projectId}/alerts`, {
                 method: 'PATCH',
@@ -979,6 +1102,11 @@
                 if (integration === 'discord') {
                     showDiscordFeedback(errorMessage);
                     showDiscordChannelError(errorMessage);
+                    return false;
+                }
+                if (integration === 'telegram') {
+                    showTelegramFeedback(errorMessage);
+                    showTelegramDestinationError(errorMessage);
                     return false;
                 }
                 alert(errorMessage);
@@ -1004,6 +1132,15 @@
                     slackChannelId: null,
                     slackChannelName: null
                 }, 'slack', { redirectOnSuccess: false });
+            }
+
+            if (integration === 'telegram') {
+                return saveSettings({
+                    telegramAlertsEnabled: enabled,
+                    telegramChatId: null,
+                    telegramChatTitle: null,
+                    telegramChatType: null
+                }, 'telegram', { redirectOnSuccess: false });
             }
 
             return saveSettings({
@@ -1053,6 +1190,20 @@
             });
         }
 
+        if (telegramForm) {
+            telegramForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearTelegramFeedback();
+                clearTelegramDestinationError();
+                if (telegramToggle && telegramToggle.checked && (!telegramDestinationSelect || !telegramDestinationSelect.value)) {
+                    showTelegramFeedback('Select a Telegram destination before enabling Telegram alerts.');
+                    showTelegramDestinationError('Select a Telegram destination before enabling Telegram alerts.');
+                    return;
+                }
+                await saveSettings(collectTelegramSettings(), 'telegram');
+            });
+        }
+
         if (slackToggle) {
             slackToggle.addEventListener('change', async () => {
                 const enabled = slackToggle.checked;
@@ -1082,6 +1233,22 @@
                     discordToggle.checked = !enabled;
                     updateDiscordAdvancedSectionVisibility();
                     updateDiscordFieldsVisibility();
+                }
+            });
+        }
+
+        if (telegramToggle) {
+            telegramToggle.addEventListener('change', async () => {
+                const enabled = telegramToggle.checked;
+                updateTelegramAdvancedSectionVisibility();
+                updateTelegramFieldsVisibility();
+                clearTelegramFeedback();
+                clearTelegramDestinationError();
+                const persisted = await persistIntegrationToggle('telegram', enabled);
+                if (!persisted) {
+                    telegramToggle.checked = !enabled;
+                    updateTelegramAdvancedSectionVisibility();
+                    updateTelegramFieldsVisibility();
                 }
             });
         }
@@ -1178,6 +1345,34 @@
             discordChannelError.hidden = true;
         }
 
+        function showTelegramDestinationError(message) {
+            if (!telegramDestinationError) return;
+            if (message && message.trim()) {
+                telegramDestinationError.textContent = message.trim();
+                telegramDestinationError.hidden = false;
+            } else {
+                clearTelegramDestinationError();
+            }
+        }
+
+        function showTelegramFeedback(message) {
+            if (!telegramFeedback || !message || !message.trim()) return;
+            telegramFeedback.textContent = message.trim();
+            telegramFeedback.hidden = false;
+        }
+
+        function clearTelegramFeedback() {
+            if (!telegramFeedback) return;
+            telegramFeedback.textContent = '';
+            telegramFeedback.hidden = true;
+        }
+
+        function clearTelegramDestinationError() {
+            if (!telegramDestinationError) return;
+            telegramDestinationError.textContent = '';
+            telegramDestinationError.hidden = true;
+        }
+
         function showDiscordBotAccess(message, inviteUrl) {
             if (!discordBotAccessPanel || !discordBotAccessMessage || !discordBotInviteBtn) return;
             discordBotAccessMessage.textContent = message && message.trim()
@@ -1271,6 +1466,28 @@
             clearDiscordBotAccess();
         }
 
+        async function loadTelegramDestinations() {
+            if (!telegramDestinationSelect || !hasTelegramConnection) return;
+            const currentValue = telegramDestinationSelect.value;
+            const res = await fetch('/telegram/destinations');
+            if (!res.ok) return;
+            const destinations = await res.json();
+            telegramDestinationSelect.innerHTML = '<option value="">Select a Telegram destination</option>';
+            destinations.forEach(destination => {
+                if (plan === 'FREE' && destination.type !== 'private') {
+                    return;
+                }
+                const option = document.createElement('option');
+                option.value = destination.id;
+                option.textContent = destination.title;
+                option.dataset.chatType = destination.type;
+                if (destination.id === currentValue) {
+                    option.selected = true;
+                }
+                telegramDestinationSelect.appendChild(option);
+            });
+        }
+
         async function readErrorBody(res) {
             try {
                 return await res.json();
@@ -1318,6 +1535,13 @@
             });
         }
 
+        if (telegramDestinationSelect) {
+            telegramDestinationSelect.addEventListener('change', () => {
+                clearTelegramFeedback();
+                clearTelegramDestinationError();
+            });
+        }
+
         if (disconnectDiscordBtn) {
             disconnectDiscordBtn.addEventListener('click', async () => {
                 setButtonLoading(disconnectDiscordBtn, true, 'Disconnecting…');
@@ -1334,8 +1558,25 @@
             });
         }
 
+        if (disconnectTelegramBtn) {
+            disconnectTelegramBtn.addEventListener('click', async () => {
+                setButtonLoading(disconnectTelegramBtn, true, 'Disconnecting…');
+                try {
+                    const res = await fetch('/telegram/connection', { method: 'DELETE' });
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        showTelegramFeedback('Failed to disconnect Telegram.');
+                    }
+                } finally {
+                    setButtonLoading(disconnectTelegramBtn, false, 'Disconnecting…');
+                }
+            });
+        }
+
         loadSlackChannels();
         loadDiscordGuilds().then(() => loadDiscordChannels());
+        loadTelegramDestinations();
     </script>
 
 </body>

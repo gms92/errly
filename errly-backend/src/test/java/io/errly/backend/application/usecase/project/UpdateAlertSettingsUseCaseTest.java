@@ -5,14 +5,17 @@ import io.errly.backend.domain.Project;
 import io.errly.backend.domain.DiscordConnection;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TelegramConnection;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.TelegramConnectionRepositoryPort;
 import io.errly.backend.infrastructure.discord.DiscordApiClient;
 import io.errly.backend.infrastructure.slack.SlackApiClient;
 import io.errly.backend.infrastructure.slack.SlackProperties;
+import io.errly.backend.infrastructure.telegram.TelegramApiClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,8 +34,10 @@ class UpdateAlertSettingsUseCaseTest {
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
     DiscordConnectionRepositoryPort discordRepo;
+    TelegramConnectionRepositoryPort telegramRepo;
     SlackApiClient slackApiClient;
     DiscordApiClient discordApiClient;
+    TelegramApiClient telegramApiClient;
     UpdateAlertSettingsUseCase useCase;
 
     // helper to create a User with a known id using reflection
@@ -55,15 +60,19 @@ class UpdateAlertSettingsUseCaseTest {
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
         discordRepo = mock(DiscordConnectionRepositoryPort.class);
+        telegramRepo = mock(TelegramConnectionRepositoryPort.class);
         slackApiClient = mock(SlackApiClient.class);
         discordApiClient = mock(DiscordApiClient.class);
+        telegramApiClient = mock(TelegramApiClient.class);
         useCase = new UpdateAlertSettingsUseCase(
                 projectRepo,
                 subscriptionRepo,
                 slackRepo,
                 discordRepo,
+                telegramRepo,
                 slackApiClient,
                 discordApiClient,
+                telegramApiClient,
                 new SlackProperties(false, "", "", "", "", "", false, "TLOCAL", "Local Workspace")
         );
         when(projectRepo.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -100,6 +109,14 @@ class UpdateAlertSettingsUseCaseTest {
         return connection;
     }
 
+    private TelegramConnection telegramConnection(String userId, String telegramUserId) {
+        TelegramConnection connection = new TelegramConnection();
+        connection.setUserId(userId);
+        connection.setTelegramUserId(telegramUserId);
+        connection.setTelegramUsername("errly_user");
+        return connection;
+    }
+
     @Test
     void updatesAlertSettingsWhenOwner() {
         User owner = userWithId("user-1");
@@ -110,7 +127,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), null, null, null,
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -139,7 +157,8 @@ class UpdateAlertSettingsUseCaseTest {
                 true,
                 "C123",
                 "backend-alerts",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -176,6 +195,10 @@ class UpdateAlertSettingsUseCaseTest {
                 true,
                 "C123",
                 "backend-alerts",
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -217,6 +240,10 @@ class UpdateAlertSettingsUseCaseTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
+                null,
                 null
         ));
 
@@ -237,7 +264,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("paid plan");
     }
@@ -252,7 +280,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("one@test.com", "two@test.com"), null, null, null,
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("recipient limit");
     }
@@ -268,7 +297,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "C123", "backend-alerts",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("workspace");
     }
@@ -280,8 +310,10 @@ class UpdateAlertSettingsUseCaseTest {
                 subscriptionRepo,
                 slackRepo,
                 discordRepo,
+                telegramRepo,
                 slackApiClient,
                 discordApiClient,
+                telegramApiClient,
                 new SlackProperties(false, "", "", "", "", "", true, "TLOCAL", "Local Workspace")
         );
         User owner = userWithId("user-1");
@@ -293,7 +325,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"), true, "CLOCALDEV1", "local-alerts",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -330,7 +363,11 @@ class UpdateAlertSettingsUseCaseTest {
                 "G123",
                 "Errly Guild",
                 "D456",
-                "prod-errors"
+                "prod-errors",
+                null,
+                null,
+                null,
+                null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -362,6 +399,10 @@ class UpdateAlertSettingsUseCaseTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
+                null,
                 null
         ));
 
@@ -390,7 +431,8 @@ class UpdateAlertSettingsUseCaseTest {
         useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 true, null, "  #BACKEND-ALERTS  ",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ));
 
         verify(projectRepo).save(argThat(p ->
@@ -415,7 +457,8 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 true, null, "missing-channel",
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Slack channel not found");
     }
@@ -432,7 +475,8 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 null, null, null,
-                true, "G123", "Errly Guild", "D456", "prod-errors"
+                true, "G123", "Errly Guild", "D456", "prod-errors",
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord connection");
     }
@@ -449,7 +493,8 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 null, null, null,
-                true, "G123", "Errly Guild", null, null
+                true, "G123", "Errly Guild", null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord channel");
     }
@@ -469,7 +514,8 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 null, null, null,
-                true, "G123", "Errly Guild", "D456", "prod-errors"
+                true, "G123", "Errly Guild", "D456", "prod-errors",
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord guild not found");
     }
@@ -492,9 +538,103 @@ class UpdateAlertSettingsUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of("alert@test.com"),
                 null, null, null,
-                true, "G123", "Errly Guild", "D456", "prod-errors"
+                true, "G123", "Errly Guild", "D456", "prod-errors",
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Discord channel not found");
+    }
+
+    @Test
+    void updatesTelegramSettingsWhenDestinationExistsForProPlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection("user-1", "tg-1")));
+        when(telegramApiClient.listDestinations("tg-1")).thenReturn(List.of(
+                new TelegramApiClient.Destination("chat-1", "Backend Alerts", "group"),
+                new TelegramApiClient.Destination("chat-2", "SRE Direct", "private")
+        ));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", null, null,
+                null, null, null,
+                null, null, null, null, null,
+                true, "chat-1", "Backend Alerts", "group"
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isTelegramAlertsEnabled()
+                        && "chat-1".equals(p.getTelegramChatId())
+                        && "Backend Alerts".equals(p.getTelegramChatTitle())
+                        && "group".equals(p.getTelegramChatType())
+        ));
+    }
+
+    @Test
+    void rejectsTelegramGroupDestinationForFreePlan() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection("user-1", "tg-1")));
+        when(telegramApiClient.listDestinations("tg-1")).thenReturn(List.of(
+                new TelegramApiClient.Destination("chat-1", "Backend Alerts", "group")
+        ));
+
+        assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", null, null,
+                null, null, null,
+                null, null, null, null, null,
+                true, "chat-1", "Backend Alerts", "group"
+        ))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Free plan")
+                .hasMessageContaining("direct messages");
+    }
+
+    @Test
+    void preservesSlackAndDiscordSettingsWhenUpdatingOnlyTelegram() {
+        User owner = userWithId("user-1");
+        Project project = new Project();
+        project.setUser(owner);
+        project.setSlackAlertsEnabled(true);
+        project.setSlackChannelId("C123");
+        project.setSlackChannelName("backend-alerts");
+        project.setDiscordAlertsEnabled(true);
+        project.setDiscordGuildId("G123");
+        project.setDiscordGuildName("Errly Guild");
+        project.setDiscordChannelId("D456");
+        project.setDiscordChannelName("prod-errors");
+        when(projectRepo.findById("proj-1")).thenReturn(Optional.of(project));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection("user-1", "tg-1")));
+        when(telegramApiClient.listDestinations("tg-1")).thenReturn(List.of(
+                new TelegramApiClient.Destination("chat-2", "SRE Direct", "private")
+        ));
+
+        useCase.execute(new UpdateAlertSettingsUseCase.Input(
+                "proj-1", "user-1", null, null,
+                null, null, null,
+                null, null, null, null, null,
+                true, "chat-2", "SRE Direct", "private"
+        ));
+
+        verify(projectRepo).save(argThat(p ->
+                p.isSlackAlertsEnabled()
+                        && "C123".equals(p.getSlackChannelId())
+                        && "backend-alerts".equals(p.getSlackChannelName())
+                        && p.isDiscordAlertsEnabled()
+                        && "G123".equals(p.getDiscordGuildId())
+                        && "Errly Guild".equals(p.getDiscordGuildName())
+                        && "D456".equals(p.getDiscordChannelId())
+                        && "prod-errors".equals(p.getDiscordChannelName())
+                        && p.isTelegramAlertsEnabled()
+                        && "chat-2".equals(p.getTelegramChatId())
+                        && "SRE Direct".equals(p.getTelegramChatTitle())
+                        && "private".equals(p.getTelegramChatType())
+        ));
     }
 
     @Test
@@ -506,7 +646,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of(), null, null, null,
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(SecurityException.class);
     }
 
@@ -516,7 +657,8 @@ class UpdateAlertSettingsUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAlertSettingsUseCase.Input(
                 "proj-1", "user-1", true, List.of(), null, null, null,
-                null, null, null, null, null
+                null, null, null, null, null,
+                null, null, null, null
         ))).isInstanceOf(IllegalArgumentException.class);
     }
 }

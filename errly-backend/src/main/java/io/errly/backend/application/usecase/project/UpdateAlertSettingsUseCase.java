@@ -6,13 +6,16 @@ import io.errly.backend.domain.Project;
 import io.errly.backend.domain.DiscordConnection;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TelegramConnection;
 import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.ProjectRepositoryPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.TelegramConnectionRepositoryPort;
 import io.errly.backend.infrastructure.discord.DiscordApiClient;
 import io.errly.backend.infrastructure.slack.SlackApiClient;
 import io.errly.backend.infrastructure.slack.SlackProperties;
+import io.errly.backend.infrastructure.telegram.TelegramApiClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -29,23 +32,29 @@ public class UpdateAlertSettingsUseCase {
     private final SubscriptionRepositoryPort subscriptionRepository;
     private final SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepository;
     private final DiscordConnectionRepositoryPort discordConnectionRepository;
+    private final TelegramConnectionRepositoryPort telegramConnectionRepository;
     private final SlackApiClient slackApiClient;
     private final DiscordApiClient discordApiClient;
+    private final TelegramApiClient telegramApiClient;
     private final SlackProperties slackProperties;
 
     public UpdateAlertSettingsUseCase(ProjectRepositoryPort projectRepository,
                                       SubscriptionRepositoryPort subscriptionRepository,
                                       SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepository,
                                       DiscordConnectionRepositoryPort discordConnectionRepository,
+                                      TelegramConnectionRepositoryPort telegramConnectionRepository,
                                       SlackApiClient slackApiClient,
                                       DiscordApiClient discordApiClient,
+                                      TelegramApiClient telegramApiClient,
                                       SlackProperties slackProperties) {
         this.projectRepository = projectRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.slackWorkspaceRepository = slackWorkspaceRepository;
         this.discordConnectionRepository = discordConnectionRepository;
+        this.telegramConnectionRepository = telegramConnectionRepository;
         this.slackApiClient = slackApiClient;
         this.discordApiClient = discordApiClient;
+        this.telegramApiClient = telegramApiClient;
         this.slackProperties = slackProperties;
     }
 
@@ -53,12 +62,27 @@ public class UpdateAlertSettingsUseCase {
                         List<String> alertEmails,
                         Boolean slackAlertsEnabled, String slackChannelId, String slackChannelName,
                         Boolean discordAlertsEnabled, String discordGuildId, String discordGuildName,
-                        String discordChannelId, String discordChannelName) {}
+                        String discordChannelId, String discordChannelName,
+                        Boolean telegramAlertsEnabled, String telegramChatId, String telegramChatTitle,
+                        String telegramChatType) {
+
+        public Input(String projectId, String requestingUserId, Boolean alertsEnabled,
+                     List<String> alertEmails,
+                     Boolean slackAlertsEnabled, String slackChannelId, String slackChannelName,
+                     Boolean discordAlertsEnabled, String discordGuildId, String discordGuildName,
+                     String discordChannelId, String discordChannelName) {
+            this(projectId, requestingUserId, alertsEnabled, alertEmails,
+                    slackAlertsEnabled, slackChannelId, slackChannelName,
+                    discordAlertsEnabled, discordGuildId, discordGuildName,
+                    discordChannelId, discordChannelName,
+                    null, null, null, null);
+        }
+    }
 
     public void execute(Input input) {
-        log.info("Updating alert settings projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={}",
+        log.info("Updating alert settings projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={} telegramEnabled={}",
                 input.projectId(), input.requestingUserId(), input.alertsEnabled(), input.alertEmails() != null ? input.alertEmails().size() : null,
-                input.slackAlertsEnabled(), input.discordAlertsEnabled());
+                input.slackAlertsEnabled(), input.discordAlertsEnabled(), input.telegramAlertsEnabled());
         Project project = projectRepository.findById(input.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + input.projectId()));
 
@@ -72,10 +96,12 @@ public class UpdateAlertSettingsUseCase {
         boolean emailSettingsRequested = emailSettingsRequested(input);
         boolean slackSettingsRequested = slackSettingsRequested(input);
         boolean discordSettingsRequested = discordSettingsRequested(input);
+        boolean telegramSettingsRequested = telegramSettingsRequested(input);
 
         validateEmailSettings(input, subscription.getPlan(), emailSettingsRequested);
         ResolvedSlackChannel resolvedSlackChannel = resolveSlackChannel(input, subscription.getPlan());
         ResolvedDiscordChannel resolvedDiscordChannel = resolveDiscordChannel(input, subscription.getPlan());
+        ResolvedTelegramDestination resolvedTelegramDestination = resolveTelegramDestination(input, subscription.getPlan());
 
         if (emailSettingsRequested) {
             project.setAlertEmailsEnabled(Boolean.TRUE.equals(input.alertsEnabled()));
@@ -93,12 +119,19 @@ public class UpdateAlertSettingsUseCase {
             project.setDiscordChannelId(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelId() : null);
             project.setDiscordChannelName(resolvedDiscordChannel != null ? resolvedDiscordChannel.channelName() : null);
         }
+        if (telegramSettingsRequested) {
+            project.setTelegramAlertsEnabled(Boolean.TRUE.equals(input.telegramAlertsEnabled()));
+            project.setTelegramChatId(resolvedTelegramDestination != null ? resolvedTelegramDestination.chatId() : null);
+            project.setTelegramChatTitle(resolvedTelegramDestination != null ? resolvedTelegramDestination.chatTitle() : null);
+            project.setTelegramChatType(resolvedTelegramDestination != null ? resolvedTelegramDestination.chatType() : null);
+        }
         projectRepository.save(project);
-        log.info("Alert settings persisted projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={}",
+        log.info("Alert settings persisted projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={} telegramChatId={} telegramChatTitle={} telegramChatType={}",
                 project.getId(), input.requestingUserId(), project.isAlertEmailsEnabled(), project.getAlertEmails().size(),
                 project.getSlackChannelId(), project.getSlackChannelName(),
                 project.getDiscordGuildId(), project.getDiscordGuildName(),
-                project.getDiscordChannelId(), project.getDiscordChannelName());
+                project.getDiscordChannelId(), project.getDiscordChannelName(),
+                project.getTelegramChatId(), project.getTelegramChatTitle(), project.getTelegramChatType());
     }
 
     private void validateEmailSettings(Input input, Plan plan, boolean emailSettingsRequested) {
@@ -264,6 +297,77 @@ public class UpdateAlertSettingsUseCase {
         return requestedChannelName != null && requestedChannelName.equals(channel.name());
     }
 
+    private ResolvedTelegramDestination resolveTelegramDestination(Input input, Plan plan) {
+        boolean requestedTelegramConfiguration = telegramSettingsRequested(input);
+
+        if (!requestedTelegramConfiguration) {
+            log.info("Telegram alert configuration skipped userId={} reason=no_telegram_settings_requested", input.requestingUserId());
+            return null;
+        }
+
+        String requestedChatId = trimToNull(input.telegramChatId());
+        String requestedChatTitle = trimToNull(input.telegramChatTitle());
+        String requestedChatType = trimToNull(input.telegramChatType());
+        if (Boolean.TRUE.equals(input.telegramAlertsEnabled())
+                && requestedChatId == null
+                && requestedChatTitle == null
+                && requestedChatType == null) {
+            log.info("Telegram alert enablement intent persisted without destination selection userId={}", input.requestingUserId());
+            return null;
+        }
+
+        if (!Boolean.TRUE.equals(input.telegramAlertsEnabled())) {
+            return null;
+        }
+
+        TelegramConnection connection = telegramConnectionRepository.findByUserId(input.requestingUserId())
+                .orElseThrow(() -> new IllegalArgumentException("Telegram connection not found"));
+
+        List<TelegramApiClient.Destination> destinations = telegramApiClient.listDestinations(connection.getTelegramUserId());
+        TelegramApiClient.Destination resolvedDestination = destinations.stream()
+                .filter(destination -> matchesTelegramDestination(destination, requestedChatId, requestedChatTitle, requestedChatType))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Telegram destination not found: " + requestedTelegramValue(requestedChatId, requestedChatTitle)));
+
+        if (plan == Plan.FREE && !isDirectMessageType(resolvedDestination.type())) {
+            throw new IllegalStateException("Free plan Telegram alerts can only target direct messages. Upgrade to Pro for groups and channels.");
+        }
+
+        return new ResolvedTelegramDestination(
+                resolvedDestination.id(),
+                resolvedDestination.title(),
+                resolvedDestination.type()
+        );
+    }
+
+    private boolean matchesTelegramDestination(TelegramApiClient.Destination destination,
+                                               String requestedChatId,
+                                               String requestedChatTitle,
+                                               String requestedChatType) {
+        if (requestedChatId != null && requestedChatId.equals(destination.id())) {
+            return requestedChatType == null || requestedChatType.equalsIgnoreCase(destination.type());
+        }
+        if (requestedChatTitle != null && requestedChatTitle.equals(destination.title())) {
+            return requestedChatType == null || requestedChatType.equalsIgnoreCase(destination.type());
+        }
+        return false;
+    }
+
+    private boolean isDirectMessageType(String chatType) {
+        String normalizedType = trimToNull(chatType);
+        if (normalizedType == null) {
+            return false;
+        }
+        return switch (normalizedType.toLowerCase(Locale.ROOT)) {
+            case "private", "dm", "direct", "direct_message" -> true;
+            default -> false;
+        };
+    }
+
+    private String requestedTelegramValue(String requestedChatId, String requestedChatTitle) {
+        return requestedChatTitle != null ? requestedChatTitle : requestedChatId;
+    }
+
     private String requestedDiscordValue(String requestedId, String requestedName) {
         return requestedName != null ? requestedName : requestedId;
     }
@@ -284,6 +388,13 @@ public class UpdateAlertSettingsUseCase {
                 || trimToNull(input.discordGuildName()) != null
                 || trimToNull(input.discordChannelId()) != null
                 || trimToNull(input.discordChannelName()) != null;
+    }
+
+    private boolean telegramSettingsRequested(Input input) {
+        return input.telegramAlertsEnabled() != null
+                || trimToNull(input.telegramChatId()) != null
+                || trimToNull(input.telegramChatTitle()) != null
+                || trimToNull(input.telegramChatType()) != null;
     }
 
     private String trimToNull(String value) {
@@ -309,4 +420,5 @@ public class UpdateAlertSettingsUseCase {
 
     private record ResolvedSlackChannel(String id, String name) {}
     private record ResolvedDiscordChannel(String guildId, String guildName, String channelId, String channelName) {}
+    private record ResolvedTelegramDestination(String chatId, String chatTitle, String chatType) {}
 }

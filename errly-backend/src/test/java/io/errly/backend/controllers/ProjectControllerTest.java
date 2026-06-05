@@ -5,6 +5,7 @@ import io.errly.backend.application.usecase.project.DeleteProjectUseCase;
 import io.errly.backend.application.usecase.project.ListUserProjectsUseCase;
 import io.errly.backend.application.usecase.discord.GetDiscordConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.slack.GetSlackWorkspaceSummaryUseCase;
+import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummaryUseCase;
 import io.errly.backend.config.RateLimitingConfig;
 import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
@@ -83,10 +84,13 @@ class ProjectControllerTest {
     GetDiscordConnectionSummaryUseCase getDiscordConnectionSummaryUseCase;
 
     @MockBean
+    GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase;
+
+    @MockBean
     RateLimitingConfig rateLimitingConfig;
 
     @Test
-    void settingsPageExposesPlanSlackWorkspaceAndDiscordConnection() throws Exception {
+    void settingsPageExposesPlanSlackWorkspaceDiscordConnectionAndTelegramConnection() throws Exception {
         User user = buildUser("user-1", "user@example.com");
         Project project = project("proj-1", user);
         project.setSlackChannelId("C123");
@@ -95,6 +99,9 @@ class ProjectControllerTest {
         project.setDiscordGuildName("Errly Guild");
         project.setDiscordChannelId("D1");
         project.setDiscordChannelName("prod-errors");
+        project.setTelegramChatId("chat-1");
+        project.setTelegramChatTitle("Backend Alerts");
+        project.setTelegramChatType("group");
         Subscription subscription = subscription(Plan.PRO, "user-1");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
@@ -104,6 +111,8 @@ class ProjectControllerTest {
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetTelegramConnectionSummaryUseCase.Output("tg-1", "errly_user"));
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
@@ -113,8 +122,10 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Project Checkout API settings")))
                 .andExpect(model().attribute("slackWorkspace", new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace")))
                 .andExpect(model().attribute("discordConnection", new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev")))
+                .andExpect(model().attribute("telegramConnection", new GetTelegramConnectionSummaryUseCase.Output("tg-1", "errly_user")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Slack settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Discord settings")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Save Telegram settings")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-channel-fields")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Slack channel")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("private-incidents")))
@@ -124,6 +135,7 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Email alerts"))))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--slack")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--discord")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("section-icon section-icon--telegram")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("appearance: none")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("transform: translateY(-1px)")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("box-shadow: 0 10px 24px rgba(0,0,0,0.22)")))
@@ -131,7 +143,15 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackChannelFields.style.display = shouldShow ? 'block' : 'none'")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("updateSlackAdvancedSectionVisibility()")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Discord alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Telegram alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discord-channel-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("telegram-destination-fields")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"telegram-advanced-section\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("telegramDestinationFields.hidden = !shouldShow")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("updateTelegramAdvancedSectionVisibility()")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Current Telegram destination")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Backend Alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("telegram-destination-select")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"discord-advanced-section\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discordChannelFields.hidden = !shouldShow")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("updateDiscordAdvancedSectionVisibility()")))
@@ -150,7 +170,8 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Add Errly bot to this server")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordChannelError(errorMessage)")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("showDiscordBotAccess(errorBody.message, errorBody.botInviteUrl)")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("clearDiscordBotAccess()")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("clearDiscordBotAccess()")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Disconnect Telegram")));
     }
 
     @Test
@@ -166,11 +187,14 @@ class ProjectControllerTest {
                 .thenReturn(null);
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(null);
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/slack/connect?projectId=proj-1\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/discord/connect?projectId=proj-1\"")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/discord/connect?projectId=proj-1\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/telegram/connect?projectId=proj-1\"")));
     }
 
     @Test
@@ -186,14 +210,19 @@ class ProjectControllerTest {
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetTelegramConnectionSummaryUseCase.Output("tg-1", "errly_user"));
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectSlackSettings(), 'slack');")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectDiscordSettings(), 'discord');")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("await saveSettings(collectTelegramSettings(), 'telegram');")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slackAlertsEnabled: enabled")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("discordAlertsEnabled: enabled")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("telegramAlertsEnabled: enabled")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("slack-text-input")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("telegramDestinationType: telegramDestinationType")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("collectEmailSettings"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectSlackSettings()"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("...collectDiscordSettings()"))))
@@ -201,8 +230,10 @@ class ProjectControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('The typed Slack channel does not exist in this workspace.')"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Select a Discord server before enabling Discord alerts.')"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Select a Discord channel before enabling Discord alerts.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Select a Telegram destination before enabling Telegram alerts.')"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Slack workspace.')"))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Discord.')"))));
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Discord.')"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("alert('Failed to disconnect Telegram.')"))));
     }
 
     @Test
@@ -218,13 +249,17 @@ class ProjectControllerTest {
                 .thenReturn(null);
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(null);
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"slack-alerts-toggle\" disabled=\"disabled\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"discord-alerts-toggle\" disabled=\"disabled\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("id=\"telegram-alerts-toggle\" disabled=\"disabled\""))))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Slack alerts")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to Pro to enable Discord alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Free plan can send Telegram alerts only to direct messages")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Upgrade to errly Pro")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"locked-upgrade-cta\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/upgrade\"")));
@@ -243,6 +278,8 @@ class ProjectControllerTest {
         when(getSlackWorkspaceSummaryUseCase.execute(new GetSlackWorkspaceSummaryUseCase.Input("user@example.com")))
                 .thenReturn(null);
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(null);
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
@@ -266,6 +303,8 @@ class ProjectControllerTest {
                 .thenReturn(null);
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(null);
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(null);
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
@@ -282,6 +321,8 @@ class ProjectControllerTest {
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetTelegramConnectionSummaryUseCase.Output("tg-1", "errly_user"));
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
@@ -302,6 +343,8 @@ class ProjectControllerTest {
                 .thenReturn(new GetSlackWorkspaceSummaryUseCase.Output("T1", "Errly Workspace"));
         when(getDiscordConnectionSummaryUseCase.execute(new GetDiscordConnectionSummaryUseCase.Input("user@example.com")))
                 .thenReturn(new GetDiscordConnectionSummaryUseCase.Output("discord-user-1", "errly-dev"));
+        when(getTelegramConnectionSummaryUseCase.execute(new GetTelegramConnectionSummaryUseCase.Input("user@example.com")))
+                .thenReturn(new GetTelegramConnectionSummaryUseCase.Output("tg-1", "errly_user"));
 
         mockMvc.perform(get("/projects/proj-1/settings").with(user("user@example.com")))
                 .andExpect(status().isOk())
