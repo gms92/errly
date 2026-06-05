@@ -52,7 +52,7 @@ class TelegramIntegrationBoundaryTest {
 
         @Bean
         TelegramProperties telegramProperties() {
-            return new TelegramProperties(true, "bot-token", "https://telegram.test");
+            return new TelegramProperties(true, "bot-token", "errly_bot", "https://telegram.test");
         }
     }
 
@@ -83,6 +83,13 @@ class TelegramIntegrationBoundaryTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.telegramUserId").value("tg-1"))
                 .andExpect(jsonPath("$.telegramUsername").value("errly_user"));
+    }
+
+    @Test
+    void redirectsToTelegramBotUsername() throws Exception {
+        mockMvc.perform(get("/telegram/connect").param("projectId", "proj-1").with(user("user@example.com")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Location", "https://t.me/errly_bot"));
     }
 
     @Test
@@ -139,7 +146,7 @@ class TelegramIntegrationBoundaryTest {
         GetTelegramConnectionSummaryUseCase summaryUseCase = mock(GetTelegramConnectionSummaryUseCase.class);
         ListTelegramDestinationsUseCase destinationsUseCase = mock(ListTelegramDestinationsUseCase.class);
         TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
-                new TelegramProperties(false, "bot-token", "https://telegram.test"),
+                new TelegramProperties(false, "bot-token", "errly_bot", "https://telegram.test"),
                 connectUseCase,
                 disconnectUseCase,
                 summaryUseCase,
@@ -151,5 +158,21 @@ class TelegramIntegrationBoundaryTest {
                 .andExpect(status().isServiceUnavailable());
 
         verifyNoInteractions(destinationsUseCase);
+    }
+
+    @Test
+    void redirectsBackWhenTelegramBotUsernameIsMissing() throws Exception {
+        TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
+                new TelegramProperties(true, "bot-token", null, "https://telegram.test"),
+                connectTelegramUseCase,
+                disconnectTelegramConnectionUseCase,
+                getTelegramConnectionSummaryUseCase,
+                listTelegramDestinationsUseCase
+        );
+        MockMvc customMockMvc = MockMvcBuilders.standaloneSetup(boundary).build();
+
+        customMockMvc.perform(get("/telegram/connect").param("projectId", "proj-1").principal(() -> "user@example.com"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Location", "/projects/proj-1/settings?telegram_connect_unavailable"));
     }
 }

@@ -10,11 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.view.RedirectView;
 
 import java.security.Principal;
 import java.util.List;
@@ -41,6 +43,32 @@ public class TelegramIntegrationBoundary {
         this.disconnectTelegramConnectionUseCase = disconnectTelegramConnectionUseCase;
         this.getTelegramConnectionSummaryUseCase = getTelegramConnectionSummaryUseCase;
         this.listTelegramDestinationsUseCase = listTelegramDestinationsUseCase;
+    }
+
+    @GetMapping("/connect")
+    public RedirectView connect(@RequestParam(required = false) String projectId,
+                                Principal principal) {
+        if (!telegramProperties.enabled()) {
+            String redirectPath = projectId != null && !projectId.isBlank()
+                    ? "/projects/" + projectId + "/settings?telegram_disabled"
+                    : "/dashboard?telegram_disabled";
+            log.info("Telegram connect redirect skipped userEmail={} projectId={} reason=integration_disabled redirectPath={}",
+                    principal.getName(), projectId, redirectPath);
+            return new RedirectView(redirectPath);
+        }
+        String botUsername = telegramProperties.botUsername();
+        if (botUsername == null || botUsername.isBlank()) {
+            String redirectPath = projectId != null && !projectId.isBlank()
+                    ? "/projects/" + projectId + "/settings?telegram_connect_unavailable"
+                    : "/dashboard?telegram_connect_unavailable";
+            log.info("Telegram connect redirect unavailable userEmail={} projectId={} reason=missing_bot_username redirectPath={}",
+                    principal.getName(), projectId, redirectPath);
+            return new RedirectView(redirectPath);
+        }
+        String redirectUrl = "https://t.me/" + botUsername;
+        log.info("Telegram connect redirect prepared userEmail={} projectId={} redirectUrl={}",
+                principal.getName(), projectId, redirectUrl);
+        return new RedirectView(redirectUrl);
     }
 
     @GetMapping("/connection")

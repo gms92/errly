@@ -8,5 +8,6 @@ import org.springframework.stereotype.Component;
 public record TelegramProperties(
         boolean enabled,
         String botToken,
+        String botUsername,
         String baseUrl
 ) {}

@@ -25,7 +25,7 @@ class TelegramNotificationServiceTest {
     @BeforeEach
     void setUp() {
         restTemplate = mock(RestTemplate.class);
-        service = new TelegramNotificationService(restTemplate, new TelegramProperties(true, "bot-token", "https://telegram.test"));
+        service = new TelegramNotificationService(restTemplate, new TelegramProperties(true, "bot-token", "errly_bot", "https://telegram.test"));
         ReflectionTestUtils.setField(service, "baseUrl", "https://app.errly.test");
     }
 

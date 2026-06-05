@@ -70,7 +70,7 @@ class ListTelegramDestinationsUseCaseTest {
     @Test
     void telegramApiClientDoesNotCallExternalServiceWhenDisabled() {
         RestTemplate restTemplate = mock(RestTemplate.class);
-        TelegramProperties properties = new TelegramProperties(false, "bot-token", "https://telegram.test");
+        TelegramProperties properties = new TelegramProperties(false, "bot-token", "errly_bot", "https://telegram.test");
         TelegramApiClient client = new TelegramApiClient(restTemplate, properties);
 
         assertThat(client.listDestinations("tg-1")).isEmpty();
