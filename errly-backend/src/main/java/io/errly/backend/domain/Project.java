@@ -24,12 +24,16 @@ public class Project {
     private boolean alertEmailsEnabled = false;
     private boolean slackAlertsEnabled = false;
     private boolean discordAlertsEnabled = false;
+    private boolean telegramAlertsEnabled = false;
     private String slackChannelId;
     private String slackChannelName;
     private String discordGuildId;
     private String discordGuildName;
     private String discordChannelId;
     private String discordChannelName;
+    private String telegramChatId;
+    private String telegramChatTitle;
+    private String telegramChatType;
 
     @ElementCollection
     @CollectionTable(name = "project_alert_emails", joinColumns = @JoinColumn(name = "project_id"))
@@ -48,6 +52,8 @@ public class Project {
     public void setSlackAlertsEnabled(boolean slackAlertsEnabled) { this.slackAlertsEnabled = slackAlertsEnabled; }
     public boolean isDiscordAlertsEnabled() { return discordAlertsEnabled; }
     public void setDiscordAlertsEnabled(boolean discordAlertsEnabled) { this.discordAlertsEnabled = discordAlertsEnabled; }
+    public boolean isTelegramAlertsEnabled() { return telegramAlertsEnabled; }
+    public void setTelegramAlertsEnabled(boolean telegramAlertsEnabled) { this.telegramAlertsEnabled = telegramAlertsEnabled; }
     public String getSlackChannelId() { return slackChannelId; }
     public void setSlackChannelId(String slackChannelId) { this.slackChannelId = slackChannelId; }
     public String getSlackChannelName() { return slackChannelName; }
@@ -60,6 +66,12 @@ public class Project {
     public void setDiscordChannelId(String discordChannelId) { this.discordChannelId = discordChannelId; }
     public String getDiscordChannelName() { return discordChannelName; }
     public void setDiscordChannelName(String discordChannelName) { this.discordChannelName = discordChannelName; }
+    public String getTelegramChatId() { return telegramChatId; }
+    public void setTelegramChatId(String telegramChatId) { this.telegramChatId = telegramChatId; }
+    public String getTelegramChatTitle() { return telegramChatTitle; }
+    public void setTelegramChatTitle(String telegramChatTitle) { this.telegramChatTitle = telegramChatTitle; }
+    public String getTelegramChatType() { return telegramChatType; }
+    public void setTelegramChatType(String telegramChatType) { this.telegramChatType = telegramChatType; }
     public List<String> getAlertEmails() { return alertEmails; }
     public void setAlertEmails(List<String> alertEmails) { this.alertEmails = alertEmails; }
 }

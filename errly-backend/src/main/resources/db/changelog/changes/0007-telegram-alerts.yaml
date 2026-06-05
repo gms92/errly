@@ -1,0 +1,68 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0007-telegram-alerts
+      author: codex
+      changes:
+        - addColumn:
+            tableName: projects
+            columns:
+              - column:
+                  name: telegram_alerts_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+              - column:
+                  name: telegram_chat_id
+                  type: VARCHAR(255)
+              - column:
+                  name: telegram_chat_title
+                  type: VARCHAR(255)
+              - column:
+                  name: telegram_chat_type
+                  type: VARCHAR(255)
+        - addNotNullConstraint:
+            tableName: projects
+            columnName: telegram_alerts_enabled
+            columnDataType: BOOLEAN
+        - createTable:
+            tableName: telegram_connections
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: telegram_user_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: telegram_username
+                  type: VARCHAR(255)
+              - column:
+                  name: last_seen_chat_id
+                  type: VARCHAR(255)
+              - column:
+                  name: connected_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: telegram_connections
+            columnNames: user_id
+            constraintName: uq_telegram_connections_user_id
+        - addUniqueConstraint:
+            tableName: telegram_connections
+            columnNames: telegram_user_id
+            constraintName: uq_telegram_connections_telegram_user_id
