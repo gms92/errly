@@ -6,6 +6,7 @@ import io.errly.backend.domain.Plan;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TelegramConnection;
 import io.errly.backend.domain.User;
 import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.DiscordNotificationPort;
@@ -13,6 +14,8 @@ import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SlackNotificationPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.TelegramConnectionRepositoryPort;
+import io.errly.backend.domain.port.TelegramNotificationPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,9 +35,11 @@ class ProjectAlertNotifierTest {
     EmailNotificationPort emailPort;
     SlackNotificationPort slackPort;
     DiscordNotificationPort discordPort;
+    TelegramNotificationPort telegramPort;
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
     DiscordConnectionRepositoryPort discordRepo;
+    TelegramConnectionRepositoryPort telegramRepo;
     ProjectAlertNotifier notifier;
 
     @BeforeEach
@@ -42,10 +47,12 @@ class ProjectAlertNotifierTest {
         emailPort = mock(EmailNotificationPort.class);
         slackPort = mock(SlackNotificationPort.class);
         discordPort = mock(DiscordNotificationPort.class);
+        telegramPort = mock(TelegramNotificationPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
         discordRepo = mock(DiscordConnectionRepositoryPort.class);
-        notifier = new ProjectAlertNotifier(emailPort, slackPort, discordPort, subscriptionRepo, slackRepo, discordRepo);
+        telegramRepo = mock(TelegramConnectionRepositoryPort.class);
+        notifier = new ProjectAlertNotifier(emailPort, slackPort, discordPort, telegramPort, subscriptionRepo, slackRepo, discordRepo, telegramRepo);
     }
 
     @Test
@@ -80,6 +87,26 @@ class ProjectAlertNotifierTest {
     }
 
     @Test
+    void sendsTelegramAlongsideOtherChannelsForNewErrorAlert() {
+        Project project = paidProjectWithSlackDiscordTelegramAndEmail();
+        ErrorDocument error = error("err-1");
+        SlackWorkspaceConnection slackConnection = connection("user-1", "xoxb-token");
+        DiscordConnection discordConnection = discordConnection("user-1", "discord-access-token");
+        TelegramConnection telegramConnection = telegramConnection("user-1", "tg-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection));
+
+        notifier.notifyNewError(project, error);
+
+        verify(emailPort).sendNewErrorAlert(project, error);
+        verify(slackPort).sendNewErrorAlert(project, error, slackConnection);
+        verify(discordPort).sendNewErrorAlert(project, error, discordConnection);
+        verify(telegramPort).sendNewErrorAlert(project, error, telegramConnection);
+    }
+
+    @Test
     void swallowsSlackFailureAndStillSendsEmail() {
         Project project = paidProjectWithSlackAndEmail();
         ErrorDocument error = error("err-1");
@@ -110,6 +137,27 @@ class ProjectAlertNotifierTest {
         verify(emailPort).sendNewErrorAlert(project, error);
         verify(slackPort).sendNewErrorAlert(project, error, slackConnection);
         verify(discordPort).sendNewErrorAlert(project, error, discordConnection);
+    }
+
+    @Test
+    void swallowsTelegramFailureAndStillSendsOtherChannels() {
+        Project project = paidProjectWithSlackDiscordTelegramAndEmail();
+        ErrorDocument error = error("err-1");
+        SlackWorkspaceConnection slackConnection = connection("user-1", "xoxb-token");
+        DiscordConnection discordConnection = discordConnection("user-1", "discord-access-token");
+        TelegramConnection telegramConnection = telegramConnection("user-1", "tg-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(slackRepo.findByUserId("user-1")).thenReturn(Optional.of(slackConnection));
+        when(discordRepo.findByUserId("user-1")).thenReturn(Optional.of(discordConnection));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection));
+        doThrow(new RuntimeException("telegram down")).when(telegramPort).sendNewErrorAlert(project, error, telegramConnection);
+
+        notifier.notifyNewError(project, error);
+
+        verify(emailPort).sendNewErrorAlert(project, error);
+        verify(slackPort).sendNewErrorAlert(project, error, slackConnection);
+        verify(discordPort).sendNewErrorAlert(project, error, discordConnection);
+        verify(telegramPort).sendNewErrorAlert(project, error, telegramConnection);
     }
 
     @Test
@@ -152,6 +200,58 @@ class ProjectAlertNotifierTest {
         verifyNoInteractions(slackPort);
     }
 
+    @Test
+    void skipsTelegramWhenConnectionIsMissing() {
+        Project project = paidProjectWithTelegramOnly();
+        ErrorDocument error = error("err-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.empty());
+
+        notifier.notifyNewError(project, error);
+
+        verifyNoInteractions(telegramPort);
+    }
+
+    @Test
+    void skipsTelegramWhenDestinationIsMissing() {
+        Project project = paidProjectBase();
+        project.setTelegramAlertsEnabled(true);
+        ErrorDocument error = error("err-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+
+        notifier.notifyNewError(project, error);
+
+        verifyNoInteractions(telegramRepo);
+        verifyNoInteractions(telegramPort);
+    }
+
+    @Test
+    void skipsTelegramWhenFreePlanUsesNonDmDestination() {
+        Project project = freeProjectWithTelegram("group");
+        ErrorDocument error = error("err-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.FREE)));
+
+        notifier.notifyNewError(project, error);
+
+        verifyNoInteractions(telegramRepo);
+        verifyNoInteractions(telegramPort);
+    }
+
+    @Test
+    void sendsTelegramForSpikeAndResolvedReturnedAlerts() {
+        Project project = paidProjectWithTelegramOnly();
+        ErrorDocument error = error("err-1");
+        TelegramConnection telegramConnection = telegramConnection("user-1", "tg-1");
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO)));
+        when(telegramRepo.findByUserId("user-1")).thenReturn(Optional.of(telegramConnection));
+
+        notifier.notifySpike(project, error);
+        notifier.notifyResolvedReturned(project, error);
+
+        verify(telegramPort).sendSpikeAlert(project, error, telegramConnection);
+        verify(telegramPort).sendResolvedReturnedAlert(project, error, telegramConnection);
+    }
+
     private Project paidProjectWithSlackAndEmail() {
         Project project = paidProjectBase();
         project.setAlertEmailsEnabled(true);
@@ -182,11 +282,42 @@ class ProjectAlertNotifierTest {
         return project;
     }
 
+    private Project paidProjectWithSlackDiscordTelegramAndEmail() {
+        Project project = paidProjectWithSlackDiscordAndEmail();
+        project.setTelegramAlertsEnabled(true);
+        project.setTelegramChatId("chat-1");
+        project.setTelegramChatTitle("Backend Alerts");
+        project.setTelegramChatType("private");
+        return project;
+    }
+
+    private Project paidProjectWithTelegramOnly() {
+        Project project = paidProjectBase();
+        project.setAlertEmailsEnabled(false);
+        project.setAlertEmails(List.of());
+        project.setTelegramAlertsEnabled(true);
+        project.setTelegramChatId("chat-1");
+        project.setTelegramChatTitle("Backend Alerts");
+        project.setTelegramChatType("private");
+        return project;
+    }
+
     private Project freeProjectWithEmail() {
         Project project = paidProjectBase();
         project.setAlertEmailsEnabled(true);
         project.setAlertEmails(List.of("dev@example.com"));
         project.setSlackAlertsEnabled(false);
+        return project;
+    }
+
+    private Project freeProjectWithTelegram(String destinationType) {
+        Project project = paidProjectBase();
+        project.setAlertEmailsEnabled(false);
+        project.setAlertEmails(List.of());
+        project.setTelegramAlertsEnabled(true);
+        project.setTelegramChatId("chat-1");
+        project.setTelegramChatTitle("Backend Alerts");
+        project.setTelegramChatType(destinationType);
         return project;
     }
 
@@ -233,6 +364,14 @@ class ProjectAlertNotifierTest {
         connection.setUsername("errly-dev");
         connection.setAccessToken(accessToken);
         connection.setTokenType("Bearer");
+        return connection;
+    }
+
+    private TelegramConnection telegramConnection(String userId, String telegramUserId) {
+        TelegramConnection connection = new TelegramConnection();
+        connection.setUserId(userId);
+        connection.setTelegramUserId(telegramUserId);
+        connection.setTelegramUsername("errly_user");
         return connection;
     }
 

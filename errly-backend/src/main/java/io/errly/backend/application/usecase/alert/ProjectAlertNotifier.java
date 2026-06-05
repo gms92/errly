@@ -7,12 +7,15 @@ import io.errly.backend.domain.PlanLimits;
 import io.errly.backend.domain.Project;
 import io.errly.backend.domain.SlackWorkspaceConnection;
 import io.errly.backend.domain.Subscription;
+import io.errly.backend.domain.TelegramConnection;
 import io.errly.backend.domain.port.DiscordConnectionRepositoryPort;
 import io.errly.backend.domain.port.DiscordNotificationPort;
 import io.errly.backend.domain.port.EmailNotificationPort;
 import io.errly.backend.domain.port.SlackNotificationPort;
 import io.errly.backend.domain.port.SlackWorkspaceConnectionRepositoryPort;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
+import io.errly.backend.domain.port.TelegramConnectionRepositoryPort;
+import io.errly.backend.domain.port.TelegramNotificationPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -25,22 +28,28 @@ public class ProjectAlertNotifier {
     private final EmailNotificationPort emailPort;
     private final SlackNotificationPort slackPort;
     private final DiscordNotificationPort discordPort;
+    private final TelegramNotificationPort telegramPort;
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final SlackWorkspaceConnectionRepositoryPort slackRepo;
     private final DiscordConnectionRepositoryPort discordRepo;
+    private final TelegramConnectionRepositoryPort telegramRepo;
 
     public ProjectAlertNotifier(EmailNotificationPort emailPort,
                                 SlackNotificationPort slackPort,
                                 DiscordNotificationPort discordPort,
+                                TelegramNotificationPort telegramPort,
                                 SubscriptionRepositoryPort subscriptionRepo,
                                 SlackWorkspaceConnectionRepositoryPort slackRepo,
-                                DiscordConnectionRepositoryPort discordRepo) {
+                                DiscordConnectionRepositoryPort discordRepo,
+                                TelegramConnectionRepositoryPort telegramRepo) {
         this.emailPort = emailPort;
         this.slackPort = slackPort;
         this.discordPort = discordPort;
+        this.telegramPort = telegramPort;
         this.subscriptionRepo = subscriptionRepo;
         this.slackRepo = slackRepo;
         this.discordRepo = discordRepo;
+        this.telegramRepo = telegramRepo;
     }
 
     public void notifyNewError(Project project, ErrorDocument error) {
@@ -52,6 +61,7 @@ public class ProjectAlertNotifier {
         }
         withSlackConnection(project, subscription, connection -> slackPort.sendNewErrorAlert(project, error, connection));
         withDiscordConnection(project, subscription, connection -> discordPort.sendNewErrorAlert(project, error, connection));
+        withTelegramConnection(project, subscription, connection -> telegramPort.sendNewErrorAlert(project, error, connection));
     }
 
     public void notifySpike(Project project, ErrorDocument error) {
@@ -63,6 +73,7 @@ public class ProjectAlertNotifier {
         }
         withSlackConnection(project, subscription, connection -> slackPort.sendSpikeAlert(project, error, connection));
         withDiscordConnection(project, subscription, connection -> discordPort.sendSpikeAlert(project, error, connection));
+        withTelegramConnection(project, subscription, connection -> telegramPort.sendSpikeAlert(project, error, connection));
     }
 
     public void notifyResolvedReturned(Project project, ErrorDocument error) {
@@ -74,6 +85,7 @@ public class ProjectAlertNotifier {
         }
         withSlackConnection(project, subscription, connection -> slackPort.sendResolvedReturnedAlert(project, error, connection));
         withDiscordConnection(project, subscription, connection -> discordPort.sendResolvedReturnedAlert(project, error, connection));
+        withTelegramConnection(project, subscription, connection -> telegramPort.sendResolvedReturnedAlert(project, error, connection));
     }
 
     private boolean canSendErrorEmail(Project project, Subscription subscription) {
@@ -168,6 +180,44 @@ public class ProjectAlertNotifier {
         }
     }
 
+    private void withTelegramConnection(Project project, Subscription subscription, TelegramSendOperation operation) {
+        if (!project.isTelegramAlertsEnabled() || isBlank(project.getTelegramChatId()) || project.getUser() == null) {
+            log.info("Telegram notification skipped projectId={} reason={} telegramEnabled={} chatIdPresent={} userPresent={}",
+                    project.getId(), "missing_telegram_configuration_or_user", project.isTelegramAlertsEnabled(),
+                    !isBlank(project.getTelegramChatId()), project.getUser() != null);
+            return;
+        }
+
+        if (subscription == null) {
+            log.info("Telegram notification skipped projectId={} reason=missing_subscription", project.getId());
+            return;
+        }
+
+        if (subscription.getPlan() == Plan.FREE && !isTelegramDirectMessage(project.getTelegramChatType())) {
+            log.info("Telegram notification skipped projectId={} reason=free_plan_non_dm_destination chatType={}",
+                    project.getId(), project.getTelegramChatType());
+            return;
+        }
+
+        TelegramConnection connection = telegramRepo.findByUserId(project.getUser().getId()).orElse(null);
+        if (connection == null) {
+            log.info("Telegram notification skipped projectId={} userId={} reason=telegram_connection_missing chatId={}",
+                    project.getId(), project.getUser().getId(), project.getTelegramChatId());
+            return;
+        }
+
+        try {
+            log.info("Telegram notification sending projectId={} userId={} telegramUserId={} chatId={} chatType={}",
+                    project.getId(), project.getUser().getId(), connection.getTelegramUserId(),
+                    project.getTelegramChatId(), project.getTelegramChatType());
+            operation.send(connection);
+            log.info("Telegram notification sent projectId={} userId={} telegramUserId={} chatId={}",
+                    project.getId(), project.getUser().getId(), connection.getTelegramUserId(), project.getTelegramChatId());
+        } catch (RuntimeException ex) {
+            log.warn("Telegram notification failed projectId={} chatId={}", project.getId(), project.getTelegramChatId(), ex);
+        }
+    }
+
     private Subscription loadSubscription(Project project) {
         if (project.getUser() == null) {
             return null;
@@ -179,6 +229,10 @@ public class ProjectAlertNotifier {
         return value == null || value.isBlank();
     }
 
+    private boolean isTelegramDirectMessage(String destinationType) {
+        return "private".equalsIgnoreCase(destinationType) || "dm".equalsIgnoreCase(destinationType);
+    }
+
     @FunctionalInterface
     private interface SlackSendOperation {
         void send(SlackWorkspaceConnection connection);
@@ -187,5 +241,10 @@ public class ProjectAlertNotifier {
     @FunctionalInterface
     private interface DiscordSendOperation {
         void send(DiscordConnection connection);
+    }
+
+    @FunctionalInterface
+    private interface TelegramSendOperation {
+        void send(TelegramConnection connection);
     }
 }

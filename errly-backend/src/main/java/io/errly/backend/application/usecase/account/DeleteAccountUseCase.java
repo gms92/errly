@@ -16,6 +16,7 @@ public class DeleteAccountUseCase {
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepo;
     private final DiscordConnectionRepositoryPort discordConnectionRepo;
+    private final TelegramConnectionRepositoryPort telegramConnectionRepo;
     private final OAuthAccountRepositoryPort oAuthAccountRepo;
     private final UserRepositoryPort userRepo;
 
@@ -25,6 +26,7 @@ public class DeleteAccountUseCase {
                                 SubscriptionRepositoryPort subscriptionRepo,
                                 SlackWorkspaceConnectionRepositoryPort slackWorkspaceRepo,
                                 DiscordConnectionRepositoryPort discordConnectionRepo,
+                                TelegramConnectionRepositoryPort telegramConnectionRepo,
                                 OAuthAccountRepositoryPort oAuthAccountRepo,
                                 UserRepositoryPort userRepo) {
         this.projectRepo = projectRepo;
@@ -33,6 +35,7 @@ public class DeleteAccountUseCase {
         this.subscriptionRepo = subscriptionRepo;
         this.slackWorkspaceRepo = slackWorkspaceRepo;
         this.discordConnectionRepo = discordConnectionRepo;
+        this.telegramConnectionRepo = telegramConnectionRepo;
         this.oAuthAccountRepo = oAuthAccountRepo;
         this.userRepo = userRepo;
     }
@@ -50,6 +53,7 @@ public class DeleteAccountUseCase {
         subscriptionRepo.deleteByUserId(input.userId());
         slackWorkspaceRepo.deleteByUserId(input.userId());
         discordConnectionRepo.deleteByUserId(input.userId());
+        telegramConnectionRepo.deleteByUserId(input.userId());
         oAuthAccountRepo.deleteByUserId(input.userId());
         userRepo.deleteById(input.userId());
     }

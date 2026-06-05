@@ -18,6 +18,7 @@ class DeleteAccountUseCaseTest {
     SubscriptionRepositoryPort subscriptionRepo;
     SlackWorkspaceConnectionRepositoryPort slackRepo;
     DiscordConnectionRepositoryPort discordRepo;
+    TelegramConnectionRepositoryPort telegramRepo;
     OAuthAccountRepositoryPort oAuthAccountRepo;
     UserRepositoryPort userRepo;
     DeleteAccountUseCase useCase;
@@ -30,6 +31,7 @@ class DeleteAccountUseCaseTest {
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         slackRepo = mock(SlackWorkspaceConnectionRepositoryPort.class);
         discordRepo = mock(DiscordConnectionRepositoryPort.class);
+        telegramRepo = mock(TelegramConnectionRepositoryPort.class);
         oAuthAccountRepo = mock(OAuthAccountRepositoryPort.class);
         userRepo = mock(UserRepositoryPort.class);
         useCase = new DeleteAccountUseCase(
@@ -39,6 +41,7 @@ class DeleteAccountUseCaseTest {
                 subscriptionRepo,
                 slackRepo,
                 discordRepo,
+                telegramRepo,
                 oAuthAccountRepo,
                 userRepo
         );
@@ -75,6 +78,7 @@ class DeleteAccountUseCaseTest {
         verify(subscriptionRepo).deleteByUserId("user1");
         verify(slackRepo).deleteByUserId("user1");
         verify(discordRepo).deleteByUserId("user1");
+        verify(telegramRepo).deleteByUserId("user1");
         verify(oAuthAccountRepo).deleteByUserId("user1");
         verify(userRepo).deleteById("user1");
     }
@@ -91,6 +95,7 @@ class DeleteAccountUseCaseTest {
         verify(subscriptionRepo).deleteByUserId("user1");
         verify(slackRepo).deleteByUserId("user1");
         verify(discordRepo).deleteByUserId("user1");
+        verify(telegramRepo).deleteByUserId("user1");
         verify(oAuthAccountRepo).deleteByUserId("user1");
         verify(userRepo).deleteById("user1");
     }
