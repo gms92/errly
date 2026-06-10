@@ -1,6 +1,5 @@
 package io.errly.backend.boundaries;
 
-import io.errly.backend.application.usecase.telegram.ConnectTelegramUseCase;
 import io.errly.backend.application.usecase.telegram.DisconnectTelegramConnectionUseCase;
 import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.telegram.ListTelegramDestinationsUseCase;
@@ -14,8 +13,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -30,20 +27,17 @@ public class TelegramIntegrationBoundary {
 
     private final TelegramProperties telegramProperties;
     private final UserRepositoryPort userRepository;
-    private final ConnectTelegramUseCase connectTelegramUseCase;
     private final DisconnectTelegramConnectionUseCase disconnectTelegramConnectionUseCase;
     private final GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase;
     private final ListTelegramDestinationsUseCase listTelegramDestinationsUseCase;
 
     public TelegramIntegrationBoundary(TelegramProperties telegramProperties,
                                        UserRepositoryPort userRepository,
-                                       ConnectTelegramUseCase connectTelegramUseCase,
                                        DisconnectTelegramConnectionUseCase disconnectTelegramConnectionUseCase,
                                        GetTelegramConnectionSummaryUseCase getTelegramConnectionSummaryUseCase,
                                        ListTelegramDestinationsUseCase listTelegramDestinationsUseCase) {
         this.telegramProperties = telegramProperties;
         this.userRepository = userRepository;
-        this.connectTelegramUseCase = connectTelegramUseCase;
         this.disconnectTelegramConnectionUseCase = disconnectTelegramConnectionUseCase;
         this.getTelegramConnectionSummaryUseCase = getTelegramConnectionSummaryUseCase;
         this.listTelegramDestinationsUseCase = listTelegramDestinationsUseCase;
@@ -113,24 +107,6 @@ public class TelegramIntegrationBoundary {
         return ResponseEntity.ok(destinations);
     }
 
-    @PostMapping("/connect")
-    public ResponseEntity<Void> connect(@RequestBody ConnectTelegramRequest request, Principal principal) {
-        ResponseEntity<Void> disabled = unavailableIfDisabled(principal);
-        if (disabled != null) {
-            return disabled;
-        }
-        log.info("Telegram connect requested userEmail={} telegramUserId={} username={}",
-                principal.getName(), request.telegramUserId(), request.telegramUsername());
-        connectTelegramUseCase.execute(new ConnectTelegramUseCase.Input(
-                principal.getName(),
-                request.telegramUserId(),
-                request.telegramUsername()
-        ));
-        log.info("Telegram connect completed userEmail={} telegramUserId={}",
-                principal.getName(), request.telegramUserId());
-        return ResponseEntity.noContent().build();
-    }
-
     @DeleteMapping("/connection")
     public ResponseEntity<Void> disconnect(Principal principal) {
         ResponseEntity<Void> disabled = unavailableIfDisabled(principal);
@@ -151,7 +127,6 @@ public class TelegramIntegrationBoundary {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
 
-    public record ConnectTelegramRequest(String telegramUserId, String telegramUsername) {}
     public record TelegramConnectionResponse(String telegramUserId, String telegramUsername) {}
     public record TelegramDestinationResponse(String id, String title, String type) {}
 }

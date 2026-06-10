@@ -1,6 +1,5 @@
 package io.errly.backend.controllers;
 
-import io.errly.backend.application.usecase.telegram.ConnectTelegramUseCase;
 import io.errly.backend.application.usecase.telegram.DisconnectTelegramConnectionUseCase;
 import io.errly.backend.application.usecase.telegram.GetTelegramConnectionSummaryUseCase;
 import io.errly.backend.application.usecase.telegram.ListTelegramDestinationsUseCase;
@@ -30,7 +29,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -61,9 +59,6 @@ class TelegramIntegrationBoundaryTest {
 
     @Autowired
     MockMvc mockMvc;
-
-    @MockBean
-    ConnectTelegramUseCase connectTelegramUseCase;
 
     @MockBean
     DisconnectTelegramConnectionUseCase disconnectTelegramConnectionUseCase;
@@ -122,19 +117,19 @@ class TelegramIntegrationBoundaryTest {
     }
 
     @Test
-    void connectsTelegramAccount() throws Exception {
+    void rejectsClientSideTelegramBindingRequests() throws Exception {
         mockMvc.perform(post("/telegram/connect")
                         .with(user("user@example.com"))
-                        .contentType(APPLICATION_JSON)
+                        .contentType("application/json")
                         .content("""
                                 {
                                   "telegramUserId": "tg-1",
                                   "telegramUsername": "errly_user"
                                 }
                                 """))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isMethodNotAllowed());
 
-        verify(connectTelegramUseCase).execute(new ConnectTelegramUseCase.Input("user@example.com", "tg-1", "errly_user"));
+        verifyNoInteractions(userRepositoryPort);
     }
 
     @Test
@@ -148,14 +143,12 @@ class TelegramIntegrationBoundaryTest {
 
     @Test
     void rejectsTelegramRequestsWhenIntegrationIsDisabled() throws Exception {
-        ConnectTelegramUseCase connectUseCase = mock(ConnectTelegramUseCase.class);
         DisconnectTelegramConnectionUseCase disconnectUseCase = mock(DisconnectTelegramConnectionUseCase.class);
         GetTelegramConnectionSummaryUseCase summaryUseCase = mock(GetTelegramConnectionSummaryUseCase.class);
         ListTelegramDestinationsUseCase destinationsUseCase = mock(ListTelegramDestinationsUseCase.class);
         TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
                 new TelegramProperties(false, "bot-token", "errly_bot", "https://telegram.test"),
                 userRepositoryPort,
-                connectUseCase,
                 disconnectUseCase,
                 summaryUseCase,
                 destinationsUseCase
@@ -173,7 +166,6 @@ class TelegramIntegrationBoundaryTest {
         TelegramIntegrationBoundary boundary = new TelegramIntegrationBoundary(
                 new TelegramProperties(true, "bot-token", null, "https://telegram.test"),
                 userRepositoryPort,
-                connectTelegramUseCase,
                 disconnectTelegramConnectionUseCase,
                 getTelegramConnectionSummaryUseCase,
                 listTelegramDestinationsUseCase
