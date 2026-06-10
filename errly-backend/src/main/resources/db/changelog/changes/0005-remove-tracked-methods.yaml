@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0005-remove-tracked-methods
+      author: codex
+      preConditions:
+        onFail: MARK_RAN
+        onError: HALT
+        columnExists:
+          tableName: projects
+          columnName: tracked_method_alert_emails_enabled
+      changes:
+        - dropColumn:
+            tableName: projects
+            columnName: tracked_method_alert_emails_enabled
