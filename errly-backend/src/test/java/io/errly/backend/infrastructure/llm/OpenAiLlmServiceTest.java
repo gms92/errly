@@ -73,10 +73,9 @@ class OpenAiLlmServiceTest {
         when(client.createResponse(any())).thenReturn("""
                 {
                   "category": "Backend Bug",
-                  "explanation": "The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.",
-                  "investigationPrompt": "Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference.",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": ""
+                  "whatIsIt": "The error is a null dereference while saving the user.",
+                  "whyItHappened": "A required dependency or request field is null before validation.",
+                  "investigationPrompt": "Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference."
                 }
                 """);
 
@@ -91,10 +90,9 @@ class OpenAiLlmServiceTest {
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
         assertThat(result.category()).isEqualTo("Backend Bug");
-        assertThat(result.explanation()).isEqualTo("The error is a null dereference while saving the user. It happens because a required dependency or request field is null before validation.");
+        assertThat(result.whatIsIt()).isEqualTo("The error is a null dereference while saving the user.");
+        assertThat(result.whyItHappened()).isEqualTo("A required dependency or request field is null before validation.");
         assertThat(result.investigationPrompt()).isEqualTo("Inspect Foo.bar and the call path that prepares its inputs, identify which dependency or field is null, then add the missing validation or initialization before the dereference.");
-        assertThat(result.clientInputLikelyCause()).isNull();
-        assertThat(result.clientInputNextCheck()).isNull();
         assertThat(result.model()).isEqualTo("gpt-5.4-mini");
         assertThat(result.generatedAt()).isNotNull();
     }
@@ -104,10 +102,8 @@ class OpenAiLlmServiceTest {
         when(client.createResponse(any())).thenReturn("""
                 {
                   "category": "Client Input Error",
-                  "explanation": "The request appears to contain invalid client input rejected during validation.",
-                  "investigationPrompt": "",
-                  "clientInputLikelyCause": "A required field or format likely does not match the endpoint contract.",
-                  "clientInputNextCheck": "Review the endpoint contract, validation rules, and the 4xx response returned to the client."
+                  "whatIsIt": "The request appears to contain invalid client input rejected during validation.",
+                  "whyItHappened": "The payload likely does not match the endpoint contract or validation rules."
                 }
                 """);
 
@@ -122,9 +118,9 @@ class OpenAiLlmServiceTest {
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
         assertThat(result.category()).isEqualTo("Client Input Error");
+        assertThat(result.whatIsIt()).contains("invalid client input");
+        assertThat(result.whyItHappened()).contains("validation rules");
         assertThat(result.investigationPrompt()).isNull();
-        assertThat(result.clientInputLikelyCause()).isNotBlank();
-        assertThat(result.clientInputNextCheck()).isNotBlank();
     }
 
     @Test
@@ -141,7 +137,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.explanation()).isNull();
+        assertThat(result.whatIsIt()).isNull();
     }
 
     @Test
@@ -158,7 +154,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.explanation()).isNull();
+        assertThat(result.whatIsIt()).isNull();
     }
 
     @Test
@@ -189,7 +185,7 @@ class OpenAiLlmServiceTest {
         ErrorAnalysisResult result = service.analyze(sampleError());
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(result.explanation()).isNull();
+        assertThat(result.whatIsIt()).isNull();
     }
 
     private ErrorDocument sampleError() {

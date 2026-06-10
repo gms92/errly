@@ -664,6 +664,15 @@
             border-left-color: #fcd34d;
         }
 
+        [data-error-tab-panel="resolved"] .error-card {
+            border-left-color: var(--green);
+        }
+
+        [data-error-tab-panel="resolved"] .error-card:hover,
+        [data-error-tab-panel="resolved"] .error-card.spike {
+            border-left-color: var(--green);
+        }
+
         @keyframes spikeGlow {
             0%, 100% { box-shadow: 0 0 0 1px rgba(224,52,52,0.15), 0 0 20px rgba(224,52,52,0.08); }
             50%       { box-shadow: 0 0 0 1px rgba(224,52,52,0.3),  0 0 32px rgba(224,52,52,0.18); }
@@ -688,6 +697,10 @@
 
         [data-error-tab-panel="ignored"] .hit-num {
             color: #fcd34d;
+        }
+
+        [data-error-tab-panel="resolved"] .hit-num {
+            color: var(--green);
         }
 
         .hit-label {
@@ -1343,21 +1356,18 @@
                      th:with="
                         analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
                         analysisCategory=${error.analysisCategory},
-                        analysisExplanation=${error.analysisExplanation},
+                        analysisWhatIsIt=${error.whatIsIt},
+                        analysisWhyItHappened=${error.whyItHappened},
                         analysisPrompt=${error.analysisInvestigationPrompt},
-                        clientInputLikelyCause=${error.clientInputLikelyCause},
-                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
-                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        whatIsItAvailable=${analysisWhatIsIt != null and !analysisWhatIsIt.trim().isEmpty()},
+                        whyItHappenedAvailable=${analysisWhyItHappened != null and !analysisWhyItHappened.trim().isEmpty()},
                         clientInputCategory=${analysisCategory == 'Client Input Error'},
                         promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
-                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
-                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
-                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
                         freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
-                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (whatIsItAvailable or whyItHappenedAvailable or promptAvailable)},
                         legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1453,21 +1463,45 @@
                                     <span class="ai-analysis-label">Category of your error</span>
                                     <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
                                 </div>
+                                <div class="ai-analysis-section">
+                                    <div class="ai-analysis-body-section">
+                                        <span class="ai-analysis-label">Location</span>
+                                        <div class="ai-analysis-value" th:text="${error.topClass + '.' + error.topMethod + '():' + error.topLine}"></div>
+                                    </div>
+                                </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
-                                     th:if="${explanationAvailable}">
+                                     th:if="${whatIsItAvailable}">
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                                <span class="ai-analysis-label">What is it</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhatIsIt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
                                         <button type="button" class="ai-analysis-copy-btn"
                                                 aria-label="Copy AI analysis explanation"
                                                 title="Copy"
-                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                th:attr="data-copy-text=${analysisWhatIsIt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="why"
+                                     th:if="${whyItHappenedAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Why it happened</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhyItHappened}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis cause"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisWhyItHappened}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
                                     </div>
                                 </div>
@@ -1477,7 +1511,7 @@
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-label">Investigation prompt</span>
                                                 <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
@@ -1487,17 +1521,6 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
-                                    </div>
-                                </div>
-                                <div class="ai-analysis-section"
-                                     th:if="${clientInputGuidanceAvailable}">
-                                    <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
-                                        <span class="ai-analysis-label">Likely cause</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
-                                    </div>
-                                    <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}" style="margin-top: 12px;">
-                                        <span class="ai-analysis-label">Next check</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
                                     </div>
                                 </div>
                             </div>
@@ -1547,21 +1570,18 @@
                      th:with="
                         analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
                         analysisCategory=${error.analysisCategory},
-                        analysisExplanation=${error.analysisExplanation},
+                        analysisWhatIsIt=${error.whatIsIt},
+                        analysisWhyItHappened=${error.whyItHappened},
                         analysisPrompt=${error.analysisInvestigationPrompt},
-                        clientInputLikelyCause=${error.clientInputLikelyCause},
-                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
-                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        whatIsItAvailable=${analysisWhatIsIt != null and !analysisWhatIsIt.trim().isEmpty()},
+                        whyItHappenedAvailable=${analysisWhyItHappened != null and !analysisWhyItHappened.trim().isEmpty()},
                         clientInputCategory=${analysisCategory == 'Client Input Error'},
                         promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
-                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
-                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
-                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
                         freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
-                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (whatIsItAvailable or whyItHappenedAvailable or promptAvailable)},
                         legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1657,21 +1677,45 @@
                                     <span class="ai-analysis-label">Category of your error</span>
                                     <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
                                 </div>
+                                <div class="ai-analysis-section">
+                                    <div class="ai-analysis-body-section">
+                                        <span class="ai-analysis-label">Location</span>
+                                        <div class="ai-analysis-value" th:text="${error.topClass + '.' + error.topMethod + '():' + error.topLine}"></div>
+                                    </div>
+                                </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
-                                     th:if="${explanationAvailable}">
+                                     th:if="${whatIsItAvailable}">
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                                <span class="ai-analysis-label">What is it</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhatIsIt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
                                         <button type="button" class="ai-analysis-copy-btn"
                                                 aria-label="Copy AI analysis explanation"
                                                 title="Copy"
-                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                th:attr="data-copy-text=${analysisWhatIsIt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="why"
+                                     th:if="${whyItHappenedAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Why it happened</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhyItHappened}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis cause"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisWhyItHappened}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
                                     </div>
                                 </div>
@@ -1681,7 +1725,7 @@
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-label">Investigation prompt</span>
                                                 <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
@@ -1691,17 +1735,6 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
-                                    </div>
-                                </div>
-                                <div class="ai-analysis-section"
-                                     th:if="${clientInputGuidanceAvailable}">
-                                    <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
-                                        <span class="ai-analysis-label">Likely cause</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
-                                    </div>
-                                    <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}" style="margin-top: 12px;">
-                                        <span class="ai-analysis-label">Next check</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
                                     </div>
                                 </div>
                             </div>
@@ -1747,21 +1780,18 @@
                      th:with="
                         analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
                         analysisCategory=${error.analysisCategory},
-                        analysisExplanation=${error.analysisExplanation},
+                        analysisWhatIsIt=${error.whatIsIt},
+                        analysisWhyItHappened=${error.whyItHappened},
                         analysisPrompt=${error.analysisInvestigationPrompt},
-                        clientInputLikelyCause=${error.clientInputLikelyCause},
-                        clientInputNextCheck=${error.clientInputNextCheck},
                         legacyAnalysis=${error.analysis},
-                        explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+                        whatIsItAvailable=${analysisWhatIsIt != null and !analysisWhatIsIt.trim().isEmpty()},
+                        whyItHappenedAvailable=${analysisWhyItHappened != null and !analysisWhyItHappened.trim().isEmpty()},
                         clientInputCategory=${analysisCategory == 'Client Input Error'},
                         promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
-                        clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
-                        clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
-                        clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
                         categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
                         legacyAnalysisAvailable=${legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
                         freePlan=${subscription != null and subscription.plan != null and subscription.plan.name() == 'FREE'},
-                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+                        structuredAvailable=${!freePlan and analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (whatIsItAvailable or whyItHappenedAvailable or promptAvailable)},
                         legacyAvailable=${!freePlan and !structuredAvailable and legacyAnalysisAvailable},
                         analysisUnavailable=${!structuredAvailable and !legacyAvailable}"
                      th:attr="data-recent=${error.recentHits},data-window-start=${error.recentWindowStart != null ? error.recentWindowStart.toEpochMilli() : 0},data-last=${error.lastSeenAt.toEpochMilli()}">
@@ -1857,21 +1887,45 @@
                                     <span class="ai-analysis-label">Category of your error</span>
                                     <span class="ai-analysis-chip" th:text="${analysisCategory}"></span>
                                 </div>
+                                <div class="ai-analysis-section">
+                                    <div class="ai-analysis-body-section">
+                                        <span class="ai-analysis-label">Location</span>
+                                        <div class="ai-analysis-value" th:text="${error.topClass + '.' + error.topMethod + '():' + error.topLine}"></div>
+                                    </div>
+                                </div>
                                 <div class="ai-analysis-section ai-analysis-panel"
                                      data-ai-expandable="explanation"
-                                     th:if="${explanationAvailable}">
+                                     th:if="${whatIsItAvailable}">
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">What is this error and why did it happen?</span>
-                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisExplanation}"></span>
+                                                <span class="ai-analysis-label">What is it</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhatIsIt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
                                         </button>
                                         <button type="button" class="ai-analysis-copy-btn"
                                                 aria-label="Copy AI analysis explanation"
                                                 title="Copy"
-                                                th:attr="data-copy-text=${analysisExplanation}"
+                                                th:attr="data-copy-text=${analysisWhatIsIt}"
+                                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                                    </div>
+                                </div>
+                                <div class="ai-analysis-section ai-analysis-panel"
+                                     data-ai-expandable="why"
+                                     th:if="${whyItHappenedAvailable}">
+                                    <div class="ai-analysis-panel-header">
+                                        <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
+                                            <span class="ai-analysis-toggle-copy">
+                                                <span class="ai-analysis-label">Why it happened</span>
+                                                <span class="ai-analysis-value ai-analysis-text" th:text="${analysisWhyItHappened}"></span>
+                                            </span>
+                                            <span class="ai-analysis-chevron">▼</span>
+                                        </button>
+                                        <button type="button" class="ai-analysis-copy-btn"
+                                                aria-label="Copy AI analysis cause"
+                                                title="Copy"
+                                                th:attr="data-copy-text=${analysisWhyItHappened}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
                                     </div>
                                 </div>
@@ -1881,7 +1935,7 @@
                                     <div class="ai-analysis-panel-header">
                                         <button type="button" class="ai-analysis-toggle" onclick="toggleAiPanel(this)" aria-expanded="false">
                                             <span class="ai-analysis-toggle-copy">
-                                                <span class="ai-analysis-label">Use this prompt in your AI agent to investigate and fix the error.</span>
+                                                <span class="ai-analysis-label">Investigation prompt</span>
                                                 <span class="ai-analysis-value ai-analysis-text" th:text="${analysisPrompt}"></span>
                                             </span>
                                             <span class="ai-analysis-chevron">▼</span>
@@ -1891,17 +1945,6 @@
                                                 title="Copy"
                                                 th:attr="data-copy-text=${analysisPrompt}"
                                                 onclick="copyAiAnalysis(event, this)">⧉</button>
-                                    </div>
-                                </div>
-                                <div class="ai-analysis-section"
-                                     th:if="${clientInputGuidanceAvailable}">
-                                    <div class="ai-analysis-body-section" th:if="${clientInputLikelyCauseAvailable}">
-                                        <span class="ai-analysis-label">Likely cause</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputLikelyCause}"></div>
-                                    </div>
-                                    <div class="ai-analysis-body-section" th:if="${clientInputNextCheckAvailable}" style="margin-top: 12px;">
-                                        <span class="ai-analysis-label">Next check</span>
-                                        <div class="ai-analysis-value" th:text="${clientInputNextCheck}"></div>
                                     </div>
                                 </div>
                             </div>

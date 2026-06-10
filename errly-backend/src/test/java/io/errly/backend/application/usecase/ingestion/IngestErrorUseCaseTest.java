@@ -97,10 +97,9 @@ class IngestErrorUseCaseTest {
                 .thenReturn(Optional.empty());
         when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.completed(
                 "Backend Bug",
-                "This error is a null dereference while saving the user. It happens because Foo.bar reaches a required dependency or request field before validating it.",
+                "This error is a null dereference while saving the user.",
+                "Foo.bar reaches a required dependency or request field before validating it.",
                 "Inspect Foo.bar, confirm which dependency or request field is null at the failing line, and adjust validation or initialization before the dereference.",
-                null,
-                null,
                 "gpt-5.4-mini",
                 Instant.parse("2026-04-16T10:15:30Z")
         ));
@@ -116,7 +115,8 @@ class IngestErrorUseCaseTest {
         assertThat(doc.getTopLine()).isEqualTo(10);
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
         assertThat(doc.getAnalysisCategory()).isEqualTo("Backend Bug");
-        assertThat(doc.getAnalysisExplanation()).isEqualTo("This error is a null dereference while saving the user. It happens because Foo.bar reaches a required dependency or request field before validating it.");
+        assertThat(doc.getWhatIsIt()).isEqualTo("This error is a null dereference while saving the user.");
+        assertThat(doc.getWhyItHappened()).isEqualTo("Foo.bar reaches a required dependency or request field before validating it.");
         assertThat(doc.getAnalysisInvestigationPrompt()).isEqualTo("Inspect Foo.bar, confirm which dependency or request field is null at the failing line, and adjust validation or initialization before the dereference.");
         assertThat(doc.getAnalysisModel()).isEqualTo("gpt-5.4-mini");
         assertThat(doc.getAnalysisGeneratedAt()).isEqualTo(Instant.parse("2026-04-16T10:15:30Z"));
@@ -135,7 +135,8 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.SKIPPED);
-        assertThat(doc.getAnalysisExplanation()).isNull();
+        assertThat(doc.getWhatIsIt()).isNull();
+        assertThat(doc.getWhyItHappened()).isNull();
         assertThat(doc.getAnalysis()).isNull();
         verify(llmService).analyze(any());
         verify(errorRepo, times(2)).save(any());
@@ -148,9 +149,8 @@ class IngestErrorUseCaseTest {
         when(llmService.analyze(any())).thenReturn(ErrorAnalysisResult.completed(
                 "Client Input Error",
                 "The request appears to contain invalid client input that the API rejected during validation.",
-                null,
                 "The payload likely violates a required field or format expected by this endpoint.",
-                "Review the request contract for the endpoint, confirm required fields and formats, and verify the 4xx response clearly explains the invalid input.",
+                null,
                 "gpt-5.4-mini",
                 Instant.parse("2026-05-27T12:00:00Z")
         ));
@@ -160,10 +160,11 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisCategory()).isEqualTo("Client Input Error");
-        assertThat(doc.getAnalysisExplanation()).contains("invalid client input");
+        assertThat(doc.getWhatIsIt()).contains("invalid client input");
+        assertThat(doc.getWhyItHappened()).contains("required field or format");
         assertThat(doc.getAnalysisInvestigationPrompt()).isNull();
-        assertThat(doc.getClientInputLikelyCause()).contains("required field or format");
-        assertThat(doc.getClientInputNextCheck()).contains("request contract");
+        assertThat(doc.getClientInputLikelyCause()).isNull();
+        assertThat(doc.getClientInputNextCheck()).isNull();
     }
 
     @Test
@@ -177,7 +178,7 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(doc.getAnalysisExplanation()).isNull();
+        assertThat(doc.getWhatIsIt()).isNull();
         verify(errorRepo, times(2)).save(any());
     }
 
@@ -192,7 +193,7 @@ class IngestErrorUseCaseTest {
 
         ErrorDocument doc = output.document();
         assertThat(doc.getAnalysisStatus()).isEqualTo(ErrorAnalysisStatus.FAILED);
-        assertThat(doc.getAnalysisExplanation()).isNull();
+        assertThat(doc.getWhatIsIt()).isNull();
         verify(errorRepo, times(2)).save(any());
     }
 

@@ -118,7 +118,8 @@ class ErrorDetailControllerTest {
         error.setTopLine(10);
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory("Backend Bug");
-        error.setAnalysisExplanation("This error is a null dereference during user save. It happens because the code reaches Foo.bar before validating a required dependency.");
+        error.setWhatIsIt("This error is a null dereference during user save.");
+        error.setWhyItHappened("The code reaches Foo.bar before validating a required dependency.");
         error.setAnalysisInvestigationPrompt("Investigate Foo.bar and the upstream request mapping, identify which object is null at the failing line, and adjust validation or initialization so the dereference only happens with valid state.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
@@ -129,16 +130,18 @@ class ErrorDetailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("error-detail"))
                 .andExpect(model().attribute("error", error))
-                .andExpect(content().string(containsString("Category of your error")))
-                .andExpect(content().string(containsString("Backend Bug")))
-                .andExpect(content().string(containsString("What is this error and why did it happen?")))
-                .andExpect(content().string(containsString("Use this prompt in your AI agent to investigate and fix the error.")))
+                .andExpect(content().string(containsString("What is it")))
+                .andExpect(content().string(containsString("Location")))
+                .andExpect(content().string(containsString("Why it happened")))
+                .andExpect(content().string(containsString("Investigation prompt")))
                 .andExpect(content().string(containsString("copyAiAnalysis(event, this)")))
                 .andExpect(content().string(containsString("ai-analysis-copy-btn")))
                 .andExpect(content().string(containsString("data-copy-text")))
                 .andExpect(content().string(containsString("This error is a null dereference during user save.")))
+                .andExpect(content().string(containsString("The code reaches Foo.bar before validating a required dependency.")))
                 .andExpect(content().string(containsString("Investigate Foo.bar and the upstream request mapping")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Probable root cause"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Category of your error"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("What is this error and why did it happen?"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Alternative hypotheses"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
@@ -158,9 +161,8 @@ class ErrorDetailControllerTest {
         error.setTopLine(10);
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory("Client Input Error");
-        error.setAnalysisExplanation("The request body could not be parsed because the client sent data that does not match the expected JSON contract.");
-        error.setClientInputLikelyCause("The payload likely contains an invalid value or malformed JSON for a required field.");
-        error.setClientInputNextCheck("Review the request contract for this endpoint, confirm the expected JSON shape, and inspect the 4xx response returned to the client.");
+        error.setWhatIsIt("The request body could not be parsed.");
+        error.setWhyItHappened("The client sent data that does not match the expected JSON contract.");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription(Plan.PRO, "user-1")));
@@ -169,14 +171,12 @@ class ErrorDetailControllerTest {
         mockMvc.perform(get("/errors/err-client-input"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("error-detail"))
-                .andExpect(content().string(containsString("Client Input Error")))
-                .andExpect(content().string(containsString("What is this error and why did it happen?")))
-                .andExpect(content().string(containsString("Likely cause and next check")))
-                .andExpect(content().string(containsString("Likely cause")))
-                .andExpect(content().string(containsString("Next check")))
-                .andExpect(content().string(containsString("The payload likely contains an invalid value or malformed JSON for a required field.")))
-                .andExpect(content().string(containsString("Review the request contract for this endpoint")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))));
+                .andExpect(content().string(containsString("What is it")))
+                .andExpect(content().string(containsString("Location")))
+                .andExpect(content().string(containsString("Why it happened")))
+                .andExpect(content().string(containsString("The request body could not be parsed.")))
+                .andExpect(content().string(containsString("The client sent data that does not match the expected JSON contract.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Investigation prompt"))));
     }
 
     @Test
@@ -203,8 +203,8 @@ class ErrorDetailControllerTest {
                 .andExpect(view().name("error-detail"))
                 .andExpect(content().string(containsString("AI analysis")))
                 .andExpect(content().string(containsString("Legacy free-text analysis.")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Category of your error"))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("What is it"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Investigation prompt"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
 
@@ -232,7 +232,7 @@ class ErrorDetailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("error-detail"))
                 .andExpect(content().string(containsString("Legacy completed analysis.")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Investigation prompt"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Analysis unavailable."))));
     }
 
@@ -251,7 +251,8 @@ class ErrorDetailControllerTest {
         error.setTopLine(10);
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory("Backend Bug");
-        error.setAnalysisExplanation("Persisted explanation");
+        error.setWhatIsIt("Persisted explanation");
+        error.setWhyItHappened("Persisted cause");
         error.setAnalysisInvestigationPrompt("Persisted prompt");
 
         when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user));
@@ -263,7 +264,7 @@ class ErrorDetailControllerTest {
                 .andExpect(view().name("error-detail"))
                 .andExpect(content().string(containsString("Unlock AI analysis")))
                 .andExpect(content().string(containsString("Upgrade to errly Pro to smart monitoring with AI analysis.")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Category of your error"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("What is it"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Persisted explanation"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Persisted prompt"))));
     }

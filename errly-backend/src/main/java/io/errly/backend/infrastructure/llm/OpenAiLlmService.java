@@ -41,10 +41,9 @@ public class OpenAiLlmService implements LlmServicePort {
             ErrorAnalysisResult parsed = validator.parse(response);
             return ErrorAnalysisResult.completed(
                     parsed.category(),
-                    parsed.explanation(),
+                    parsed.whatIsIt(),
+                    parsed.whyItHappened(),
                     parsed.investigationPrompt(),
-                    parsed.clientInputLikelyCause(),
-                    parsed.clientInputNextCheck(),
                     properties.model(),
                     Instant.now()
             );

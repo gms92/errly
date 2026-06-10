@@ -506,24 +506,31 @@
             <!-- AI Analysis -->
             <div class="card" th:if="${analysisStructured}">
                 <p class="section-label">AI analysis</p>
-                <div class="analysis-section" th:if="${analysisCategory != null}">
-                    <p class="bodies-label">Category of your error</p>
-                    <div class="analysis-box" th:text="${analysisCategory}"></div>
-                </div>
-                <div class="analysis-section" th:if="${analysisExplanation != null}">
+                <div class="analysis-section" th:if="${analysisWhatIsIt != null}">
                     <div class="analysis-header">
-                        <p class="bodies-label">What is this error and why did it happen?</p>
+                        <p class="bodies-label">What is it</p>
                         <button type="button" class="ai-analysis-copy-btn"
                                 aria-label="Copy AI analysis explanation"
                                 title="Copy"
-                                th:attr="data-copy-text=${analysisExplanation}"
+                                th:attr="data-copy-text=${analysisWhatIsIt}"
                                 onclick="copyAiAnalysis(event, this)">⧉</button>
                     </div>
-                    <div class="analysis-box" th:text="${analysisExplanation}"></div>
+                    <div class="analysis-box" th:text="${analysisWhatIsIt}"></div>
+                </div>
+                <div class="analysis-section" th:if="${analysisWhyItHappened != null}">
+                    <div class="analysis-header">
+                        <p class="bodies-label">Why it happened</p>
+                        <button type="button" class="ai-analysis-copy-btn"
+                                aria-label="Copy AI analysis cause"
+                                title="Copy"
+                                th:attr="data-copy-text=${analysisWhyItHappened}"
+                                onclick="copyAiAnalysis(event, this)">⧉</button>
+                    </div>
+                    <div class="analysis-box" th:text="${analysisWhyItHappened}"></div>
                 </div>
                 <div class="analysis-section" th:if="${analysisInvestigationPrompt != null}">
                     <div class="analysis-header">
-                        <p class="bodies-label">Use this prompt in your AI agent to investigate and fix the error.</p>
+                        <p class="bodies-label">Investigation prompt</p>
                         <button type="button" class="ai-analysis-copy-btn"
                                 aria-label="Copy AI investigation prompt"
                                 title="Copy"
@@ -531,17 +538,6 @@
                                 onclick="copyAiAnalysis(event, this)">⧉</button>
                     </div>
                     <div class="analysis-box" th:text="${analysisInvestigationPrompt}"></div>
-                </div>
-                <div class="analysis-section" th:if="${analysisClientInputGuidanceAvailable}">
-                    <p class="bodies-label">Likely cause and next check</p>
-                    <div class="analysis-section" th:if="${analysisClientInputLikelyCause != null}">
-                        <p class="bodies-label">Likely cause</p>
-                        <div class="analysis-box" th:text="${analysisClientInputLikelyCause}"></div>
-                    </div>
-                    <div class="analysis-section" th:if="${analysisClientInputNextCheck != null}">
-                        <p class="bodies-label">Next check</p>
-                        <div class="analysis-box" th:text="${analysisClientInputNextCheck}"></div>
-                    </div>
                 </div>
             </div>
 

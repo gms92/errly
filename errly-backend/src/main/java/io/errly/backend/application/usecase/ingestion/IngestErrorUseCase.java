@@ -201,10 +201,11 @@ public class IngestErrorUseCase {
     private void applyAnalysis(ErrorDocument document, ErrorAnalysisResult analysis) {
         document.setAnalysisStatus(analysis.status());
         document.setAnalysisCategory(analysis.category());
-        document.setAnalysisExplanation(analysis.explanation());
+        document.setWhatIsIt(analysis.whatIsIt());
+        document.setWhyItHappened(analysis.whyItHappened());
         document.setAnalysisInvestigationPrompt(analysis.investigationPrompt());
-        document.setClientInputLikelyCause(analysis.clientInputLikelyCause());
-        document.setClientInputNextCheck(analysis.clientInputNextCheck());
+        document.setClientInputLikelyCause(null);
+        document.setClientInputNextCheck(null);
         document.setAnalysisModel(analysis.model());
         document.setAnalysisGeneratedAt(analysis.generatedAt());
     }

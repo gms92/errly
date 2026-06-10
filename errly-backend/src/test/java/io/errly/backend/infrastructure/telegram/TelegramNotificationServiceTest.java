@@ -53,10 +53,13 @@ class TelegramNotificationServiceTest {
                 *Category of your error:*
                 External dependency
 
-                *What is this error and why did it happen?:*
-                The checkout flow is receiving an invalid response from the pricing service.
+                *What is it:*
+                The checkout flow fails while calling the pricing service.
 
-                *Use this prompt in your AI agent to investigate and fix the error:*
+                *Why it happened:*
+                The pricing service is returning an invalid response for the expected contract.
+
+                *Investigation prompt:*
                 Trace the pricing integration, inspect the response contract, and verify timeout or schema regressions.
 
                 *View in dashboard*
@@ -87,7 +90,8 @@ class TelegramNotificationServiceTest {
         ErrorDocument error = error();
         error.setAnalysisStatus(ErrorAnalysisStatus.FAILED);
         error.setAnalysisCategory(null);
-        error.setAnalysisExplanation(null);
+        error.setWhatIsIt(null);
+        error.setWhyItHappened(null);
         error.setAnalysisInvestigationPrompt(null);
         error.setAnalysis(null);
         TelegramConnection connection = connection();
@@ -104,10 +108,9 @@ class TelegramNotificationServiceTest {
         Project project = project();
         ErrorDocument error = error();
         error.setAnalysisCategory("Client Input Error");
-        error.setAnalysisExplanation("The request failed because the client sent input that does not match the endpoint contract.");
+        error.setWhatIsIt("The request failed validation.");
+        error.setWhyItHappened("The client sent input that does not match the endpoint contract.");
         error.setAnalysisInvestigationPrompt(null);
-        error.setClientInputLikelyCause("The request body likely contains a malformed value or a field with an invalid format.");
-        error.setClientInputNextCheck("Review the endpoint contract and confirm the 4xx response explains the validation failure.");
         TelegramConnection connection = connection();
 
         service.sendNewErrorAlert(project, error, connection);
@@ -116,9 +119,9 @@ class TelegramNotificationServiceTest {
         verify(telegramApiClient).sendMessage(org.mockito.ArgumentMatchers.eq("chat-1"), textCaptor.capture());
         String body = textCaptor.getValue();
         assertThat(body).contains("*Category of your error:*\nClient Input Error");
-        assertThat(body).contains("*Likely cause:*\nThe request body likely contains a malformed value or a field with an invalid format.");
-        assertThat(body).contains("*Next check:*\nReview the endpoint contract and confirm the 4xx response explains the validation failure.");
-        assertThat(body).doesNotContain("Use this prompt in your AI agent to investigate and fix the error");
+        assertThat(body).contains("*What is it:*\nThe request failed validation.");
+        assertThat(body).contains("*Why it happened:*\nThe client sent input that does not match the endpoint contract.");
+        assertThat(body).doesNotContain("Investigation prompt");
     }
 
     private Project project() {
@@ -138,7 +141,8 @@ class TelegramNotificationServiceTest {
         error.setTopLine(42);
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory("External dependency");
-        error.setAnalysisExplanation("The checkout flow is receiving an invalid response from the pricing service.");
+        error.setWhatIsIt("The checkout flow fails while calling the pricing service.");
+        error.setWhyItHappened("The pricing service is returning an invalid response for the expected contract.");
         error.setAnalysisInvestigationPrompt("Trace the pricing integration, inspect the response contract, and verify timeout or schema regressions.");
         return error;
     }

@@ -51,19 +51,16 @@
         <div class="analysis-card" th:with="
             analysisStatus=${error.analysisStatus != null ? error.analysisStatus.name() : null},
             analysisCategory=${error.analysisCategory},
-            analysisExplanation=${error.analysisExplanation},
+            analysisWhatIsIt=${error.whatIsIt},
+            analysisWhyItHappened=${error.whyItHappened},
             analysisPrompt=${error.analysisInvestigationPrompt},
-            clientInputLikelyCause=${error.clientInputLikelyCause},
-            clientInputNextCheck=${error.clientInputNextCheck},
             legacyAnalysis=${error.analysis},
-            explanationAvailable=${analysisExplanation != null and !analysisExplanation.trim().isEmpty()},
+            whatIsItAvailable=${analysisWhatIsIt != null and !analysisWhatIsIt.trim().isEmpty()},
+            whyItHappenedAvailable=${analysisWhyItHappened != null and !analysisWhyItHappened.trim().isEmpty()},
             clientInputCategory=${analysisCategory == 'Client Input Error'},
             promptAvailable=${!clientInputCategory and analysisPrompt != null and !analysisPrompt.trim().isEmpty()},
-            clientInputLikelyCauseAvailable=${clientInputLikelyCause != null and !clientInputLikelyCause.trim().isEmpty()},
-            clientInputNextCheckAvailable=${clientInputNextCheck != null and !clientInputNextCheck.trim().isEmpty()},
-            clientInputGuidanceAvailable=${clientInputCategory and (clientInputLikelyCauseAvailable or clientInputNextCheckAvailable)},
             categoryAvailable=${analysisCategory != null and !analysisCategory.trim().isEmpty()},
-            structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (explanationAvailable or promptAvailable or clientInputGuidanceAvailable)},
+            structuredAvailable=${analysisStatus != 'FAILED' and analysisStatus != 'SKIPPED' and (whatIsItAvailable or whyItHappenedAvailable or promptAvailable)},
             legacyAvailable=${!structuredAvailable and legacyAnalysis != null and !legacyAnalysis.trim().isEmpty()},
             analysisUnavailable=${!structuredAvailable and !legacyAvailable}">
             <div class="label">AI analysis</div>
@@ -73,26 +70,19 @@
                 <div class="analysis-value" th:text="${analysisCategory}">Database timeout</div>
             </div>
 
-            <div class="analysis-section" th:if="${structuredAvailable and explanationAvailable}">
-                <div class="label">What is this error and why did it happen?</div>
-                <div class="analysis-value" th:text="${analysisExplanation}">The application is timing out while waiting for a downstream service.</div>
+            <div class="analysis-section" th:if="${structuredAvailable and whatIsItAvailable}">
+                <div class="label">What is it</div>
+                <div class="analysis-value" th:text="${analysisWhatIsIt}">The application is timing out while waiting for a downstream service.</div>
+            </div>
+
+            <div class="analysis-section" th:if="${structuredAvailable and whyItHappenedAvailable}">
+                <div class="label">Why it happened</div>
+                <div class="analysis-value" th:text="${analysisWhyItHappened}">The downstream service is returning an unexpected response.</div>
             </div>
 
             <div class="analysis-section" th:if="${structuredAvailable and promptAvailable}">
-                <div class="label">Use this prompt in your AI agent to investigate and fix the error.</div>
+                <div class="label">Investigation prompt</div>
                 <div class="analysis-value" th:text="${analysisPrompt}">Investigate the timeout path...</div>
-            </div>
-
-            <div class="analysis-section" th:if="${structuredAvailable and clientInputGuidanceAvailable}">
-                <div class="label">Likely cause and next check</div>
-                <div class="analysis-section" th:if="${clientInputLikelyCauseAvailable}">
-                    <div class="label">Likely cause</div>
-                    <div class="analysis-value" th:text="${clientInputLikelyCause}">The request payload is likely missing a required field.</div>
-                </div>
-                <div class="analysis-section" th:if="${clientInputNextCheckAvailable}">
-                    <div class="label">Next check</div>
-                    <div class="analysis-value" th:text="${clientInputNextCheck}">Review the route contract and returned 4xx response.</div>
-                </div>
             </div>
 
             <div class="analysis-section" th:if="${legacyAvailable}">

@@ -132,21 +132,21 @@ public class DashboardController {
     private void addAnalysisAttributes(Model model, Object error, Plan plan) {
         String analysisStatus = stringProperty(error, "analysisStatus");
         String category = stringProperty(error, "analysisCategory");
-        String explanation = stringProperty(error, "analysisExplanation");
+        String whatIsIt = stringProperty(error, "whatIsIt");
+        if (!hasText(whatIsIt)) {
+            whatIsIt = stringProperty(error, "analysisExplanation");
+        }
+        String whyItHappened = stringProperty(error, "whyItHappened");
         String investigationPrompt = stringProperty(error, "analysisInvestigationPrompt");
-        String clientInputLikelyCause = stringProperty(error, "clientInputLikelyCause");
-        String clientInputNextCheck = stringProperty(error, "clientInputNextCheck");
         String legacyAnalysis = stringProperty(error, "analysis");
 
         boolean clientInputCategory = ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(category);
-        boolean clientInputGuidanceAvailable = clientInputCategory
-                && (hasText(clientInputLikelyCause) || hasText(clientInputNextCheck));
         boolean analysisLocked = plan == null || plan == Plan.FREE;
         boolean structuredAvailable = !analysisLocked && hasStructuredAnalysis(
                 analysisStatus,
-                explanation,
-                clientInputCategory ? null : investigationPrompt,
-                clientInputGuidanceAvailable
+                whatIsIt,
+                whyItHappened,
+                clientInputCategory ? null : investigationPrompt
         );
         boolean legacyAvailable = !analysisLocked && !structuredAvailable && hasText(legacyAnalysis);
 
@@ -155,23 +155,20 @@ public class DashboardController {
         model.addAttribute("analysisUnavailable", !structuredAvailable && !legacyAvailable);
         model.addAttribute("analysisLocked", analysisLocked);
         model.addAttribute("analysisCategory", category);
-        model.addAttribute("analysisExplanation", explanation);
+        model.addAttribute("analysisWhatIsIt", whatIsIt);
+        model.addAttribute("analysisWhyItHappened", whyItHappened);
         model.addAttribute("analysisInvestigationPrompt", clientInputCategory ? null : investigationPrompt);
-        model.addAttribute("analysisClientInputCategory", clientInputCategory);
-        model.addAttribute("analysisClientInputLikelyCause", clientInputLikelyCause);
-        model.addAttribute("analysisClientInputNextCheck", clientInputNextCheck);
-        model.addAttribute("analysisClientInputGuidanceAvailable", clientInputGuidanceAvailable);
         model.addAttribute("analysisLegacyText", legacyAnalysis);
     }
 
     private boolean hasStructuredAnalysis(String analysisStatus,
-                                          String explanation,
-                                          String investigationPrompt,
-                                          boolean clientInputGuidanceAvailable) {
+                                          String whatIsIt,
+                                          String whyItHappened,
+                                          String investigationPrompt) {
         if ("FAILED".equals(analysisStatus) || "SKIPPED".equals(analysisStatus)) {
             return false;
         }
-        return hasText(explanation) || hasText(investigationPrompt) || clientInputGuidanceAvailable;
+        return hasText(whatIsIt) || hasText(whyItHappened) || hasText(investigationPrompt);
     }
 
     private String stringProperty(Object target, String propertyName) {

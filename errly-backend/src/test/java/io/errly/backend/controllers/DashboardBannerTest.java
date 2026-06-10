@@ -53,12 +53,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DashboardBannerTest {
 
     private static final String STRUCTURED_CATEGORY = "Backend Bug";
-    private static final String STRUCTURED_EXPLANATION = "This error is a null dereference during charge execution because a required dependency is not initialized before the request reaches the billing service.";
+    private static final String STRUCTURED_WHAT_IS_IT = "This error is a null dereference during charge execution.";
+    private static final String STRUCTURED_WHY_IT_HAPPENED = "A required dependency is not initialized before the request reaches the billing service.";
     private static final String STRUCTURED_PROMPT = "Inspect BillingService.charge, identify which dependency is null at line 42, trace the request setup for missing initialization, and add validation or initialization before invoking the charge flow.";
     private static final String CLIENT_INPUT_CATEGORY = "Client Input Error";
-    private static final String CLIENT_INPUT_EXPLANATION = "The request failed because the client sent input that does not match the endpoint contract.";
-    private static final String CLIENT_INPUT_LIKELY_CAUSE = "The request body likely contains a malformed value or a field with an invalid format.";
-    private static final String CLIENT_INPUT_NEXT_CHECK = "Review the /api/charges request contract and verify the 4xx response returned to the client explains the validation failure.";
+    private static final String CLIENT_INPUT_WHAT_IS_IT = "The request failed validation.";
+    private static final String CLIENT_INPUT_WHY_IT_HAPPENED = "The client sent input that does not match the endpoint contract.";
     private static final String LEGACY_ANALYSIS = "Legacy free-text analysis.";
 
     @TestConfiguration
@@ -378,7 +378,8 @@ class DashboardBannerTest {
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory(STRUCTURED_CATEGORY);
-        error.setAnalysisExplanation(STRUCTURED_EXPLANATION);
+        error.setWhatIsIt(STRUCTURED_WHAT_IS_IT);
+        error.setWhyItHappened(STRUCTURED_WHY_IT_HAPPENED);
         error.setAnalysisInvestigationPrompt(STRUCTURED_PROMPT);
 
         when(getDashboardUseCase.execute(any())).thenReturn(
@@ -398,7 +399,8 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(STRUCTURED_CATEGORY)))
-            .andExpect(content().string(containsString(STRUCTURED_EXPLANATION)))
+            .andExpect(content().string(containsString(STRUCTURED_WHAT_IS_IT)))
+            .andExpect(content().string(containsString(STRUCTURED_WHY_IT_HAPPENED)))
             .andExpect(content().string(containsString(STRUCTURED_PROMPT)))
             .andExpect(content().string(containsString("toggleAiPanel(this)")))
             .andExpect(content().string(containsString("copyAiAnalysis(event, this)")))
@@ -407,6 +409,7 @@ class DashboardBannerTest {
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(not(containsString("Analysis unavailable."))))
             .andExpect(content().string(containsString("data-ai-expandable=\"explanation\"")))
+            .andExpect(content().string(containsString("data-ai-expandable=\"why\"")))
             .andExpect(content().string(containsString("data-ai-expandable=\"prompt\"")));
     }
 
@@ -417,9 +420,8 @@ class DashboardBannerTest {
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory(CLIENT_INPUT_CATEGORY);
-        error.setAnalysisExplanation(CLIENT_INPUT_EXPLANATION);
-        error.setClientInputLikelyCause(CLIENT_INPUT_LIKELY_CAUSE);
-        error.setClientInputNextCheck(CLIENT_INPUT_NEXT_CHECK);
+        error.setWhatIsIt(CLIENT_INPUT_WHAT_IS_IT);
+        error.setWhyItHappened(CLIENT_INPUT_WHY_IT_HAPPENED);
 
         when(getDashboardUseCase.execute(any())).thenReturn(
             new GetDashboardUseCase.Output(
@@ -438,13 +440,13 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(CLIENT_INPUT_CATEGORY)))
-            .andExpect(content().string(containsString(CLIENT_INPUT_EXPLANATION)))
-            .andExpect(content().string(containsString(CLIENT_INPUT_LIKELY_CAUSE)))
-            .andExpect(content().string(containsString(CLIENT_INPUT_NEXT_CHECK)))
-            .andExpect(content().string(containsString("Likely cause")))
-            .andExpect(content().string(containsString("Next check")))
+            .andExpect(content().string(containsString(CLIENT_INPUT_WHAT_IS_IT)))
+            .andExpect(content().string(containsString(CLIENT_INPUT_WHY_IT_HAPPENED)))
+            .andExpect(content().string(containsString("What is it")))
+            .andExpect(content().string(containsString("Why it happened")))
+            .andExpect(content().string(containsString("Location")))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
-            .andExpect(content().string(not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
+            .andExpect(content().string(not(containsString("Investigation prompt"))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"client-input-guidance\""))));
     }
@@ -474,10 +476,11 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(LEGACY_ANALYSIS)))
             .andExpect(content().string(not(containsString("Analysis unavailable."))))
-            .andExpect(content().string(not(containsString("Category of your error"))))
-            .andExpect(content().string(not(containsString("What this error is and why it happens"))))
-            .andExpect(content().string(not(containsString("Use this prompt in your AI agent to investigate and fix the error."))))
+            .andExpect(content().string(not(containsString("What is it"))))
+            .andExpect(content().string(not(containsString("Why it happened"))))
+            .andExpect(content().string(not(containsString("Investigation prompt"))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"explanation\""))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"why\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
     }
 
@@ -507,10 +510,12 @@ class DashboardBannerTest {
             .andExpect(content().string(containsString("Unlock AI analysis")))
             .andExpect(content().string(containsString("Upgrade to errly Pro to smart monitoring with AI analysis.")))
             .andExpect(content().string(not(containsString(STRUCTURED_CATEGORY))))
-            .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHAT_IS_IT))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHY_IT_HAPPENED))))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"explanation\""))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"why\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
     }
 
@@ -521,7 +526,8 @@ class DashboardBannerTest {
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
         error.setAnalysisCategory(STRUCTURED_CATEGORY);
-        error.setAnalysisExplanation(STRUCTURED_EXPLANATION);
+        error.setWhatIsIt(STRUCTURED_WHAT_IS_IT);
+        error.setWhyItHappened(STRUCTURED_WHY_IT_HAPPENED);
         error.setAnalysisInvestigationPrompt(STRUCTURED_PROMPT);
 
         when(getDashboardUseCase.execute(any())).thenReturn(
@@ -542,9 +548,11 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Unlock AI analysis")))
             .andExpect(content().string(not(containsString(STRUCTURED_CATEGORY))))
-            .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHAT_IS_IT))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHY_IT_HAPPENED))))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"explanation\""))))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"why\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
     }
 
@@ -601,7 +609,8 @@ class DashboardBannerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Analysis unavailable.")))
             .andExpect(content().string(not(containsString("Unlock AI analysis"))))
-            .andExpect(content().string(not(containsString(STRUCTURED_EXPLANATION))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHAT_IS_IT))))
+            .andExpect(content().string(not(containsString(STRUCTURED_WHY_IT_HAPPENED))))
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))));
     }
 
@@ -653,7 +662,7 @@ class DashboardBannerTest {
         Subscription sub = buildSubscription(Plan.PRO, 123L);
         ErrorDocument error = dashboardError();
         error.setAnalysisStatus(ErrorAnalysisStatus.COMPLETED);
-        error.setAnalysisExplanation(STRUCTURED_EXPLANATION);
+        error.setWhatIsIt(STRUCTURED_WHAT_IS_IT);
 
         when(getDashboardUseCase.execute(any())).thenReturn(
             new GetDashboardUseCase.Output(
@@ -671,12 +680,13 @@ class DashboardBannerTest {
 
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString(STRUCTURED_EXPLANATION)))
+            .andExpect(content().string(containsString(STRUCTURED_WHAT_IS_IT)))
             .andExpect(content().string(not(containsString("Analysis unavailable."))))
             .andExpect(content().string(not(containsString("Category of your error"))))
             .andExpect(content().string(not(containsString(STRUCTURED_PROMPT))))
             .andExpect(content().string(not(containsString(LEGACY_ANALYSIS))))
             .andExpect(content().string(containsString("data-ai-expandable=\"explanation\"")))
+            .andExpect(content().string(not(containsString("data-ai-expandable=\"why\""))))
             .andExpect(content().string(not(containsString("data-ai-expandable=\"prompt\""))));
     }
 
@@ -851,6 +861,37 @@ class DashboardBannerTest {
         mockMvc.perform(get("/dashboard").with(csrf()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(".btn-confirm.reopen { background: var(--red); color: #fff; }")));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void rendersResolvedCardsWithGreenAccentTone() throws Exception {
+        Subscription sub = buildSubscription(Plan.FREE, 123L);
+        ErrorDocument resolvedError = dashboardError();
+        resolvedError.setId("err-resolved");
+
+        when(getDashboardUseCase.execute(any())).thenReturn(
+            new GetDashboardUseCase.Output(
+                sub,
+                5000L,
+                12,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                List.of(resolvedError),
+                Collections.emptyList(),
+                "proj-1"
+            )
+        );
+
+        mockMvc.perform(get("/dashboard").with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("[data-error-tab-panel=\"resolved\"] .error-card {")))
+            .andExpect(content().string(containsString("border-left-color: var(--green);")))
+            .andExpect(content().string(containsString("[data-error-tab-panel=\"resolved\"] .error-card:hover,")))
+            .andExpect(content().string(containsString("[data-error-tab-panel=\"resolved\"] .error-card.spike {")))
+            .andExpect(content().string(containsString("[data-error-tab-panel=\"resolved\"] .hit-num {")))
+            .andExpect(content().string(containsString("color: var(--green);")));
     }
 
     @Test

@@ -82,12 +82,10 @@ public class TelegramNotificationService implements TelegramNotificationPort {
             StringBuilder text = new StringBuilder("_AI analysis_\n");
             boolean hasPreviousSection = false;
             hasPreviousSection = appendSection(text, "Category of your error", error.getAnalysisCategory(), hasPreviousSection);
-            hasPreviousSection = appendSection(text, "What is this error and why did it happen?", error.getAnalysisExplanation(), hasPreviousSection);
-            if (isClientInputError(error)) {
-                hasPreviousSection = appendSection(text, "Likely cause", error.getClientInputLikelyCause(), hasPreviousSection);
-                appendSection(text, "Next check", error.getClientInputNextCheck(), hasPreviousSection);
-            } else {
-                appendSection(text, "Use this prompt in your AI agent to investigate and fix the error", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
+            hasPreviousSection = appendSection(text, "What is it", error.getWhatIsIt(), hasPreviousSection);
+            hasPreviousSection = appendSection(text, "Why it happened", error.getWhyItHappened(), hasPreviousSection);
+            if (!isClientInputError(error)) {
+                appendSection(text, "Investigation prompt", error.getAnalysisInvestigationPrompt(), hasPreviousSection);
             }
             return text.toString().stripTrailing();
         }
@@ -126,10 +124,9 @@ public class TelegramNotificationService implements TelegramNotificationPort {
         if (status == ErrorAnalysisStatus.FAILED || status == ErrorAnalysisStatus.SKIPPED) {
             return false;
         }
-        return hasText(error.getAnalysisExplanation())
-                || hasText(error.getAnalysisInvestigationPrompt())
-                || (isClientInputError(error)
-                && (hasText(error.getClientInputLikelyCause()) || hasText(error.getClientInputNextCheck())));
+        return hasText(error.getWhatIsIt())
+                || hasText(error.getWhyItHappened())
+                || hasText(error.getAnalysisInvestigationPrompt());
     }
 
     private boolean isClientInputError(ErrorDocument error) {

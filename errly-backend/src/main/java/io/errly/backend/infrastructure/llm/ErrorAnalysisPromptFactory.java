@@ -45,14 +45,13 @@ public class ErrorAnalysisPromptFactory {
                 Use only the provided evidence.
                 Do not invent logs, code, database state, configuration, or runtime facts.
                 Return strict JSON with exactly these keys:
-                category, explanation, investigationPrompt, clientInputLikelyCause, clientInputNextCheck.
+                category, whatIsIt, whyItHappened, investigationPrompt.
                 category must be exactly one of:
                 Client Input Error, Backend Bug, External Dependency Error, Configuration / Environment Error, Unknown / Needs Investigation.
-                explanation must clearly state what the error is and why it happens based only on the provided evidence.
+                whatIsIt must clearly state what the error is based only on the provided evidence.
+                whyItHappened must clearly state why the error likely happens based only on the provided evidence.
                 If category is Client Input Error:
-                - investigationPrompt must be an empty string
-                - clientInputLikelyCause must briefly describe the likely invalid input pattern
-                - clientInputNextCheck must briefly describe what to review next
+                - investigationPrompt must be omitted or an empty string
                 - do not invent exact invalid fields without evidence
                 - focus on request contract, payload shape, validation rules, client-side serialization, and whether the API returns the correct client-error status
                 If category is Backend Bug, focus the prompt on internal server-side logic, state handling, and the minimal code fix.
@@ -61,8 +60,6 @@ public class ErrorAnalysisPromptFactory {
                 If category is Unknown / Needs Investigation, keep the prompt evidence-driven and focused on narrowing the cause safely.
                 For every category except Client Input Error:
                 - investigationPrompt must be a strong prompt the developer can copy into another LLM to investigate and fix the error
-                - clientInputLikelyCause must be an empty string
-                - clientInputNextCheck must be an empty string
                 """;
     }
 

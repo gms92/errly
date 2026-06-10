@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 class OpenAiResponsesClientTest {
 
     @Test
-    void createResponseSendsThreeFieldAnalysisSchema() {
+    void createResponseSendsStructuredAnalysisSchema() {
         RestTemplate restTemplate = mock(RestTemplate.class);
         when(restTemplate.postForEntity(any(String.class), any(HttpEntity.class), eq(String.class)))
                 .thenAnswer(invocation -> {
@@ -32,13 +32,13 @@ class OpenAiResponsesClientTest {
                     List<?> required = (List<?>) schema.get("required");
 
                     assertThat(properties.keySet().stream().map(String::valueOf).collect(Collectors.toSet()))
-                            .containsExactlyInAnyOrder("category", "explanation", "investigationPrompt", "clientInputLikelyCause", "clientInputNextCheck");
+                            .containsExactlyInAnyOrder("category", "whatIsIt", "whyItHappened", "investigationPrompt");
                     assertThat(required.stream().map(String::valueOf).toList())
-                            .containsExactly("category", "explanation", "investigationPrompt", "clientInputLikelyCause", "clientInputNextCheck");
+                            .containsExactly("category", "whatIsIt", "whyItHappened");
 
                     return ResponseEntity.ok("""
                             {
-                              "output_text": "{\\\"category\\\":\\\"Backend Bug\\\",\\\"explanation\\\":\\\"x\\\",\\\"investigationPrompt\\\":\\\"y\\\",\\\"clientInputLikelyCause\\\":\\\"\\\",\\\"clientInputNextCheck\\\":\\\"\\\"}"
+                              "output_text": "{\\\"category\\\":\\\"Backend Bug\\\",\\\"whatIsIt\\\":\\\"x\\\",\\\"whyItHappened\\\":\\\"z\\\",\\\"investigationPrompt\\\":\\\"y\\\"}"
                             }
                             """);
                 });
@@ -56,6 +56,6 @@ class OpenAiResponsesClientTest {
 
         String response = client.createResponse("prompt");
 
-        assertThat(response).isEqualTo("{\"category\":\"Backend Bug\",\"explanation\":\"x\",\"investigationPrompt\":\"y\",\"clientInputLikelyCause\":\"\",\"clientInputNextCheck\":\"\"}");
+        assertThat(response).isEqualTo("{\"category\":\"Backend Bug\",\"whatIsIt\":\"x\",\"whyItHappened\":\"z\",\"investigationPrompt\":\"y\"}");
     }
 }

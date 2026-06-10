@@ -61,17 +61,14 @@ public class OpenAiResponsesClient {
                                 "additionalProperties", false,
                                 "properties", Map.of(
                                         "category", Map.of("type", "string"),
-                                        "explanation", Map.of("type", "string"),
-                                        "investigationPrompt", Map.of("type", "string"),
-                                        "clientInputLikelyCause", Map.of("type", "string"),
-                                        "clientInputNextCheck", Map.of("type", "string")
+                                        "whatIsIt", Map.of("type", "string"),
+                                        "whyItHappened", Map.of("type", "string"),
+                                        "investigationPrompt", Map.of("type", "string")
                                 ),
                                 "required", java.util.List.of(
                                         "category",
-                                        "explanation",
-                                        "investigationPrompt",
-                                        "clientInputLikelyCause",
-                                        "clientInputNextCheck"
+                                        "whatIsIt",
+                                        "whyItHappened"
                                 )
                         )
                 )

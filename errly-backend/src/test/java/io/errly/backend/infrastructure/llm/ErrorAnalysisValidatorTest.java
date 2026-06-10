@@ -17,19 +17,17 @@ class ErrorAnalysisValidatorTest {
         ErrorAnalysisResult result = validator.parse("""
                 {
                   "category": "Backend Bug",
-                  "explanation": "The error is a null dereference while saving the user. It happens because the service accesses a dependency before validating it.",
-                  "investigationPrompt": "Investigate the null path in Foo.bar, confirm which dependency is null, and adjust validation or initialization before dereferencing it.",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": ""
+                  "whatIsIt": "The error is a null dereference while saving the user.",
+                  "whyItHappened": "It happens because the service accesses a dependency before validating it.",
+                  "investigationPrompt": "Investigate the null path in Foo.bar, confirm which dependency is null, and adjust validation or initialization before dereferencing it."
                 }
                 """);
 
         assertThat(result.status()).isEqualTo(ErrorAnalysisStatus.COMPLETED);
         assertThat(result.category()).isEqualTo("Backend Bug");
-        assertThat(result.explanation()).isEqualTo("The error is a null dereference while saving the user. It happens because the service accesses a dependency before validating it.");
+        assertThat(result.whatIsIt()).isEqualTo("The error is a null dereference while saving the user.");
+        assertThat(result.whyItHappened()).isEqualTo("It happens because the service accesses a dependency before validating it.");
         assertThat(result.investigationPrompt()).isEqualTo("Investigate the null path in Foo.bar, confirm which dependency is null, and adjust validation or initialization before dereferencing it.");
-        assertThat(result.clientInputLikelyCause()).isNull();
-        assertThat(result.clientInputNextCheck()).isNull();
     }
 
     @Test
@@ -37,9 +35,8 @@ class ErrorAnalysisValidatorTest {
         assertThatThrownBy(() -> validator.parse("""
                 {
                   "category": "Backend Bug",
-                  "explanation": "x",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": ""
+                  "whatIsIt": "x",
+                  "whyItHappened": "y"
                 }
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -51,10 +48,9 @@ class ErrorAnalysisValidatorTest {
         assertThatThrownBy(() -> validator.parse("""
                 {
                   "category": "Backend Bug",
-                  "explanation": "x",
+                  "whatIsIt": "x",
+                  "whyItHappened": "y",
                   "investigationPrompt": "y",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": "",
                   "confidence": "very-high"
                 }
                 """))
@@ -67,14 +63,13 @@ class ErrorAnalysisValidatorTest {
         assertThatThrownBy(() -> validator.parse("""
                 {
                   "category": "Backend Bug",
-                  "explanation": " ",
-                  "investigationPrompt": "y",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": ""
+                  "whatIsIt": " ",
+                  "whyItHappened": "y",
+                  "investigationPrompt": "y"
                 }
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("explanation");
+                .hasMessageContaining("whatIsIt");
     }
 
     @Test
@@ -82,10 +77,9 @@ class ErrorAnalysisValidatorTest {
         assertThatThrownBy(() -> validator.parse("""
                 {
                   "category": "Random Failure",
-                  "explanation": "x",
-                  "investigationPrompt": "y",
-                  "clientInputLikelyCause": "",
-                  "clientInputNextCheck": ""
+                  "whatIsIt": "x",
+                  "whyItHappened": "y",
+                  "investigationPrompt": "y"
                 }
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -93,20 +87,18 @@ class ErrorAnalysisValidatorTest {
     }
 
     @Test
-    void parseAcceptsClientInputErrorWithoutInvestigationPromptAndWithClientInputSections() {
+    void parseAcceptsClientInputErrorWithoutInvestigationPrompt() {
         ErrorAnalysisResult result = validator.parse("""
                 {
                   "category": "Client Input Error",
-                  "explanation": "The request appears to contain invalid client input rejected during validation.",
-                  "investigationPrompt": "",
-                  "clientInputLikelyCause": "A required field or format likely does not match the endpoint contract.",
-                  "clientInputNextCheck": "Review the endpoint contract, validation rules, and the 4xx response returned to the client."
+                  "whatIsIt": "The request appears to contain invalid client input rejected during validation.",
+                  "whyItHappened": "The payload likely does not match the endpoint contract or validation rules."
                 }
                 """);
 
         assertThat(result.category()).isEqualTo("Client Input Error");
+        assertThat(result.whatIsIt()).contains("invalid client input");
+        assertThat(result.whyItHappened()).contains("endpoint contract");
         assertThat(result.investigationPrompt()).isNull();
-        assertThat(result.clientInputLikelyCause()).contains("endpoint contract");
-        assertThat(result.clientInputNextCheck()).contains("4xx response");
     }
 }

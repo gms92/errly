@@ -25,6 +25,8 @@ public class ErrorDocument {
     private String analysis;
     private ErrorAnalysisStatus analysisStatus;
     private String analysisCategory;
+    private String whatIsIt;
+    private String whyItHappened;
     private String analysisExplanation;
     private String analysisInvestigationPrompt;
     private String clientInputLikelyCause;
@@ -62,6 +64,9 @@ public class ErrorDocument {
     public int getTopLine() { return topLine; }
     public void setTopLine(int topLine) { this.topLine = topLine; }
     public String getAnalysis() {
+        if (whatIsIt != null) {
+            return whatIsIt;
+        }
         if (analysisExplanation != null) {
             return analysisExplanation;
         }
@@ -72,7 +77,24 @@ public class ErrorDocument {
     public void setAnalysisStatus(ErrorAnalysisStatus analysisStatus) { this.analysisStatus = analysisStatus; }
     public String getAnalysisCategory() { return analysisCategory; }
     public void setAnalysisCategory(String analysisCategory) { this.analysisCategory = analysisCategory; }
-    public String getAnalysisExplanation() { return analysisExplanation; }
+    public String getWhatIsIt() {
+        if (whatIsIt != null) {
+            return whatIsIt;
+        }
+        return analysisExplanation;
+    }
+    public void setWhatIsIt(String whatIsIt) {
+        this.whatIsIt = whatIsIt;
+        this.analysis = whatIsIt;
+    }
+    public String getWhyItHappened() { return whyItHappened; }
+    public void setWhyItHappened(String whyItHappened) { this.whyItHappened = whyItHappened; }
+    public String getAnalysisExplanation() {
+        if (analysisExplanation != null) {
+            return analysisExplanation;
+        }
+        return whatIsIt;
+    }
     public void setAnalysisExplanation(String analysisExplanation) {
         this.analysisExplanation = analysisExplanation;
         this.analysis = analysisExplanation;

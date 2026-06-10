@@ -13,10 +13,9 @@ public class ErrorAnalysisValidator {
 
     private static final Set<String> ALLOWED_FIELDS = Set.of(
             "category",
-            "explanation",
-            "investigationPrompt",
-            "clientInputLikelyCause",
-            "clientInputNextCheck"
+            "whatIsIt",
+            "whyItHappened",
+            "investigationPrompt"
     );
 
     private final ObjectMapper objectMapper;
@@ -31,30 +30,23 @@ public class ErrorAnalysisValidator {
         rejectUnknownFields(root);
 
         String category = requireCategory(root, "category");
-        String explanation = requireText(root, "explanation");
+        String whatIsIt = requireText(root, "whatIsIt");
+        String whyItHappened = requireText(root, "whyItHappened");
         String investigationPrompt = optionalText(root, "investigationPrompt");
-        String clientInputLikelyCause = optionalText(root, "clientInputLikelyCause");
-        String clientInputNextCheck = optionalText(root, "clientInputNextCheck");
 
         if (ErrorAnalysisCategories.CLIENT_INPUT_ERROR.equals(category)) {
-            if (clientInputLikelyCause == null || clientInputNextCheck == null) {
-                throw new IllegalArgumentException("LLM response is missing client input guidance");
-            }
             investigationPrompt = null;
         } else {
             if (investigationPrompt == null) {
                 throw new IllegalArgumentException("LLM response is missing or invalid field: investigationPrompt");
             }
-            clientInputLikelyCause = null;
-            clientInputNextCheck = null;
         }
 
         return ErrorAnalysisResult.completed(
                 category,
-                explanation,
+                whatIsIt,
+                whyItHappened,
                 investigationPrompt,
-                clientInputLikelyCause,
-                clientInputNextCheck,
                 null,
                 null
         );
@@ -96,7 +88,10 @@ public class ErrorAnalysisValidator {
 
     private String optionalText(JsonNode root, String field) {
         JsonNode node = root.get(field);
-        if (node == null || node.isNull() || !node.isTextual()) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isTextual()) {
             throw new IllegalArgumentException("LLM response is missing or invalid field: " + field);
         }
         String value = node.asText();

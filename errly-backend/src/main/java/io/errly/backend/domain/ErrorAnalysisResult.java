@@ -5,29 +5,26 @@ import java.time.Instant;
 public record ErrorAnalysisResult(
         ErrorAnalysisStatus status,
         String category,
-        String explanation,
+        String whatIsIt,
+        String whyItHappened,
         String investigationPrompt,
-        String clientInputLikelyCause,
-        String clientInputNextCheck,
         String model,
         Instant generatedAt
 ) {
     public static ErrorAnalysisResult completed(
             String category,
-            String explanation,
+            String whatIsIt,
+            String whyItHappened,
             String investigationPrompt,
-            String clientInputLikelyCause,
-            String clientInputNextCheck,
             String model,
             Instant generatedAt
     ) {
         return new ErrorAnalysisResult(
                 ErrorAnalysisStatus.COMPLETED,
                 category,
-                explanation,
+                whatIsIt,
+                whyItHappened,
                 investigationPrompt,
-                clientInputLikelyCause,
-                clientInputNextCheck,
                 model,
                 generatedAt
         );
@@ -41,7 +38,6 @@ public record ErrorAnalysisResult(
                 null,
                 null,
                 null,
-                null,
                 null
         );
     }
@@ -49,7 +45,6 @@ public record ErrorAnalysisResult(
     public static ErrorAnalysisResult skipped() {
         return new ErrorAnalysisResult(
                 ErrorAnalysisStatus.SKIPPED,
-                null,
                 null,
                 null,
                 null,
