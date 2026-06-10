@@ -5,6 +5,7 @@ import io.errly.backend.infrastructure.discord.DiscordProperties;
 import io.errly.backend.infrastructure.llm.LlmProperties;
 import io.errly.backend.infrastructure.slack.SlackProperties;
 import io.errly.backend.infrastructure.stripe.StripeProperties;
+import io.errly.backend.infrastructure.telegram.TelegramProperties;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisPromptFactory;
 import io.errly.backend.infrastructure.llm.ErrorAnalysisValidator;
 import io.errly.backend.infrastructure.llm.OpenAiLlmService;
@@ -25,7 +26,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-@EnableConfigurationProperties({LlmProperties.class, SlackProperties.class, DiscordProperties.class, StripeProperties.class, LocalDevAuthProperties.class})
+@EnableConfigurationProperties({LlmProperties.class, SlackProperties.class, DiscordProperties.class, StripeProperties.class, TelegramProperties.class, LocalDevAuthProperties.class})
 public class ErrlyBackendConfig implements WebMvcConfigurer {
 
     @Autowired
