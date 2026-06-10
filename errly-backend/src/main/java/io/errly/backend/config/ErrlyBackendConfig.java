@@ -34,13 +34,19 @@ public class ErrlyBackendConfig implements WebMvcConfigurer {
 
     @Primary
     @Bean
-    public TaskExecutor errlyTaskExecutor() {
+    public TaskExecutor errlyTaskExecutor(MdcTaskDecorator mdcTaskDecorator) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(5);
         executor.setThreadNamePrefix("error-tracker-llm-");
+        executor.setTaskDecorator(mdcTaskDecorator);
         executor.initialize();
         return executor;
+    }
+
+    @Bean
+    public MdcTaskDecorator mdcTaskDecorator() {
+        return new MdcTaskDecorator();
     }
 
     @Bean
