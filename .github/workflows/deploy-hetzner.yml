@@ -64,9 +64,13 @@ jobs:
       - name: Prepare deploy bundle
         run: |
           mkdir -p deploy-bundle
+          mkdir -p deploy-bundle/grafana
           cp target/errly-backend-0.1.0-SNAPSHOT.jar deploy-bundle/app.jar
           cp ../deploy/hetzner/Dockerfile deploy-bundle/Dockerfile
           cp ../deploy/hetzner/docker-compose.yml deploy-bundle/docker-compose.yml
+          cp ../deploy/hetzner/loki-config.yml deploy-bundle/loki-config.yml
+          cp ../deploy/hetzner/alloy-config.alloy deploy-bundle/alloy-config.alloy
+          cp -R ../deploy/hetzner/grafana/provisioning deploy-bundle/grafana/provisioning
 
       - name: Write production env file
         run: |
@@ -111,6 +115,8 @@ jobs:
           OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
           ERRLY_LLM_TIMEOUT_MILLIS=${{ secrets.ERRLY_LLM_TIMEOUT_MILLIS }}
           ERRLY_LLM_MAX_INPUT_CHARS=${{ secrets.ERRLY_LLM_MAX_INPUT_CHARS }}
+          GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
+          GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           EOF
 
       - name: Upload bundle to server
@@ -119,7 +125,7 @@ jobs:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USERNAME }}
           password: ${{ secrets.HETZNER_PASSWORD }}
-          source: "errly-backend/deploy-bundle/app.jar,errly-backend/deploy-bundle/Dockerfile,errly-backend/deploy-bundle/docker-compose.yml,errly-backend/deploy-bundle/.env"
+          source: "errly-backend/deploy-bundle/app.jar,errly-backend/deploy-bundle/Dockerfile,errly-backend/deploy-bundle/docker-compose.yml,errly-backend/deploy-bundle/.env,errly-backend/deploy-bundle/loki-config.yml,errly-backend/deploy-bundle/alloy-config.alloy,errly-backend/deploy-bundle/grafana"
           target: "/opt/errly"
           strip_components: 2
           overwrite: true
