@@ -35,7 +35,8 @@ public class DiscordApiClient {
     }
 
     public TokenResponse exchangeOAuthCode(String code) {
-        log.info("Discord API oauth exchange started redirectUri={} codePresent={}", properties.redirectUri(), !code.isBlank());
+        log.info("event=integration.api.started provider=discord action=oauth_exchange redirectUri={} codePresent={}",
+                properties.redirectUri(), !code.isBlank());
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("client_id", properties.clientId());
         body.add("client_secret", properties.clientSecret());
@@ -60,12 +61,13 @@ public class DiscordApiClient {
                 stringValue(payload.get("token_type")),
                 stringValue(payload.get("scope"))
         );
-        log.info("Discord API oauth exchange succeeded tokenType={} scopes={}", token.tokenType(), token.scope());
+        log.info("event=integration.api.completed provider=discord action=oauth_exchange tokenType={} scopes={}",
+                token.tokenType(), token.scope());
         return token;
     }
 
     public DiscordUser fetchCurrentUser(String accessToken) {
-        log.info("Discord API current user fetch started");
+        log.info("event=integration.api.started provider=discord action=fetch_current_user");
         ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                 properties.baseUrl() + "/users/@me",
                 org.springframework.http.HttpMethod.GET,
@@ -74,12 +76,13 @@ public class DiscordApiClient {
         );
         Map<String, Object> payload = requireBody(response.getBody(), "users/@me");
         DiscordUser user = new DiscordUser(stringValue(payload.get("id")), stringValue(payload.get("username")));
-        log.info("Discord API current user fetched discordUserId={} username={}", user.id(), user.username());
+        log.info("event=integration.api.completed provider=discord action=fetch_current_user discordUserId={} username={}",
+                user.id(), user.username());
         return user;
     }
 
     public List<Guild> listGuilds(String accessToken) {
-        log.info("Discord API guild listing started");
+        log.info("event=integration.api.started provider=discord action=list_guilds");
         ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
                 properties.baseUrl() + "/users/@me/guilds",
                 org.springframework.http.HttpMethod.GET,
@@ -88,19 +91,20 @@ public class DiscordApiClient {
         );
         List<Map<String, Object>> payload = response.getBody();
         if (payload == null) {
-            log.info("Discord API guild listing returned empty payload");
+            log.info("event=integration.api.completed provider=discord action=list_guilds guildCount=0 reason=empty_payload");
             return List.of();
         }
         List<Guild> guilds = payload.stream()
                 .map(guild -> new Guild(stringValue(guild.get("id")), stringValue(guild.get("name"))))
                 .toList();
-        log.info("Discord API guild listing completed guildCount={}", guilds.size());
+        log.info("event=integration.api.completed provider=discord action=list_guilds guildCount={}", guilds.size());
         return guilds;
     }
 
     public List<Channel> listGuildChannels(String accessToken, String guildId) {
         boolean usingBotToken = properties.botToken() != null && !properties.botToken().isBlank();
-        log.info("Discord API channel listing started guildId={} usingBotToken={}", guildId, usingBotToken);
+        log.info("event=integration.api.started provider=discord action=list_channels guildId={} usingBotToken={}",
+                guildId, usingBotToken);
         ResponseEntity<List<Map<String, Object>>> response;
         try {
             response = restTemplate.exchange(
@@ -111,7 +115,7 @@ public class DiscordApiClient {
             );
         } catch (HttpClientErrorException.Forbidden e) {
             if (e.getResponseBodyAsString().contains("\"code\": 50001")) {
-                log.warn("Discord API channel listing rejected due to missing bot access guildId={} usingBotToken={}",
+                log.warn("event=integration.api.failed provider=discord action=list_channels guildId={} usingBotToken={} reason=missing_bot_access",
                         guildId, usingBotToken);
                 throw new IllegalStateException("Discord bot does not have access to this server yet. Add the Errly bot to the selected server and try again.");
             }
@@ -119,7 +123,8 @@ public class DiscordApiClient {
         }
         List<Map<String, Object>> payload = response.getBody();
         if (payload == null) {
-            log.info("Discord API channel listing returned empty payload guildId={}", guildId);
+            log.info("event=integration.api.completed provider=discord action=list_channels guildId={} channelCount=0 reason=empty_payload",
+                    guildId);
             return List.of();
         }
         List<Channel> channels = payload.stream()
@@ -129,13 +134,14 @@ public class DiscordApiClient {
                         intValue(channel.get("type"))
                 ))
                 .toList();
-        log.info("Discord API channel listing completed guildId={} channelCount={}", guildId, channels.size());
+        log.info("event=integration.api.completed provider=discord action=list_channels guildId={} channelCount={}",
+                guildId, channels.size());
         return channels;
     }
 
     public void postMessage(String accessToken, String channelId, String text) {
         boolean usingBotToken = properties.botToken() != null && !properties.botToken().isBlank();
-        log.info("Discord API message post started channelId={} usingBotToken={} textLength={}",
+        log.info("event=integration.api.started provider=discord action=post_message channelId={} usingBotToken={} textLength={}",
                 channelId, usingBotToken,
                 text != null ? text.length() : 0);
         HttpHeaders headers = authHeaders(preferredBotOrUserToken(accessToken), usingBotToken);
@@ -147,7 +153,7 @@ public class DiscordApiClient {
                 new HttpEntity<>(Map.of("content", text), headers),
                 new ParameterizedTypeReference<Map<String, Object>>() {}
         );
-        log.info("Discord API message post succeeded channelId={}", channelId);
+        log.info("event=integration.api.completed provider=discord action=post_message channelId={}", channelId);
     }
 
     private HttpHeaders authHeaders(String accessToken) {

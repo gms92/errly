@@ -56,10 +56,10 @@ public class SlackNotificationService implements SlackNotificationPort {
     }
 
     private void send(SlackWorkspaceConnection connection, String channelId, String text) {
-        log.info("Preparing Slack message send teamId={} teamName={} channelId={} textLength={}",
+        log.info("event=notification.send.started provider=slack teamId={} teamName={} channelId={} textLength={}",
                 connection.getSlackTeamId(), connection.getSlackTeamName(), channelId, text != null ? text.length() : 0);
         slackApiClient.postMessage(connection.getBotAccessToken(), channelId, text.strip());
-        log.info("Slack message send completed teamId={} channelId={}", connection.getSlackTeamId(), channelId);
+        log.info("event=notification.send.completed provider=slack teamId={} channelId={}", connection.getSlackTeamId(), channelId);
     }
 
     private String formatErrorAlert(String title, String summary, Project project, ErrorDocument error) {

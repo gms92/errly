@@ -7,6 +7,8 @@ import io.errly.backend.domain.Subscription;
 import io.errly.backend.domain.SubscriptionStatus;
 import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.infrastructure.stripe.StripeProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -21,6 +23,7 @@ import java.util.Optional;
 @Component
 public class HandleStripeWebhookUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(HandleStripeWebhookUseCase.class);
     private static final long SIGNATURE_TOLERANCE_SECONDS = Duration.ofMinutes(5).getSeconds();
 
     public record Input(String payload, String signatureHeader) {}
@@ -41,6 +44,9 @@ public class HandleStripeWebhookUseCase {
         if (!properties.enabled() || properties.webhookSecret() == null || properties.webhookSecret().isBlank()) {
             throw new IllegalStateException("Stripe webhook is not configured");
         }
+        log.info("event=billing.webhook.received provider=stripe signatureHeaderPresent={} payloadPresent={}",
+                input.signatureHeader() != null && !input.signatureHeader().isBlank(),
+                input.payload() != null && !input.payload().isBlank());
         verifySignature(input.payload(), input.signatureHeader());
 
         JsonNode root = readJson(input.payload());
@@ -48,6 +54,7 @@ public class HandleStripeWebhookUseCase {
         JsonNode object = root.path("data").path("object");
 
         if (!eventType.startsWith("customer.subscription.")) {
+            log.info("event=billing.webhook.ignored provider=stripe eventType={} reason=unsupported_event_type", eventType);
             return;
         }
 
@@ -60,6 +67,8 @@ public class HandleStripeWebhookUseCase {
 
         Subscription target = subscription.orElse(null);
         if (target == null) {
+            log.info("event=billing.webhook.ignored provider=stripe eventType={} subscriptionId={} reason=subscription_not_found",
+                    eventType, subscriptionId);
             return;
         }
         target.setPaymentProvider("stripe");
@@ -78,6 +87,8 @@ public class HandleStripeWebhookUseCase {
         }
 
         subscriptionRepo.save(target);
+        log.info("event=billing.webhook.processed provider=stripe eventType={} userId={} subscriptionId={} plan={} status={}",
+                eventType, target.getUserId(), subscriptionId, target.getPlan(), target.getStatus());
     }
 
     private void verifySignature(String payload, String signatureHeader) {
@@ -92,6 +103,7 @@ public class HandleStripeWebhookUseCase {
             }
         }
         if (timestamp == null || expectedSignature == null) {
+            log.warn("event=billing.webhook.rejected provider=stripe reason=invalid_signature_header");
             throw new IllegalArgumentException("Invalid Stripe signature header");
         }
         verifyTimestamp(timestamp);
@@ -99,6 +111,7 @@ public class HandleStripeWebhookUseCase {
         String signedPayload = timestamp + "." + payload;
         String actualSignature = computeHmacSha256(signedPayload, properties.webhookSecret());
         if (!actualSignature.equals(expectedSignature)) {
+            log.warn("event=billing.webhook.rejected provider=stripe reason=signature_mismatch");
             throw new IllegalArgumentException("Invalid Stripe webhook signature");
         }
     }
@@ -108,11 +121,13 @@ public class HandleStripeWebhookUseCase {
         try {
             timestampSeconds = Long.parseLong(timestamp);
         } catch (NumberFormatException e) {
+            log.warn("event=billing.webhook.rejected provider=stripe reason=invalid_signature_timestamp");
             throw new IllegalArgumentException("Invalid Stripe signature timestamp", e);
         }
 
         long ageSeconds = Math.abs(Instant.now().getEpochSecond() - timestampSeconds);
         if (ageSeconds > SIGNATURE_TOLERANCE_SECONDS) {
+            log.warn("event=billing.webhook.rejected provider=stripe reason=expired_signature ageSeconds={}", ageSeconds);
             throw new IllegalArgumentException("Expired Stripe webhook signature");
         }
     }

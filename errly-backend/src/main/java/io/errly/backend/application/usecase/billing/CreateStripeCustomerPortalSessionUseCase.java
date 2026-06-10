@@ -4,10 +4,14 @@ import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.infrastructure.stripe.StripeApiClient;
 import io.errly.backend.infrastructure.stripe.StripeProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CreateStripeCustomerPortalSessionUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(CreateStripeCustomerPortalSessionUseCase.class);
 
     public record Input(String userEmail) {}
     public record Output(String url) {}
@@ -31,6 +35,8 @@ public class CreateStripeCustomerPortalSessionUseCase {
         requireConfigured();
         String userId = userRepo.findByEmail(input.userEmail()).orElseThrow().getId();
         var subscription = subscriptionRepo.findByUserId(userId).orElseThrow();
+        log.info("event=billing.portal.started provider=stripe userId={} subscriptionPresent={}",
+                userId, subscription != null);
         if (!isStripeManaged(subscription)) {
             throw new IllegalStateException("No Stripe subscription linked to this account");
         }
@@ -40,6 +46,8 @@ public class CreateStripeCustomerPortalSessionUseCase {
                 stripeSubscription.customerId(),
                 properties.customerPortalReturnUrl()
         ));
+        log.info("event=billing.portal.completed provider=stripe userId={} portalUrlPresent={}",
+                userId, session.url() != null && !session.url().isBlank());
         return new Output(session.url());
     }
 

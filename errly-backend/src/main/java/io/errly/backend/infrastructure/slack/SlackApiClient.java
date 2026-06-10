@@ -34,7 +34,8 @@ public class SlackApiClient {
     }
 
     public OAuthExchange exchangeOAuthCode(String code) {
-        log.info("Slack API oauth exchange started redirectUri={} codePresent={}", properties.redirectUri(), !code.isBlank());
+        log.info("event=integration.api.started provider=slack action=oauth_exchange redirectUri={} codePresent={}",
+                properties.redirectUri(), !code.isBlank());
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("client_id", properties.clientId());
         body.add("client_secret", properties.clientSecret());
@@ -64,13 +65,13 @@ public class SlackApiClient {
                 stringValue(team.get("name")),
                 botUserId
         );
-        log.info("Slack API oauth exchange succeeded teamId={} teamName={} botUserId={}",
+        log.info("event=integration.api.completed provider=slack action=oauth_exchange teamId={} teamName={} botUserId={}",
                 exchange.teamId(), exchange.teamName(), exchange.botUserId());
         return exchange;
     }
 
     public List<Channel> listChannels(String botAccessToken) {
-        log.info("Slack API channel listing started");
+        log.info("event=integration.api.started provider=slack action=list_channels");
         HttpHeaders headers = authHeaders(botAccessToken);
         HttpEntity<Void> request = new HttpEntity<>(headers);
         List<Channel> channels = new ArrayList<>();
@@ -105,15 +106,17 @@ public class SlackApiClient {
             }
 
             cursor = extractNextCursor(payload);
-            log.info("Slack API channel page loaded pageSize={} hasNextCursor={}", channels.size(), cursor != null);
+            log.info("event=integration.api.page_loaded provider=slack action=list_channels loadedCount={} hasNextCursor={}",
+                    channels.size(), cursor != null);
         } while (cursor != null);
 
-        log.info("Slack API channel listing completed channelCount={}", channels.size());
+        log.info("event=integration.api.completed provider=slack action=list_channels channelCount={}", channels.size());
         return channels;
     }
 
     public void postMessage(String botAccessToken, String channelId, String text) {
-        log.info("Slack API message post started channelId={} textLength={}", channelId, text != null ? text.length() : 0);
+        log.info("event=integration.api.started provider=slack action=post_message channelId={} textLength={}",
+                channelId, text != null ? text.length() : 0);
         HttpHeaders headers = authHeaders(botAccessToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
 
@@ -125,7 +128,7 @@ public class SlackApiClient {
         );
 
         requireOk(response.getBody(), "chat.postMessage");
-        log.info("Slack API message post succeeded channelId={}", channelId);
+        log.info("event=integration.api.completed provider=slack action=post_message channelId={}", channelId);
     }
 
     private HttpHeaders authHeaders(String botAccessToken) {

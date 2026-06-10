@@ -53,10 +53,10 @@ public class DiscordNotificationService implements DiscordNotificationPort {
     }
 
     private void send(DiscordConnection connection, String channelId, String text) {
-        log.info("Preparing Discord message send discordUserId={} username={} channelId={} textLength={}",
+        log.info("event=notification.send.started provider=discord discordUserId={} username={} channelId={} textLength={}",
                 connection.getDiscordUserId(), connection.getUsername(), channelId, text != null ? text.length() : 0);
         discordApiClient.postMessage(connection.getAccessToken(), channelId, text.strip());
-        log.info("Discord message send completed discordUserId={} channelId={}", connection.getDiscordUserId(), channelId);
+        log.info("event=notification.send.completed provider=discord discordUserId={} channelId={}", connection.getDiscordUserId(), channelId);
     }
 
     private String formatErrorAlert(String title, Project project, ErrorDocument error) {

@@ -32,13 +32,19 @@ public class OpenAiLlmService implements LlmServicePort {
     @Override
     public ErrorAnalysisResult analyze(ErrorDocument error) {
         if (!isEnabled()) {
+            log.info("event=llm.analysis.skipped provider={} docId={} projectId={} reason=integration_disabled",
+                    properties.provider(), error.getId(), error.getProjectId());
             return ErrorAnalysisResult.skipped();
         }
 
         try {
+            log.info("event=llm.analysis.started provider={} docId={} projectId={} model={}",
+                    properties.provider(), error.getId(), error.getProjectId(), properties.model());
             String prompt = promptFactory.build(error);
             String response = responsesClient.createResponse(prompt);
             ErrorAnalysisResult parsed = validator.parse(response);
+            log.info("event=llm.analysis.completed provider={} docId={} projectId={} model={}",
+                    properties.provider(), error.getId(), error.getProjectId(), properties.model());
             return ErrorAnalysisResult.completed(
                     parsed.category(),
                     parsed.whatIsIt(),
@@ -49,8 +55,10 @@ public class OpenAiLlmService implements LlmServicePort {
             );
         } catch (RuntimeException e) {
             log.warn(
-                    "OpenAI error analysis failed: provider={} model={} errorType={} message={}",
+                    "event=llm.analysis.failed provider={} docId={} projectId={} model={} errorType={} message={}",
                     properties.provider(),
+                    error.getId(),
+                    error.getProjectId(),
                     properties.model(),
                     e.getClass().getSimpleName(),
                     e.getMessage(),

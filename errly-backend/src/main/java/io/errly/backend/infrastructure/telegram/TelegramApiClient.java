@@ -36,33 +36,36 @@ public class TelegramApiClient {
 
     public List<Destination> listDestinations(String telegramUserId) {
         if (!properties.enabled()) {
-            log.info("Telegram destination listing skipped because integration is disabled telegramUserId={}", telegramUserId);
+            log.warn("event=integration.api.skipped provider=telegram action=list_destinations telegramUserId={} reason=integration_disabled",
+                    telegramUserId);
             return List.of();
         }
         if (properties.botToken() == null || properties.botToken().isBlank()) {
-            log.info("Telegram destination listing skipped because botToken is not configured telegramUserId={}", telegramUserId);
+            log.warn("event=integration.api.skipped provider=telegram action=list_destinations telegramUserId={} reason=bot_token_missing",
+                    telegramUserId);
             return List.of();
         }
-        log.info("Telegram destination listing started telegramUserId={}", telegramUserId);
+        log.info("event=integration.api.started provider=telegram action=list_destinations telegramUserId={}", telegramUserId);
         Map<String, Destination> destinations = new LinkedHashMap<>();
         loadUpdates().stream()
                 .map(update -> extractDestination(update, telegramUserId))
                 .filter(Objects::nonNull)
                 .forEach(destination -> destinations.putIfAbsent(destination.id(), destination));
-        log.info("Telegram destination listing completed telegramUserId={} destinationCount={}",
+        log.info("event=integration.api.completed provider=telegram action=list_destinations telegramUserId={} destinationCount={}",
                 telegramUserId, destinations.size());
         return List.copyOf(destinations.values());
     }
 
     public Optional<ConnectionCandidate> findConnectionCandidate(String connectToken) {
         if (!properties.enabled()) {
-            log.info("Telegram connection candidate lookup skipped because integration is disabled token={}", connectToken);
+            log.warn("event=integration.api.skipped provider=telegram action=find_connection_candidate reason=integration_disabled");
             return Optional.empty();
         }
         if (properties.botToken() == null || properties.botToken().isBlank()) {
-            log.info("Telegram connection candidate lookup skipped because botToken is not configured token={}", connectToken);
+            log.warn("event=integration.api.skipped provider=telegram action=find_connection_candidate reason=bot_token_missing");
             return Optional.empty();
         }
+        log.info("event=integration.api.started provider=telegram action=find_connection_candidate");
         return loadUpdates().stream()
                 .map(update -> extractConnectionCandidate(update, connectToken))
                 .filter(Objects::nonNull)

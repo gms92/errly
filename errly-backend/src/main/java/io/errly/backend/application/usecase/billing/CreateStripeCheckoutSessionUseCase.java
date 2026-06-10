@@ -7,10 +7,14 @@ import io.errly.backend.domain.port.SubscriptionRepositoryPort;
 import io.errly.backend.domain.port.UserRepositoryPort;
 import io.errly.backend.infrastructure.stripe.StripeApiClient;
 import io.errly.backend.infrastructure.stripe.StripeProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CreateStripeCheckoutSessionUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(CreateStripeCheckoutSessionUseCase.class);
 
     public record Input(String userEmail) {}
     public record Output(String url) {}
@@ -34,6 +38,8 @@ public class CreateStripeCheckoutSessionUseCase {
         requireConfigured(properties.enabled(), properties.secretKey(), properties.proPriceId());
         var user = userRepo.findByEmail(input.userEmail()).orElseThrow();
         var subscription = subscriptionRepo.findByUserId(user.getId()).orElseThrow();
+        log.info("event=billing.checkout.started provider=stripe userId={} currentPlan={}",
+                user.getId(), subscription.getPlan());
         ensureCheckoutAllowed(subscription);
         var session = stripeApiClient.createCheckoutSession(new StripeApiClient.CreateCheckoutSessionInput(
                 properties.proPriceId(),
@@ -42,6 +48,8 @@ public class CreateStripeCheckoutSessionUseCase {
                 user.getId(),
                 user.getEmail()
         ));
+        log.info("event=billing.checkout.completed provider=stripe userId={} sessionUrlPresent={}",
+                user.getId(), session.url() != null && !session.url().isBlank());
         return new Output(session.url());
     }
 

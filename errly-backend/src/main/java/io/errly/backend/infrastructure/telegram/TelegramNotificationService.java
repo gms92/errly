@@ -41,10 +41,10 @@ public class TelegramNotificationService implements TelegramNotificationPort {
     }
 
     private void send(TelegramConnection connection, String chatId, String text) {
-        log.info("Preparing Telegram message send telegramUserId={} username={} chatId={} textLength={}",
+        log.info("event=notification.send.started provider=telegram telegramUserId={} username={} chatId={} textLength={}",
                 connection.getTelegramUserId(), connection.getTelegramUsername(), chatId, text != null ? text.length() : 0);
         telegramApiClient.sendMessage(chatId, text.strip());
-        log.info("Telegram message send completed telegramUserId={} chatId={}", connection.getTelegramUserId(), chatId);
+        log.info("event=notification.send.completed provider=telegram telegramUserId={} chatId={}", connection.getTelegramUserId(), chatId);
     }
 
     private String formatErrorAlert(String title, Project project, ErrorDocument error) {
