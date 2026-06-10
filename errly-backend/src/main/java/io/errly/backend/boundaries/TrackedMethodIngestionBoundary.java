@@ -53,14 +53,14 @@ public class TrackedMethodIngestionBoundary {
     public ResponseEntity<Void> ingest(@RequestHeader("X-API-Key") String apiKey,
                                        @RequestBody @Valid IngestTrackedMethodRequest payload) {
         if (apiKey == null || apiKey.length() < 8) {
-            log.debug("TRACKED_METHODS rejected: API key absent or too short");
+            log.warn("event=tracked_method.request.rejected reason=api_key_missing_or_short path=/api/tracked-methods");
             return ResponseEntity.status(401).build();
         }
 
         String prefix = apiKey.substring(0, 8);
         Bucket bucket = rateLimitingConfig.ingestBucketFor(prefix);
         if (!bucket.tryConsume(1)) {
-            log.debug("TRACKED_METHODS rate-limited: prefix={}", prefix);
+            log.warn("event=tracked_method.request.rate_limited apiKeyPrefix={} path=/api/tracked-methods", prefix);
             return ResponseEntity.status(429).build();
         }
 
@@ -68,7 +68,7 @@ public class TrackedMethodIngestionBoundary {
                 .filter(k -> encoder.matches(apiKey, k.getKeyHash()));
 
         if (matchedKey.isEmpty()) {
-            log.debug("TRACKED_METHODS rejected: no API key matched prefix={}", prefix);
+            log.warn("event=tracked_method.request.rejected reason=api_key_not_matched apiKeyPrefix={} path=/api/tracked-methods", prefix);
             return ResponseEntity.status(401).build();
         }
 
@@ -80,8 +80,8 @@ public class TrackedMethodIngestionBoundary {
                 .map(Subscription::getPlan)
                 .orElse(Plan.FREE);
 
-        log.debug("TRACKED_METHODS accepted: projectId={} userId={} plan={}", projectId, userId, plan);
-        log.info("TRACKED_METHODS projectId={} class={} method={}", projectId, payload.className(), payload.methodName());
+        log.info("event=tracked_method.request.accepted projectId={} userId={} plan={} className={} methodName={}",
+                projectId, userId, plan, payload.className(), payload.methodName());
         commandPublisher.publishTrackedMethod(new IngestTrackedMethodUseCase.Input(projectId, userId, plan, payload));
         return ResponseEntity.accepted().build();
     }

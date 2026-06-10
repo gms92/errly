@@ -50,7 +50,7 @@ public class TelegramIntegrationBoundary {
             String redirectPath = projectId != null && !projectId.isBlank()
                     ? "/projects/" + projectId + "/settings?telegram_disabled"
                     : "/dashboard?telegram_disabled";
-            log.info("Telegram connect redirect skipped userEmail={} projectId={} reason=integration_disabled redirectPath={}",
+            log.warn("event=integration.request.rejected provider=telegram userEmail={} projectId={} reason=integration_disabled redirectPath={}",
                     principal.getName(), projectId, redirectPath);
             return new RedirectView(redirectPath);
         }
@@ -59,14 +59,14 @@ public class TelegramIntegrationBoundary {
             String redirectPath = projectId != null && !projectId.isBlank()
                     ? "/projects/" + projectId + "/settings?telegram_connect_unavailable"
                     : "/dashboard?telegram_connect_unavailable";
-            log.info("Telegram connect redirect unavailable userEmail={} projectId={} reason=missing_bot_username redirectPath={}",
+            log.warn("event=integration.request.rejected provider=telegram userEmail={} projectId={} reason=missing_bot_username redirectPath={}",
                     principal.getName(), projectId, redirectPath);
             return new RedirectView(redirectPath);
         }
         String userId = userRepository.findByEmail(principal.getName()).orElseThrow().getId();
         String redirectUrl = "https://t.me/" + botUsername + "?start=errly-connect-" + userId;
-        log.info("Telegram connect redirect prepared userEmail={} projectId={} redirectUrl={}",
-                principal.getName(), projectId, redirectUrl);
+        log.info("event=integration.connect.redirect_prepared provider=telegram userId={} userEmail={} projectId={} redirectUrl={}",
+                userId, principal.getName(), projectId, redirectUrl);
         return new RedirectView(redirectUrl);
     }
 
@@ -76,15 +76,15 @@ public class TelegramIntegrationBoundary {
         if (disabled != null) {
             return disabled;
         }
-        log.info("Telegram connection summary requested userEmail={}", principal.getName());
+        log.info("event=integration.summary.requested provider=telegram userEmail={}", principal.getName());
         GetTelegramConnectionSummaryUseCase.Output output = getTelegramConnectionSummaryUseCase.execute(
                 new GetTelegramConnectionSummaryUseCase.Input(principal.getName())
         );
         if (output == null) {
-            log.info("Telegram connection summary not found userEmail={}", principal.getName());
+            log.info("event=integration.summary.not_found provider=telegram userEmail={}", principal.getName());
             return ResponseEntity.notFound().build();
         }
-        log.info("Telegram connection summary resolved userEmail={} telegramUserId={} username={}",
+        log.info("event=integration.summary.resolved provider=telegram userEmail={} telegramUserId={} username={}",
                 principal.getName(), output.telegramUserId(), output.telegramUsername());
         return ResponseEntity.ok(new TelegramConnectionResponse(output.telegramUserId(), output.telegramUsername()));
     }
@@ -95,14 +95,14 @@ public class TelegramIntegrationBoundary {
         if (disabled != null) {
             return disabled;
         }
-        log.info("Telegram destination listing requested userEmail={}", principal.getName());
+        log.info("event=integration.destinations.requested provider=telegram userEmail={}", principal.getName());
         ListTelegramDestinationsUseCase.Output output = listTelegramDestinationsUseCase.execute(
                 new ListTelegramDestinationsUseCase.Input(principal.getName())
         );
         List<TelegramDestinationResponse> destinations = output.destinations().stream()
                 .map(destination -> new TelegramDestinationResponse(destination.id(), destination.title(), destination.type()))
                 .toList();
-        log.info("Telegram destination listing completed userEmail={} destinationCount={}",
+        log.info("event=integration.destinations.listed provider=telegram userEmail={} destinationCount={}",
                 principal.getName(), destinations.size());
         return ResponseEntity.ok(destinations);
     }
@@ -113,9 +113,9 @@ public class TelegramIntegrationBoundary {
         if (disabled != null) {
             return disabled;
         }
-        log.info("Telegram disconnect requested userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.started provider=telegram userEmail={}", principal.getName());
         disconnectTelegramConnectionUseCase.execute(new DisconnectTelegramConnectionUseCase.Input(principal.getName()));
-        log.info("Telegram disconnect completed userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.completed provider=telegram userEmail={}", principal.getName());
         return ResponseEntity.noContent().build();
     }
 
@@ -123,7 +123,8 @@ public class TelegramIntegrationBoundary {
         if (telegramProperties.enabled()) {
             return null;
         }
-        log.info("Telegram request rejected because integration is disabled userEmail={}", principal.getName());
+        log.warn("event=integration.request.rejected provider=telegram userEmail={} reason=integration_disabled",
+                principal.getName());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
 

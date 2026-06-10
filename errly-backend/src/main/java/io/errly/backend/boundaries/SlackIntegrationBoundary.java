@@ -48,14 +48,16 @@ public class SlackIntegrationBoundary {
     public RedirectView connect(@RequestParam(required = false) String projectId,
                                 Principal principal,
                                 HttpSession session) {
-        log.info("Slack connect requested userEmail={} projectId={}", principal.getName(), projectId);
+        log.info("event=integration.connect.started provider=slack userEmail={} projectId={}",
+                principal.getName(), projectId);
         if (projectId != null && !projectId.isBlank()) {
             session.setAttribute(SESSION_PROJECT_ID_KEY, projectId);
         }
         BuildSlackInstallUrlUseCase.Output output = buildSlackInstallUrlUseCase.execute(
                 new BuildSlackInstallUrlUseCase.Input(principal.getName())
         );
-        log.info("Slack connect redirect prepared userEmail={} projectId={}", principal.getName(), projectId);
+        log.info("event=integration.connect.redirect_prepared provider=slack userEmail={} projectId={}",
+                principal.getName(), projectId);
         return new RedirectView(output.url());
     }
 
@@ -64,7 +66,7 @@ public class SlackIntegrationBoundary {
                                  @RequestParam(required = false) String projectId,
                                  Principal principal,
                                  HttpSession session) {
-        log.info("Slack oauth callback received userEmail={} codePresent={} projectId={}",
+        log.info("event=integration.oauth.callback.received provider=slack userEmail={} codePresent={} projectId={}",
                 principal.getName(), !code.isBlank(), projectId);
         handleSlackOAuthCallbackUseCase.execute(new HandleSlackOAuthCallbackUseCase.Input(principal.getName(), code));
         String resolvedProjectId = projectId != null && !projectId.isBlank()
@@ -74,43 +76,45 @@ public class SlackIntegrationBoundary {
         String redirectPath = resolvedProjectId != null && !resolvedProjectId.isBlank()
                 ? "/projects/" + resolvedProjectId + "/settings"
                 : "/dashboard";
-        log.info("Slack oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
+        log.info("event=integration.oauth.completed provider=slack userEmail={} redirectPath={}",
+                principal.getName(), redirectPath);
         return new RedirectView(redirectPath);
     }
 
     @GetMapping("/workspace")
     public ResponseEntity<SlackWorkspaceResponse> workspace(Principal principal) {
-        log.info("Slack workspace summary requested userEmail={}", principal.getName());
+        log.info("event=integration.summary.requested provider=slack userEmail={}", principal.getName());
         GetSlackWorkspaceSummaryUseCase.Output output = getSlackWorkspaceSummaryUseCase.execute(
                 new GetSlackWorkspaceSummaryUseCase.Input(principal.getName())
         );
         if (output == null) {
-            log.info("Slack workspace summary not found userEmail={}", principal.getName());
+            log.info("event=integration.summary.not_found provider=slack userEmail={}", principal.getName());
             return ResponseEntity.notFound().build();
         }
-        log.info("Slack workspace summary resolved userEmail={} teamId={} teamName={}",
+        log.info("event=integration.summary.resolved provider=slack userEmail={} teamId={} teamName={}",
                 principal.getName(), output.teamId(), output.teamName());
         return ResponseEntity.ok(new SlackWorkspaceResponse(output.teamId(), output.teamName()));
     }
 
     @GetMapping("/channels")
     public ResponseEntity<List<SlackChannelResponse>> channels(Principal principal) {
-        log.info("Slack channel listing requested userEmail={}", principal.getName());
+        log.info("event=integration.destinations.requested provider=slack userEmail={}", principal.getName());
         ListSlackChannelsUseCase.Output output = listSlackChannelsUseCase.execute(
                 new ListSlackChannelsUseCase.Input(principal.getName())
         );
         List<SlackChannelResponse> channels = output.channels().stream()
                 .map(channel -> new SlackChannelResponse(channel.id(), channel.name()))
                 .toList();
-        log.info("Slack channel listing completed userEmail={} channelCount={}", principal.getName(), channels.size());
+        log.info("event=integration.destinations.listed provider=slack userEmail={} channelCount={}",
+                principal.getName(), channels.size());
         return ResponseEntity.ok(channels);
     }
 
     @DeleteMapping("/workspace")
     public ResponseEntity<Void> disconnect(Principal principal) {
-        log.info("Slack disconnect requested userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.started provider=slack userEmail={}", principal.getName());
         disconnectSlackWorkspaceUseCase.execute(new DisconnectSlackWorkspaceUseCase.Input(principal.getName()));
-        log.info("Slack disconnect completed userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.completed provider=slack userEmail={}", principal.getName());
         return ResponseEntity.noContent().build();
     }
 }

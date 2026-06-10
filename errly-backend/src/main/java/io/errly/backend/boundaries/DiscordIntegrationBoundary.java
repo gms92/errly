@@ -56,14 +56,16 @@ public class DiscordIntegrationBoundary {
     public RedirectView connect(@RequestParam(required = false) String projectId,
                                 Principal principal,
                                 HttpSession session) {
-        log.info("Discord connect requested userEmail={} projectId={}", principal.getName(), projectId);
+        log.info("event=integration.connect.started provider=discord userEmail={} projectId={}",
+                principal.getName(), projectId);
         if (projectId != null && !projectId.isBlank()) {
             session.setAttribute(SESSION_PROJECT_ID_KEY, projectId);
         }
         BuildDiscordInstallUrlUseCase.Output output = buildDiscordInstallUrlUseCase.execute(
                 new BuildDiscordInstallUrlUseCase.Input(principal.getName())
         );
-        log.info("Discord connect redirect prepared userEmail={} projectId={}", principal.getName(), projectId);
+        log.info("event=integration.connect.redirect_prepared provider=discord userEmail={} projectId={}",
+                principal.getName(), projectId);
         return new RedirectView(output.url());
     }
 
@@ -72,7 +74,7 @@ public class DiscordIntegrationBoundary {
                                  @RequestParam(required = false) String projectId,
                                  Principal principal,
                                  HttpSession session) {
-        log.info("Discord oauth callback received userEmail={} codePresent={} projectId={}",
+        log.info("event=integration.oauth.callback.received provider=discord userEmail={} codePresent={} projectId={}",
                 principal.getName(), !code.isBlank(), projectId);
         handleDiscordOAuthCallbackUseCase.execute(new HandleDiscordOAuthCallbackUseCase.Input(principal.getName(), code));
         String resolvedProjectId = projectId != null && !projectId.isBlank()
@@ -82,41 +84,44 @@ public class DiscordIntegrationBoundary {
         String redirectPath = resolvedProjectId != null && !resolvedProjectId.isBlank()
                 ? "/projects/" + resolvedProjectId + "/settings"
                 : "/dashboard";
-        log.info("Discord oauth callback handled successfully userEmail={} redirectPath={}", principal.getName(), redirectPath);
+        log.info("event=integration.oauth.completed provider=discord userEmail={} redirectPath={}",
+                principal.getName(), redirectPath);
         return new RedirectView(redirectPath);
     }
 
     @GetMapping("/connection")
     public ResponseEntity<DiscordConnectionResponse> connection(Principal principal) {
-        log.info("Discord connection summary requested userEmail={}", principal.getName());
+        log.info("event=integration.summary.requested provider=discord userEmail={}", principal.getName());
         GetDiscordConnectionSummaryUseCase.Output output = getDiscordConnectionSummaryUseCase.execute(
                 new GetDiscordConnectionSummaryUseCase.Input(principal.getName())
         );
         if (output == null) {
-            log.info("Discord connection summary not found userEmail={}", principal.getName());
+            log.info("event=integration.summary.not_found provider=discord userEmail={}", principal.getName());
             return ResponseEntity.notFound().build();
         }
-        log.info("Discord connection summary resolved userEmail={} discordUserId={} username={}",
+        log.info("event=integration.summary.resolved provider=discord userEmail={} discordUserId={} username={}",
                 principal.getName(), output.discordUserId(), output.username());
         return ResponseEntity.ok(new DiscordConnectionResponse(output.discordUserId(), output.username()));
     }
 
     @GetMapping("/guilds")
     public ResponseEntity<List<DiscordGuildResponse>> guilds(Principal principal) {
-        log.info("Discord guild listing requested userEmail={}", principal.getName());
+        log.info("event=integration.destinations.requested provider=discord type=guilds userEmail={}", principal.getName());
         ListDiscordGuildsUseCase.Output output = listDiscordGuildsUseCase.execute(
                 new ListDiscordGuildsUseCase.Input(principal.getName())
         );
         List<DiscordGuildResponse> guilds = output.guilds().stream()
                 .map(guild -> new DiscordGuildResponse(guild.id(), guild.name()))
                 .toList();
-        log.info("Discord guild listing completed userEmail={} guildCount={}", principal.getName(), guilds.size());
+        log.info("event=integration.destinations.listed provider=discord type=guilds userEmail={} guildCount={}",
+                principal.getName(), guilds.size());
         return ResponseEntity.ok(guilds);
     }
 
     @GetMapping("/channels")
     public ResponseEntity<?> channels(@RequestParam String guildId, Principal principal) {
-        log.info("Discord channel listing requested userEmail={} guildId={}", principal.getName(), guildId);
+        log.info("event=integration.destinations.requested provider=discord type=channels userEmail={} guildId={}",
+                principal.getName(), guildId);
         try {
             ListDiscordChannelsUseCase.Output output = listDiscordChannelsUseCase.execute(
                     new ListDiscordChannelsUseCase.Input(principal.getName(), guildId)
@@ -124,14 +129,14 @@ public class DiscordIntegrationBoundary {
             List<DiscordChannelResponse> channels = output.channels().stream()
                     .map(channel -> new DiscordChannelResponse(channel.id(), channel.name()))
                     .toList();
-            log.info("Discord channel listing completed userEmail={} guildId={} channelCount={}",
+            log.info("event=integration.destinations.listed provider=discord type=channels userEmail={} guildId={} channelCount={}",
                     principal.getName(), guildId, channels.size());
             return ResponseEntity.ok(channels);
         } catch (IllegalStateException e) {
             String inviteUrl = buildDiscordBotInviteUrlUseCase.execute(
                     new BuildDiscordBotInviteUrlUseCase.Input(principal.getName(), guildId)
             ).url();
-            log.warn("Discord channel listing blocked userEmail={} guildId={} reason={} invitePrepared=true",
+            log.warn("event=integration.request.rejected provider=discord type=channels userEmail={} guildId={} reason={} invitePrepared=true",
                     principal.getName(), guildId, e.getMessage());
             return ResponseEntity.status(403).body(new DiscordChannelErrorResponse(e.getMessage(), inviteUrl));
         }
@@ -139,19 +144,21 @@ public class DiscordIntegrationBoundary {
 
     @GetMapping("/bot/invite")
     public RedirectView inviteBot(@RequestParam String guildId, Principal principal) {
-        log.info("Discord bot invite requested userEmail={} guildId={}", principal.getName(), guildId);
+        log.info("event=integration.connect.started provider=discord_bot userEmail={} guildId={}",
+                principal.getName(), guildId);
         BuildDiscordBotInviteUrlUseCase.Output output = buildDiscordBotInviteUrlUseCase.execute(
                 new BuildDiscordBotInviteUrlUseCase.Input(principal.getName(), guildId)
         );
-        log.info("Discord bot invite redirect prepared userEmail={} guildId={}", principal.getName(), guildId);
+        log.info("event=integration.connect.redirect_prepared provider=discord_bot userEmail={} guildId={}",
+                principal.getName(), guildId);
         return new RedirectView(output.url());
     }
 
     @DeleteMapping("/connection")
     public ResponseEntity<Void> disconnect(Principal principal) {
-        log.info("Discord disconnect requested userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.started provider=discord userEmail={}", principal.getName());
         disconnectDiscordConnectionUseCase.execute(new DisconnectDiscordConnectionUseCase.Input(principal.getName()));
-        log.info("Discord disconnect completed userEmail={}", principal.getName());
+        log.info("event=integration.disconnect.completed provider=discord userEmail={}", principal.getName());
         return ResponseEntity.noContent().build();
     }
 

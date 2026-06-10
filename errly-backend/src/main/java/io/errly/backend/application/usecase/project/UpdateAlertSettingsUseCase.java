@@ -80,16 +80,18 @@ public class UpdateAlertSettingsUseCase {
     }
 
     public void execute(Input input) {
-        log.info("Updating alert settings projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={} telegramEnabled={}",
+        log.info("event=alert_settings.update.started projectId={} userId={} emailAlertsEnabled={} emailRecipientCount={} slackEnabled={} discordEnabled={} telegramEnabled={}",
                 input.projectId(), input.requestingUserId(), input.alertsEnabled(), input.alertEmails() != null ? input.alertEmails().size() : null,
                 input.slackAlertsEnabled(), input.discordAlertsEnabled(), input.telegramAlertsEnabled());
         Project project = projectRepository.findById(input.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + input.projectId()));
 
         if (!project.getUser().getId().equals(input.requestingUserId())) {
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} reason=project_ownership_mismatch",
+                    input.projectId(), input.requestingUserId());
             throw new SecurityException("User does not own this project");
         }
-        log.info("Alert settings project ownership confirmed projectId={} ownerUserId={}", project.getId(), project.getUser().getId());
+        log.info("event=alert_settings.project.confirmed projectId={} ownerUserId={}", project.getId(), project.getUser().getId());
 
         Subscription subscription = subscriptionRepository.findByUserId(input.requestingUserId())
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
@@ -126,7 +128,7 @@ public class UpdateAlertSettingsUseCase {
             project.setTelegramChatType(resolvedTelegramDestination != null ? resolvedTelegramDestination.chatType() : null);
         }
         projectRepository.save(project);
-        log.info("Alert settings persisted projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={} telegramChatId={} telegramChatTitle={} telegramChatType={}",
+        log.info("event=alert_settings.update.completed projectId={} userId={} emailsEnabled={} emailRecipientCount={} slackChannelId={} slackChannelName={} discordGuildId={} discordGuildName={} discordChannelId={} discordChannelName={} telegramChatId={} telegramChatTitle={} telegramChatType={}",
                 project.getId(), input.requestingUserId(), project.isAlertEmailsEnabled(), project.getAlertEmails().size(),
                 project.getSlackChannelId(), project.getSlackChannelName(),
                 project.getDiscordGuildId(), project.getDiscordGuildName(),
@@ -149,19 +151,22 @@ public class UpdateAlertSettingsUseCase {
         boolean requestedSlackConfiguration = slackSettingsRequested(input);
 
         if (!requestedSlackConfiguration) {
-            log.info("Slack alert configuration skipped userId={} reason=no_slack_settings_requested", input.requestingUserId());
+            log.info("event=alert_settings.provider.skipped projectId={} userId={} provider=slack reason=no_settings_requested",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
         if (plan == Plan.FREE) {
-            log.warn("Slack alert configuration rejected userId={} reason=free_plan", input.requestingUserId());
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=slack reason=free_plan",
+                    input.projectId(), input.requestingUserId());
             throw new IllegalStateException("Slack alerts require a paid plan");
         }
 
         String requestedChannelId = trimToNull(input.slackChannelId());
         String requestedChannelName = trimToNull(input.slackChannelName());
         if (Boolean.TRUE.equals(input.slackAlertsEnabled()) && requestedChannelId == null && requestedChannelName == null) {
-            log.info("Slack alert enablement intent persisted without channel selection userId={}", input.requestingUserId());
+            log.info("event=alert_settings.provider.pending projectId={} userId={} provider=slack reason=channel_not_selected",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
@@ -171,7 +176,8 @@ public class UpdateAlertSettingsUseCase {
 
         List<SlackApiClient.Channel> channels = listAvailableSlackChannels(input.requestingUserId());
         if (channels.isEmpty()) {
-            log.warn("Slack alert configuration rejected userId={} reason=no_workspace_connection", input.requestingUserId());
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=slack reason=no_workspace_connection",
+                    input.projectId(), input.requestingUserId());
             throw new IllegalArgumentException("Slack workspace not connected");
         }
 
@@ -180,8 +186,8 @@ public class UpdateAlertSettingsUseCase {
                 .findFirst()
                 .map(channel -> new ResolvedSlackChannel(channel.id(), channel.name()))
                 .orElseThrow(() -> new IllegalArgumentException("Slack channel not found: " + requestedSlackChannelValue(requestedChannelId, requestedChannelName)));
-        log.info("Slack alert channel resolved userId={} requestedChannelId={} requestedChannelName={} resolvedChannelId={} resolvedChannelName={}",
-                input.requestingUserId(), requestedChannelId, requestedChannelName, resolvedChannel.id(), resolvedChannel.name());
+        log.info("event=alert_settings.channel.resolved projectId={} userId={} provider=slack requestedChannelId={} requestedChannelName={} resolvedChannelId={} resolvedChannelName={}",
+                input.projectId(), input.requestingUserId(), requestedChannelId, requestedChannelName, resolvedChannel.id(), resolvedChannel.name());
         return resolvedChannel;
     }
 
@@ -216,12 +222,14 @@ public class UpdateAlertSettingsUseCase {
         boolean requestedDiscordConfiguration = discordSettingsRequested(input);
 
         if (!requestedDiscordConfiguration) {
-            log.info("Discord alert configuration skipped userId={} reason=no_discord_settings_requested", input.requestingUserId());
+            log.info("event=alert_settings.provider.skipped projectId={} userId={} provider=discord reason=no_settings_requested",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
         if (plan == Plan.FREE) {
-            log.warn("Discord alert configuration rejected userId={} reason=free_plan", input.requestingUserId());
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=discord reason=free_plan",
+                    input.projectId(), input.requestingUserId());
             throw new IllegalStateException("Discord alerts require a paid plan");
         }
 
@@ -234,24 +242,27 @@ public class UpdateAlertSettingsUseCase {
                 && requestedGuildName == null
                 && requestedChannelId == null
                 && requestedChannelName == null) {
-            log.info("Discord alert enablement intent persisted without guild/channel selection userId={}", input.requestingUserId());
+            log.info("event=alert_settings.provider.pending projectId={} userId={} provider=discord reason=guild_or_channel_not_selected",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
-        log.info("Resolving Discord alert target userId={} requestedGuildId={} requestedGuildName={} requestedChannelId={} requestedChannelName={}",
-                input.requestingUserId(), requestedGuildId, requestedGuildName, requestedChannelId, requestedChannelName);
+        log.info("event=alert_settings.channel.resolution_started projectId={} userId={} provider=discord requestedGuildId={} requestedGuildName={} requestedChannelId={} requestedChannelName={}",
+                input.projectId(), input.requestingUserId(), requestedGuildId, requestedGuildName, requestedChannelId, requestedChannelName);
 
         if (!Boolean.TRUE.equals(input.discordAlertsEnabled())) {
             return null;
         }
 
         if (requestedGuildId == null && requestedGuildName == null) {
-            log.warn("Discord alert configuration rejected userId={} reason=missing_guild_selection", input.requestingUserId());
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=discord reason=missing_guild_selection",
+                    input.projectId(), input.requestingUserId());
             throw new IllegalArgumentException("Discord guild is required");
         }
 
         if (requestedChannelId == null && requestedChannelName == null) {
-            log.warn("Discord alert configuration rejected userId={} reason=missing_channel_selection", input.requestingUserId());
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=discord reason=missing_channel_selection",
+                    input.projectId(), input.requestingUserId());
             throw new IllegalArgumentException("Discord channel is required");
         }
 
@@ -259,8 +270,8 @@ public class UpdateAlertSettingsUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("Discord connection not found"));
 
         List<DiscordApiClient.Guild> guilds = discordApiClient.listGuilds(connection.getAccessToken());
-        log.info("Discord guild candidates loaded userId={} discordUserId={} guildCount={}",
-                input.requestingUserId(), connection.getDiscordUserId(), guilds.size());
+        log.info("event=alert_settings.candidates.loaded projectId={} userId={} provider=discord type=guilds discordUserId={} candidateCount={}",
+                input.projectId(), input.requestingUserId(), connection.getDiscordUserId(), guilds.size());
         DiscordApiClient.Guild resolvedGuild = guilds.stream()
                 .filter(guild -> matchesDiscordGuild(guild, requestedGuildId, requestedGuildName))
                 .findFirst()
@@ -269,16 +280,16 @@ public class UpdateAlertSettingsUseCase {
         List<DiscordApiClient.Channel> channels = discordApiClient.listGuildChannels(connection.getAccessToken(), resolvedGuild.id()).stream()
                 .filter(channel -> channel.type() == 0)
                 .toList();
-        log.info("Discord channel candidates loaded userId={} discordUserId={} guildId={} guildName={} channelCount={}",
-                input.requestingUserId(), connection.getDiscordUserId(), resolvedGuild.id(), resolvedGuild.name(), channels.size());
+        log.info("event=alert_settings.candidates.loaded projectId={} userId={} provider=discord type=channels discordUserId={} guildId={} guildName={} candidateCount={}",
+                input.projectId(), input.requestingUserId(), connection.getDiscordUserId(), resolvedGuild.id(), resolvedGuild.name(), channels.size());
         DiscordApiClient.Channel resolvedChannel = channels.stream()
                 .filter(channel -> matchesDiscordChannel(channel, requestedChannelId, requestedChannelName))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Discord channel not found: " + requestedDiscordValue(requestedChannelId, requestedChannelName)));
 
         ResolvedDiscordChannel resolved = new ResolvedDiscordChannel(resolvedGuild.id(), resolvedGuild.name(), resolvedChannel.id(), resolvedChannel.name());
-        log.info("Discord alert target resolved userId={} discordUserId={} guildId={} guildName={} channelId={} channelName={}",
-                input.requestingUserId(), connection.getDiscordUserId(),
+        log.info("event=alert_settings.channel.resolved projectId={} userId={} provider=discord discordUserId={} guildId={} guildName={} channelId={} channelName={}",
+                input.projectId(), input.requestingUserId(), connection.getDiscordUserId(),
                 resolved.guildId(), resolved.guildName(), resolved.channelId(), resolved.channelName());
         return resolved;
     }
@@ -301,7 +312,8 @@ public class UpdateAlertSettingsUseCase {
         boolean requestedTelegramConfiguration = telegramSettingsRequested(input);
 
         if (!requestedTelegramConfiguration) {
-            log.info("Telegram alert configuration skipped userId={} reason=no_telegram_settings_requested", input.requestingUserId());
+            log.info("event=alert_settings.provider.skipped projectId={} userId={} provider=telegram reason=no_settings_requested",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
@@ -312,7 +324,8 @@ public class UpdateAlertSettingsUseCase {
                 && requestedChatId == null
                 && requestedChatTitle == null
                 && requestedChatType == null) {
-            log.info("Telegram alert enablement intent persisted without destination selection userId={}", input.requestingUserId());
+            log.info("event=alert_settings.provider.pending projectId={} userId={} provider=telegram reason=destination_not_selected",
+                    input.projectId(), input.requestingUserId());
             return null;
         }
 
@@ -324,15 +337,22 @@ public class UpdateAlertSettingsUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("Telegram connection not found"));
 
         List<TelegramApiClient.Destination> destinations = telegramApiClient.listDestinations(connection.getTelegramUserId());
+        log.info("event=alert_settings.candidates.loaded projectId={} userId={} provider=telegram type=destinations telegramUserId={} candidateCount={}",
+                input.projectId(), input.requestingUserId(), connection.getTelegramUserId(), destinations.size());
         TelegramApiClient.Destination resolvedDestination = destinations.stream()
                 .filter(destination -> matchesTelegramDestination(destination, requestedChatId, requestedChatTitle, requestedChatType))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Telegram destination not found: " + requestedTelegramValue(requestedChatId, requestedChatTitle)));
 
         if (plan == Plan.FREE && !isDirectMessageType(resolvedDestination.type())) {
+            log.warn("event=alert_settings.update.rejected projectId={} userId={} provider=telegram reason=free_plan_non_dm_destination chatType={}",
+                    input.projectId(), input.requestingUserId(), resolvedDestination.type());
             throw new IllegalStateException("Free plan Telegram alerts can only target direct messages. Upgrade to Pro for groups and channels.");
         }
 
+        log.info("event=alert_settings.channel.resolved projectId={} userId={} provider=telegram telegramUserId={} chatId={} chatTitle={} chatType={}",
+                input.projectId(), input.requestingUserId(), connection.getTelegramUserId(),
+                resolvedDestination.id(), resolvedDestination.title(), resolvedDestination.type());
         return new ResolvedTelegramDestination(
                 resolvedDestination.id(),
                 resolvedDestination.title(),

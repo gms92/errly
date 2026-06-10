@@ -50,7 +50,7 @@ public class ErrorIngestionBoundary {
             @RequestBody @Valid IngestErrorRequest payload) {
 
         if (apiKey == null || apiKey.length() < 8) {
-            log.debug("INGEST rejected: API key absent or too short");
+            log.warn("event=ingest.request.rejected reason=api_key_missing_or_short path=/api/errors");
             return ResponseEntity.status(401).build();
         }
 
@@ -58,7 +58,7 @@ public class ErrorIngestionBoundary {
 
         Bucket bucket = rateLimitingConfig.ingestBucketFor(prefix);
         if (!bucket.tryConsume(1)) {
-            log.debug("INGEST rate-limited: prefix={}", prefix);
+            log.warn("event=ingest.request.rate_limited apiKeyPrefix={} path=/api/errors", prefix);
             return ResponseEntity.status(429).build();
         }
 
@@ -66,7 +66,7 @@ public class ErrorIngestionBoundary {
             .filter(k -> encoder.matches(apiKey, k.getKeyHash()));
 
         if (matchedKey.isEmpty()) {
-            log.debug("INGEST rejected: no API key matched prefix={}", prefix);
+            log.warn("event=ingest.request.rejected reason=api_key_not_matched apiKeyPrefix={} path=/api/errors", prefix);
             return ResponseEntity.status(401).build();
         }
 
@@ -79,8 +79,8 @@ public class ErrorIngestionBoundary {
             .map(Subscription::getPlan)
             .orElse(Plan.FREE);
 
-        log.debug("INGEST accepted: projectId={} userId={} plan={}", projectId, userId, plan);
-        log.info("INGEST projectId={} class={} method={}", projectId, payload.topClass(), payload.topMethod());
+        log.info("event=ingest.request.accepted projectId={} userId={} plan={} topClass={} topMethod={}",
+                projectId, userId, plan, payload.topClass(), payload.topMethod());
         commandPublisher.publishError(new IngestErrorUseCase.Input(projectId, userId, plan, payload));
         return ResponseEntity.accepted().build();
     }

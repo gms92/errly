@@ -92,11 +92,13 @@ public class IngestErrorUseCase {
         if (ruleOpt.isPresent()) {
             ErrorRule rule = ruleOpt.get();
             if (rule.getStatus() == ErrorRuleStatus.IGNORED) {
-                log.debug("INGEST discarded: IGNORED rule projectId={} class={}", input.projectId(), payload.exceptionClass());
+                log.info("event=ingest.error.ignored projectId={} userId={} reason=ignored_rule exceptionClass={}",
+                        input.projectId(), input.userId(), payload.exceptionClass());
                 return new Output(null);
             }
             if (resolvedReturned) {
-                log.debug("INGEST resolved error returned: projectId={} class={}", input.projectId(), payload.exceptionClass());
+                log.info("event=ingest.error.resolved_returned projectId={} userId={} exceptionClass={}",
+                        input.projectId(), input.userId(), payload.exceptionClass());
                 errorRuleRepo.deleteById(rule.getId());
             }
         }
@@ -114,21 +116,24 @@ public class IngestErrorUseCase {
 
         if (existing.isPresent()) {
             ErrorDocument doc = existing.get();
-            log.debug("INGEST deduplicated: docId={} count={}", doc.getId(), doc.getCount() + 1);
             doc.setCount(doc.getCount() + 1);
             doc.setLastSeenAt(Instant.now());
             doc.setExpiresAt(computeExpiresAt(input.plan(), doc.getLastSeenAt()));
             updateRecentHits(doc);
+            log.info("event=ingest.error.deduplicated projectId={} userId={} docId={} count={} recentHits={}",
+                    input.projectId(), input.userId(), doc.getId(), doc.getCount(), doc.getRecentHits());
             if (payload.request() != null) {
                 doc.setRequest(payload.request());
             }
             errorRepo.save(doc);
 
             if (input.plan() != Plan.FREE && doc.getRecentHits() >= 5) {
-                log.debug("INGEST spike alert triggered: docId={} recentHits={}", doc.getId(), doc.getRecentHits());
+                log.info("event=ingest.alert.dispatched projectId={} userId={} docId={} alertType=spike recentHits={}",
+                        input.projectId(), input.userId(), doc.getId(), doc.getRecentHits());
                 sendSpikeAlert.execute(new SendSpikeAlertUseCase.Input(input.projectId(), doc));
             } else {
-                log.debug("INGEST spike alert skipped: plan={} recentHits={}", input.plan(), doc.getRecentHits());
+                log.info("event=ingest.alert.skipped projectId={} userId={} docId={} alertType=spike plan={} recentHits={} reason=plan_or_threshold_not_met",
+                        input.projectId(), input.userId(), doc.getId(), input.plan(), doc.getRecentHits());
             }
 
             if (outboundBody != null) {
@@ -182,13 +187,15 @@ public class IngestErrorUseCase {
         }
 
         ErrorDocument saved = errorRepo.save(doc);
-        log.debug("INGEST new error saved: docId={} class={}", saved.getId(), saved.getExceptionClass());
+        log.info("event=ingest.error.created projectId={} userId={} docId={} exceptionClass={} topClass={} topMethod={}",
+                input.projectId(), input.userId(), saved.getId(), saved.getExceptionClass(), topClass, topMethod);
         ErrorAnalysisResult analysis;
         analysis = analyzeWithPlanQuota(input, saved);
         applyAnalysis(saved, analysis);
         ErrorDocument finalSaved = errorRepo.save(saved);
 
-        log.debug("INGEST new error alert triggered: docId={} plan={}", finalSaved.getId(), input.plan());
+        log.info("event=ingest.alert.dispatched projectId={} userId={} docId={} alertType=new_error plan={}",
+                input.projectId(), input.userId(), finalSaved.getId(), input.plan());
         sendNewErrorAlert.execute(new SendNewErrorAlertUseCase.Input(input.projectId(), finalSaved));
 
         if (resolvedReturned && input.plan() != Plan.FREE) {
@@ -213,14 +220,15 @@ public class IngestErrorUseCase {
     private ErrorAnalysisResult analyzeWithPlanQuota(Input input, ErrorDocument saved) {
         Subscription subscription = subscriptionRepo.findByUserId(input.userId()).orElse(null);
         if (subscription == null) {
-            log.warn("INGEST analysis skipped: missing subscription userId={}", input.userId());
+            log.warn("event=ingest.analysis.skipped projectId={} userId={} reason=missing_subscription",
+                    input.projectId(), input.userId());
             return ErrorAnalysisResult.skipped();
         }
 
         long analysisLimit = PlanLimits.aiAnalysisLimitPerPeriodForPlan(subscription.getPlan());
         if (subscription.getAiAnalysisCountCurrentPeriod() >= analysisLimit) {
-            log.debug("INGEST analysis skipped: quota reached userId={} plan={} count={} limit={}",
-                    input.userId(), subscription.getPlan(),
+            log.info("event=ingest.analysis.skipped projectId={} userId={} reason=quota_reached plan={} count={} limit={}",
+                    input.projectId(), input.userId(), subscription.getPlan(),
                     subscription.getAiAnalysisCountCurrentPeriod(), analysisLimit);
             return ErrorAnalysisResult.skipped();
         }
@@ -228,19 +236,23 @@ public class IngestErrorUseCase {
         subscription.setAiAnalysisCountCurrentPeriod(subscription.getAiAnalysisCountCurrentPeriod() + 1);
         subscriptionRepo.save(subscription);
 
+        log.info("event=ingest.analysis.started projectId={} userId={} docId={} provider=llm",
+                input.projectId(), input.userId(), saved.getId());
         ErrorAnalysisResult analysis;
         try {
             analysis = llmService.analyze(saved);
         } catch (RuntimeException e) {
-            log.error("INGEST analysis failed: projectId={} docId={} class={}",
-                    input.projectId(), saved.getId(), saved.getExceptionClass(), e);
+            log.error("event=ingest.analysis.failed projectId={} userId={} docId={} exceptionClass={} reason=runtime_exception",
+                    input.projectId(), input.userId(), saved.getId(), saved.getExceptionClass(), e);
             return ErrorAnalysisResult.failed();
         }
         if (analysis == null) {
-            log.warn("INGEST analysis returned null: projectId={} docId={} class={}",
-                    input.projectId(), saved.getId(), saved.getExceptionClass());
+            log.warn("event=ingest.analysis.failed projectId={} userId={} docId={} exceptionClass={} reason=null_response",
+                    input.projectId(), input.userId(), saved.getId(), saved.getExceptionClass());
             return ErrorAnalysisResult.failed();
         }
+        log.info("event=ingest.analysis.completed projectId={} userId={} docId={} model={} status={}",
+                input.projectId(), input.userId(), saved.getId(), analysis.model(), analysis.status());
         return analysis;
     }
 
@@ -269,13 +281,19 @@ public class IngestErrorUseCase {
             ErrorDocument refreshed = errorRepo.findById(docId).orElse(fallback);
             int outSize = refreshed.getOutboundRequestBodies().size();
             int inSize  = refreshed.getInboundRequestBodies().size();
-            log.debug("INGEST body pattern check: docId={} outSize={} inSize={}", docId, outSize, inSize);
+            log.info("event=ingest.body_pattern.analysis.started docId={} outboundCount={} inboundCount={}",
+                    docId, outSize, inSize);
             if (outSize >= 2 || inSize >= 2) {
                 List<String> bodies = outSize >= inSize
                     ? refreshed.getOutboundRequestBodies()
                     : refreshed.getInboundRequestBodies();
                 String analysis = llmService.analyzeBodyPattern(bodies);
                 bodyPort.updateBodyPatternAnalysis(docId, analysis);
+                log.info("event=ingest.body_pattern.analysis.completed docId={} source={}",
+                        docId, outSize >= inSize ? "outbound" : "inbound");
+            } else {
+                log.info("event=ingest.body_pattern.analysis.skipped docId={} reason=insufficient_samples outboundCount={} inboundCount={}",
+                        docId, outSize, inSize);
             }
         });
     }
