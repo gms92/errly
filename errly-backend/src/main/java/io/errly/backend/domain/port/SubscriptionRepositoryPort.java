@@ -10,5 +10,6 @@ public interface SubscriptionRepositoryPort {
     Optional<Subscription> findByExternalSubscriptionId(String externalSubscriptionId);
     Subscription save(Subscription subscription);
     List<Subscription> findExpiredSubscriptions(LocalDate asOf);
+    long countActiveProSubscriptions();
     void deleteByUserId(String userId);
 }

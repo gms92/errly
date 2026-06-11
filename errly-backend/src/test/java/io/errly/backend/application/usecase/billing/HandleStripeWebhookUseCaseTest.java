@@ -116,8 +116,52 @@ class HandleStripeWebhookUseCaseTest {
         verify(subscriptionRepo).save(argThat(saved ->
                 saved.getPlan() == Plan.FREE
                         && saved.getStatus() == SubscriptionStatus.CANCELED
+                        && !saved.isCancelAtPeriodEnd()
+                        && saved.getScheduledCancelAt() == null
                         && "sub_123".equals(saved.getExternalSubscriptionId())
         ));
+    }
+
+    @Test
+    void storesScheduledCancellationWhenStripeMarksCancelAtPeriodEnd() throws Exception {
+        Subscription subscription = subscription("user-1", Plan.PRO, SubscriptionStatus.ACTIVE);
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(subscription));
+
+        String payload = """
+                {
+                  "type": "customer.subscription.updated",
+                  "data": {
+                    "object": {
+                      "id": "sub_123",
+                      "status": "active",
+                      "cancel_at_period_end": true,
+                      "current_period_start": 1715587200,
+                      "current_period_end": 1718179200,
+                      "metadata": {
+                        "userId": "user-1"
+                      }
+                    }
+                  }
+                }
+                """;
+
+        useCase.execute(new HandleStripeWebhookUseCase.Input(payload, signedHeader(payload)));
+
+        verify(subscriptionRepo).save(argThat(saved ->
+                saved.isCancelAtPeriodEnd()
+                        && LocalDate.of(2024, 6, 12).equals(saved.getScheduledCancelAt())
+        ));
+    }
+
+    private Subscription subscription(String userId, Plan plan, SubscriptionStatus status) {
+        Subscription subscription = new Subscription();
+        subscription.setUserId(userId);
+        subscription.setPlan(plan);
+        subscription.setStatus(status);
+        subscription.setBillingAnchorDay(1);
+        subscription.setCurrentPeriodStart(LocalDate.now(ZoneOffset.UTC));
+        subscription.setCurrentPeriodEnd(LocalDate.now(ZoneOffset.UTC).plusMonths(1));
+        return subscription;
     }
 
     private String signedHeader(String payload) throws Exception {

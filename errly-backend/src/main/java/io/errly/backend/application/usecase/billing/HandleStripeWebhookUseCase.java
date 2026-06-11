@@ -85,6 +85,14 @@ public class HandleStripeWebhookUseCase {
         if (currentPeriodEnd > 0) {
             target.setCurrentPeriodEnd(toDate(currentPeriodEnd));
         }
+        boolean cancelAtPeriodEnd = object.path("cancel_at_period_end").asBoolean(false);
+        target.setCancelAtPeriodEnd(cancelAtPeriodEnd);
+        target.setScheduledCancelAt(cancelAtPeriodEnd && currentPeriodEnd > 0 ? toDate(currentPeriodEnd) : null);
+
+        if ("customer.subscription.deleted".equals(eventType)) {
+            target.setCancelAtPeriodEnd(false);
+            target.setScheduledCancelAt(null);
+        }
 
         subscriptionRepo.save(target);
         log.info("event=billing.webhook.processed provider=stripe eventType={} userId={} subscriptionId={} plan={} status={}",

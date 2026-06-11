@@ -39,6 +39,11 @@ public class JpaSubscriptionRepository implements SubscriptionRepositoryPort {
     }
 
     @Override
+    public long countActiveProSubscriptions() {
+        return springRepo.countActiveProSubscriptions();
+    }
+
+    @Override
     @Transactional
     public void deleteByUserId(String userId) {
         springRepo.deleteByUserId(userId);

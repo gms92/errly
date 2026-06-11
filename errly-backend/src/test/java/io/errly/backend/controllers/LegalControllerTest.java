@@ -55,6 +55,8 @@ class LegalControllerTest {
                 .andExpect(view().name("legal/privacy"))
                 .andExpect(content().string(containsString("Privacy Policy")))
                 .andExpect(content().string(containsString("OpenAI")))
+                .andExpect(content().string(containsString("Telegram")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Send alerts by email, Slack, and Discord."))))
                 .andExpect(content().string(containsString("legal@example.com")));
     }
 
@@ -97,6 +99,10 @@ class LegalControllerTest {
                 .andExpect(content().string(containsString("Configuration")))
                 .andExpect(content().string(containsString("ErrorSender errly")))
                 .andExpect(content().string(containsString("http://178.105.37.170:8080/errors")))
+                .andExpect(content().string(containsString("Configure Telegram, Slack, and Discord alerts")))
+                .andExpect(content().string(containsString("Telegram alerts")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Email alerts"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Configure email, Slack, and Discord alerts"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("https://api.errly.io/errors"))));
     }
 

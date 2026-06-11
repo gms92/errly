@@ -154,7 +154,7 @@
         }
 
         h1 {
-            font-size: clamp(34px, 4vw, 52px);
+            font-size: clamp(32px, 3.7vw, 48px);
             line-height: 0.96;
             letter-spacing: -1.6px;
             margin-bottom: 0;
@@ -196,6 +196,27 @@
             flex-direction: column;
             align-items: center;
             margin-top: 18px;
+        }
+
+        .hero-beta-stack {
+            align-items: flex-start;
+            margin-top: 18px;
+        }
+
+        .hero-beta-note {
+            margin-top: 0;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.5;
+            letter-spacing: 0;
+            color: var(--text-muted);
+            text-align: left;
+            text-shadow: none;
+            max-width: 52ch;
+        }
+
+        .hero-beta-form {
+            margin-top: 12px;
         }
 
         .plan-panel {
@@ -363,11 +384,35 @@
         Stripe checkout is not available until the Stripe credentials are configured.
     </div>
 
+    <div class="flash" th:if="${param.billing != null and param.billing[0] == 'beta-full'}">
+        errly Pro is temporarily in a closed beta for testing. Join the waitlist and we will reopen spots soon.
+    </div>
+
+    <div class="flash" th:if="${param.waitlist != null and param.waitlist[0] == 'joined'}">
+        You joined the waitlist for the next errly Pro opening.
+    </div>
+
+    <div class="flash" th:if="${param.waitlist != null and param.waitlist[0] == 'already-joined'}">
+        You are already on the waitlist for the next errly Pro opening.
+    </div>
+
     <section class="hero">
         <div class="hero-panel">
             <h1>Smarter monitoring with AI context, faster diagnosis, and alerts where your team works.</h1>
+            <div class="plan-cta-stack hero-beta-stack"
+                 th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE and proBetaFull}">
+                <p class="plan-price-note hero-beta-note">
+                    errly Pro is in a temporary closed beta for testing. Free stays available, and new Pro spots should reopen soon.
+                </p>
+                <form class="hero-beta-form" th:if="${!waitlistJoined}" action="/upgrade/waitlist" method="post">
+                    <button type="submit" class="hero-cta">Join the waitlist</button>
+                </form>
+                <p th:if="${waitlistJoined}" class="hero-beta-note">
+                    You are already on the waitlist for the next Pro beta opening.
+                </p>
+            </div>
             <div class="hero-actions">
-                <a th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}" href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <a th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE and !proBetaFull}" href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
                 <a th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE and canManageBilling}" href="/account/billing" class="hero-cta">Manage billing</a>
                 <a th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE and !canManageBilling}" href="/account/settings" class="hero-cta">Open account settings</a>
                 <a href="/dashboard" class="hero-secondary">Back to dashboard</a>
@@ -414,7 +459,7 @@
                 </div>
                 <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
                     <span>Enhanced monitoring</span>
-                    <strong>Email alerts</strong>
+                    <strong>Telegram alerts</strong>
                 </div>
                 <div th:if="${currentPlan != T(io.errly.backend.domain.Plan).FREE}" class="mini-stat">
                     <span>Enhanced monitoring</span>
@@ -440,7 +485,7 @@
         </article>
         <article class="locked-card">
             <h3>Alert routing where work already happens</h3>
-            <p><strong>Slack and Discord alerts</strong> move incidents into the channels where the team is already watching production.</p>
+            <p><strong>Telegram, Slack and Discord alerts</strong> move incidents into the channels where the team is already watching production.</p>
         </article>
         <article class="locked-card">
             <h3>More space to organize systems</h3>
@@ -476,13 +521,24 @@
                 <li><strong th:text="${proRetentionDays}">30</strong>-day retention for new errors</li>
                 <li>Dashboard monitoring</li>
                 <li><strong th:text="${proAiAnalysisLimit}">500</strong> AI analyses of different errors per month</li>
-                <li>Enhanced monitoring: email alerts</li>
+                <li>Enhanced monitoring: Telegram alerts</li>
                 <li>Enhanced monitoring: Slack alerts</li>
                 <li>Enhanced monitoring: Discord alerts</li>
             </ul>
             <div class="plan-cta-stack" th:if="${currentPlan == T(io.errly.backend.domain.Plan).FREE}">
-                <a href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
-                <p class="plan-price-note">for <strong>12 USD/month</strong></p>
+                <a th:if="${!proBetaFull}" href="/upgrade/checkout" class="hero-cta">Upgrade to errly Pro</a>
+                <p th:if="${!proBetaFull}" class="plan-price-note">for <strong>12 USD/month</strong></p>
+                <div th:if="${proBetaFull}">
+                    <p class="plan-price-note">
+                        errly Pro is in a temporary closed beta for testing. Free stays available, and new Pro spots should reopen soon.
+                    </p>
+                    <form th:if="${!waitlistJoined}" action="/upgrade/waitlist" method="post">
+                        <button type="submit" class="hero-cta">Join the waitlist</button>
+                    </form>
+                    <p th:if="${waitlistJoined}" class="plan-price-note">
+                        You are already on the waitlist for the next Pro beta opening.
+                    </p>
+                </div>
             </div>
         </article>
     </section>

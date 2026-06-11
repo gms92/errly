@@ -3,6 +3,8 @@ package io.errly.backend.controllers;
 import io.errly.backend.application.usecase.billing.CreateStripeCheckoutSessionUseCase;
 import io.errly.backend.application.usecase.billing.CreateStripeCustomerPortalSessionUseCase;
 import io.errly.backend.application.usecase.billing.HandleStripeWebhookUseCase;
+import io.errly.backend.application.usecase.billing.JoinProWaitlistUseCase;
+import io.errly.backend.application.usecase.billing.ProBetaFullException;
 import io.errly.backend.config.RateLimitingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +59,9 @@ class BillingControllerTest {
     HandleStripeWebhookUseCase handleStripeWebhookUseCase;
 
     @MockBean
+    JoinProWaitlistUseCase joinProWaitlistUseCase;
+
+    @MockBean
     RateLimitingConfig rateLimitingConfig;
 
     @Test
@@ -101,6 +106,26 @@ class BillingControllerTest {
         mockMvc.perform(get("/account/billing"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/account/settings?billing=unavailable"));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void waitlistSubmissionRedirectsBackWithSuccessFlag() throws Exception {
+        when(joinProWaitlistUseCase.execute(any())).thenReturn(new JoinProWaitlistUseCase.Output(false));
+
+        mockMvc.perform(post("/upgrade/waitlist"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/upgrade?waitlist=joined"));
+    }
+
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void upgradeCheckoutRedirectsToClosedBetaStateWhenCapacityIsFull() throws Exception {
+        when(createStripeCheckoutSessionUseCase.execute(any())).thenThrow(new ProBetaFullException());
+
+        mockMvc.perform(get("/upgrade/checkout"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/upgrade?billing=beta-full"));
     }
 
     @Test

@@ -35,7 +35,10 @@ public class AccountController {
         Subscription subscription = subscriptionRepo.findByUserId(userId).orElse(null);
         Plan plan = subscription != null ? subscription.getPlan() : Plan.FREE;
         model.addAttribute("plan", plan);
+        model.addAttribute("subscription", subscription);
         model.addAttribute("canManageBilling", isStripeManaged(subscription));
+        model.addAttribute("scheduledCancellation", subscription != null && subscription.isCancelAtPeriodEnd());
+        model.addAttribute("scheduledCancellationDate", subscription != null ? subscription.getScheduledCancelAt() : null);
         return "account/settings";
     }
 

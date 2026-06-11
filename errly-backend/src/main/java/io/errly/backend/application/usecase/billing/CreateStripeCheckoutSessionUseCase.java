@@ -23,15 +23,18 @@ public class CreateStripeCheckoutSessionUseCase {
     private final SubscriptionRepositoryPort subscriptionRepo;
     private final StripeApiClient stripeApiClient;
     private final StripeProperties properties;
+    private final GetProBetaStatusUseCase getProBetaStatusUseCase;
 
     public CreateStripeCheckoutSessionUseCase(UserRepositoryPort userRepo,
                                               SubscriptionRepositoryPort subscriptionRepo,
                                               StripeApiClient stripeApiClient,
-                                              StripeProperties properties) {
+                                              StripeProperties properties,
+                                              GetProBetaStatusUseCase getProBetaStatusUseCase) {
         this.userRepo = userRepo;
         this.subscriptionRepo = subscriptionRepo;
         this.stripeApiClient = stripeApiClient;
         this.properties = properties;
+        this.getProBetaStatusUseCase = getProBetaStatusUseCase;
     }
 
     public Output execute(Input input) {
@@ -61,6 +64,9 @@ public class CreateStripeCheckoutSessionUseCase {
                 && !subscription.getExternalSubscriptionId().isBlank()
                 && subscription.getStatus() != SubscriptionStatus.CANCELED) {
             throw new IllegalStateException("User already has an active Stripe subscription");
+        }
+        if (subscription.getPlan() == Plan.FREE && getProBetaStatusUseCase.execute().full()) {
+            throw new ProBetaFullException();
         }
     }
 

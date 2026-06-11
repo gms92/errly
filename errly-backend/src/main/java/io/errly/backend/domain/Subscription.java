@@ -52,6 +52,12 @@ public class Subscription {
     @Column(name = "external_subscription_id")
     private String externalSubscriptionId;
 
+    @Column(name = "cancel_at_period_end", nullable = false)
+    private boolean cancelAtPeriodEnd;
+
+    @Column(name = "scheduled_cancel_at")
+    private LocalDate scheduledCancelAt;
+
     // getters and setters
 
     public String getId() { return id; }
@@ -95,4 +101,10 @@ public class Subscription {
 
     public String getExternalSubscriptionId() { return externalSubscriptionId; }
     public void setExternalSubscriptionId(String externalSubscriptionId) { this.externalSubscriptionId = externalSubscriptionId; }
+
+    public boolean isCancelAtPeriodEnd() { return cancelAtPeriodEnd; }
+    public void setCancelAtPeriodEnd(boolean cancelAtPeriodEnd) { this.cancelAtPeriodEnd = cancelAtPeriodEnd; }
+
+    public LocalDate getScheduledCancelAt() { return scheduledCancelAt; }
+    public void setScheduledCancelAt(LocalDate scheduledCancelAt) { this.scheduledCancelAt = scheduledCancelAt; }
 }

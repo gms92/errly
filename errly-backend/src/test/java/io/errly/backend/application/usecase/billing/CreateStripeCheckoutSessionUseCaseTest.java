@@ -27,6 +27,7 @@ class CreateStripeCheckoutSessionUseCaseTest {
     UserRepositoryPort userRepo;
     SubscriptionRepositoryPort subscriptionRepo;
     StripeApiClient stripeApiClient;
+    GetProBetaStatusUseCase getProBetaStatusUseCase;
     CreateStripeCheckoutSessionUseCase useCase;
 
     @BeforeEach
@@ -34,6 +35,7 @@ class CreateStripeCheckoutSessionUseCaseTest {
         userRepo = mock(UserRepositoryPort.class);
         subscriptionRepo = mock(SubscriptionRepositoryPort.class);
         stripeApiClient = mock(StripeApiClient.class);
+        getProBetaStatusUseCase = mock(GetProBetaStatusUseCase.class);
         StripeProperties properties = new StripeProperties(
                 true,
                 "https://api.stripe.com",
@@ -44,7 +46,14 @@ class CreateStripeCheckoutSessionUseCaseTest {
                 "http://localhost:8080/upgrade?checkout=cancelled",
                 "http://localhost:8080/account/settings"
         );
-        useCase = new CreateStripeCheckoutSessionUseCase(userRepo, subscriptionRepo, stripeApiClient, properties);
+        useCase = new CreateStripeCheckoutSessionUseCase(
+                userRepo,
+                subscriptionRepo,
+                stripeApiClient,
+                properties,
+                getProBetaStatusUseCase
+        );
+        when(getProBetaStatusUseCase.execute()).thenReturn(new GetProBetaStatusUseCase.Output(20, 0, false, 20));
     }
 
     @Test
@@ -76,6 +85,19 @@ class CreateStripeCheckoutSessionUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new CreateStripeCheckoutSessionUseCase.Input("user@example.com")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already has an active Stripe subscription");
+
+        verify(stripeApiClient, never()).createCheckoutSession(any());
+    }
+
+    @Test
+    void rejectsCheckoutWhenProBetaIsFull() {
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(user("user-1", "user@example.com")));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(freeSubscription("user-1")));
+        when(getProBetaStatusUseCase.execute()).thenReturn(new GetProBetaStatusUseCase.Output(20, 20, true, 0));
+
+        assertThatThrownBy(() -> useCase.execute(new CreateStripeCheckoutSessionUseCase.Input("user@example.com")))
+                .isInstanceOf(ProBetaFullException.class)
+                .hasMessageContaining("Pro closed beta is full");
 
         verify(stripeApiClient, never()).createCheckoutSession(any());
     }

@@ -77,6 +77,19 @@ class AccountControllerTest {
                 .andExpect(content().string(not(containsString("href=\"/account/billing\""))));
     }
 
+    @Test
+    @WithMockUser(username = "user@example.com")
+    void settingsPageShowsScheduledCancellationDateForStripeManagedProPlan() throws Exception {
+        when(userRepo.findByEmail("user@example.com")).thenReturn(Optional.of(UpgradeControllerTestHelper.user("user-1", "user@example.com")));
+        when(subscriptionRepo.findByUserId("user-1")).thenReturn(Optional.of(proSubscriptionScheduledToEnd("user-1")));
+
+        mockMvc.perform(get("/account/settings"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Your Pro plan will end on")))
+                .andExpect(content().string(containsString("2026-07-10")))
+                .andExpect(content().string(containsString("href=\"/account/billing\"")));
+    }
+
     private Subscription proSubscriptionWithoutStripeLink(String userId) {
         Subscription subscription = new Subscription();
         subscription.setUserId(userId);
@@ -84,6 +97,15 @@ class AccountControllerTest {
         subscription.setBillingAnchorDay(1);
         subscription.setCurrentPeriodStart(LocalDate.now());
         subscription.setCurrentPeriodEnd(LocalDate.now().plusMonths(1));
+        return subscription;
+    }
+
+    private Subscription proSubscriptionScheduledToEnd(String userId) {
+        Subscription subscription = proSubscriptionWithoutStripeLink(userId);
+        subscription.setPaymentProvider("stripe");
+        subscription.setExternalSubscriptionId("sub_123");
+        subscription.setCancelAtPeriodEnd(true);
+        subscription.setScheduledCancelAt(LocalDate.of(2026, 7, 10));
         return subscription;
     }
 }

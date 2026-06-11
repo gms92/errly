@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0008-pro-beta-waitlist
+      author: codex
+      changes:
+        - createTable:
+            tableName: pro_waitlist
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notified_at
+                  type: TIMESTAMP
+        - addUniqueConstraint:
+            tableName: pro_waitlist
+            columnNames: user_id
+            constraintName: uk_pro_waitlist_user_id
+        - addUniqueConstraint:
+            tableName: pro_waitlist
+            columnNames: email
+            constraintName: uk_pro_waitlist_email
+        - addColumn:
+            tableName: subscriptions
+            columns:
+              - column:
+                  name: cancel_at_period_end
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scheduled_cancel_at
+                  type: DATE

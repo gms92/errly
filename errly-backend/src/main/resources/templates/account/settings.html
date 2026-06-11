@@ -370,7 +370,7 @@
             <p class="section-label">Plan</p>
             <p class="info-row">Current plan: <span>errly Free</span></p>
             <p class="upgrade-copy">
-                Upgrade to errly Pro to unlock AI analysis, Slack and Discord alerts, more projects and longer retention.
+                Upgrade to errly Pro to unlock AI analysis, Telegram, Slack and Discord alerts, more projects and longer retention.
             </p>
             <a href="/upgrade" class="upgrade-btn">Compare plans</a>
         </div>
@@ -380,6 +380,10 @@
             <p class="info-row">Current plan: <span th:text="${plan.name() == 'FREE' ? 'errly Free' : 'errly Pro'}">errly Pro</span></p>
             <p class="upgrade-copy">
                 Manage payment method, invoices and subscription status in the Stripe customer portal.
+            </p>
+            <p class="upgrade-copy" th:if="${scheduledCancellation and scheduledCancellationDate != null}">
+                Your Pro plan will end on <strong th:text="${scheduledCancellationDate}">2026-07-10</strong>.
+                You will keep Pro access until then, and no new billing cycle will start after that date.
             </p>
             <a href="/account/billing" class="upgrade-btn">Manage billing</a>
         </div>
